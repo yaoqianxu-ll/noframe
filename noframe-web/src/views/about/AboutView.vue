@@ -1,6 +1,7 @@
 <template>
   <div>
-    <section class="container-nf about-hero">
+    <section v-reveal class="container-nf about-hero">
+      <LightRays />
       <div class="hero-grid">
         <div>
           <p class="eyebrow mb-6">WHO / WHAT / WHY</p>
@@ -22,7 +23,7 @@
       </div>
     </section>
 
-    <section class="container-nf about-section">
+    <section v-reveal class="container-nf about-section">
       <div class="section-label"><span>01</span><p>INTRODUCTION</p></div>
       <div class="section-body">
         <p class="lead">
@@ -40,7 +41,7 @@
       </div>
     </section>
 
-    <section class="container-nf about-section">
+    <section v-reveal class="container-nf about-section">
       <div class="section-label"><span>02</span><p>FOCUS</p></div>
       <div class="section-body">
         <div class="focus-grid">
@@ -56,7 +57,7 @@
       </div>
     </section>
 
-    <section class="container-nf about-section">
+    <section v-reveal class="container-nf about-section">
       <div class="section-label"><span>03</span><p>SKILLS</p></div>
       <div class="section-body">
         <div class="skills">
@@ -70,7 +71,7 @@
       </div>
     </section>
 
-    <section class="container-nf about-section">
+    <section v-reveal class="container-nf about-section">
       <div class="section-label"><span>04</span><p>JOURNEY</p></div>
       <div class="section-body">
         <div class="timeline">
@@ -85,7 +86,7 @@
       </div>
     </section>
 
-    <section class="container-nf about-section">
+    <section v-reveal class="container-nf about-section">
       <div class="section-label"><span>05</span><p>CONTACT</p></div>
       <div class="section-body">
         <div class="contact">
@@ -117,6 +118,7 @@
 
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
+import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 
@@ -191,6 +193,8 @@ useSeo(() => ({
 
 <style scoped>
 .about-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: 72px;
   padding-bottom: 64px;
 }
@@ -205,27 +209,27 @@ useSeo(() => ({
   max-width: 560px;
   font-size: clamp(17px, 1.9vw, 22px);
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .intro span {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .portrait {
   position: relative;
   aspect-ratio: 3 / 4;
-  border: 1px solid rgba(242, 239, 233, 0.14);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
   overflow: hidden;
   background:
-    radial-gradient(circle at 30% 75%, rgba(200, 255, 46, 0.16), transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(255, 92, 40, 0.12), transparent 45%),
-    #101012;
+    radial-gradient(circle at 30% 75%, rgb(var(--acid-rgb) / 0.16), transparent 50%),
+    radial-gradient(circle at 80% 20%, rgb(var(--ember-rgb) / 0.12), transparent 45%),
+    rgb(var(--surface-4-rgb));
 }
 .portrait-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(242, 239, 233, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(242, 239, 233, 0.05) 1px, transparent 1px);
+    linear-gradient(rgb(var(--paper-rgb) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--paper-rgb) / 0.05) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: linear-gradient(180deg, black, transparent);
 }
@@ -237,7 +241,7 @@ useSeo(() => ({
   font-family: 'Space Grotesk', sans-serif;
   font-size: clamp(120px, 16vw, 220px);
   font-weight: 700;
-  color: rgba(242, 239, 233, 0.08);
+  color: rgb(var(--paper-rgb) / 0.08);
   transform: rotate(-6deg);
 }
 .portrait-meta {
@@ -250,7 +254,7 @@ useSeo(() => ({
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.22em;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .portrait-dot {
   position: absolute;
@@ -259,15 +263,15 @@ useSeo(() => ({
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: #c8ff2e;
-  box-shadow: 0 0 24px rgba(200, 255, 46, 0.6);
+  background: rgb(var(--acid-rgb));
+  box-shadow: 0 0 24px rgb(var(--acid-rgb) / 0.6);
 }
 .about-section {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 48px;
   padding: 56px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .section-label {
   display: flex;
@@ -277,13 +281,13 @@ useSeo(() => ({
 }
 .section-label span {
   font-size: 11px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .section-label p {
   margin: 0;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .lead {
   margin: 0 0 24px;
@@ -292,14 +296,14 @@ useSeo(() => ({
   font-size: clamp(22px, 2.8vw, 36px);
   line-height: 1.5;
   letter-spacing: -0.02em;
-  color: rgba(242, 239, 233, 0.8);
+  color: rgb(var(--paper-rgb) / 0.8);
 }
 .lead-sub {
   margin: 0 0 48px;
   max-width: 620px;
   font-size: 14px;
   line-height: 1.9;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .facts {
   display: flex;
@@ -319,7 +323,7 @@ useSeo(() => ({
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .focus-grid {
   display: grid;
@@ -328,17 +332,17 @@ useSeo(() => ({
 }
 .focus-card {
   padding: 28px;
-  border: 1px solid rgba(242, 239, 233, 0.1);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
   transition: border-color 0.3s, background 0.3s;
 }
 .focus-card:hover {
-  border-color: rgba(200, 255, 46, 0.4);
-  background: rgba(242, 239, 233, 0.02);
+  border-color: rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--paper-rgb) / 0.02);
 }
 .focus-index {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .focus-card h3 {
   margin: 18px 0 12px;
@@ -350,7 +354,7 @@ useSeo(() => ({
   margin: 0 0 20px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.42);
+  color: rgb(var(--paper-rgb) / 0.42);
 }
 .focus-tags {
   display: flex;
@@ -359,10 +363,10 @@ useSeo(() => ({
 }
 .focus-tags span {
   padding: 3px 8px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .skills {
   display: grid;
@@ -375,7 +379,7 @@ useSeo(() => ({
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .skill-tags {
   display: flex;
@@ -384,14 +388,14 @@ useSeo(() => ({
 }
 .skill-tags span {
   padding: 7px 14px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-size: 12px;
-  color: rgba(242, 239, 233, 0.6);
+  color: rgb(var(--paper-rgb) / 0.6);
   transition: all 0.2s;
 }
 .skill-tags span:hover {
-  border-color: #c8ff2e;
-  color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
 }
 .timeline {
   display: flex;
@@ -402,12 +406,12 @@ useSeo(() => ({
   grid-template-columns: 100px minmax(0, 1fr);
   gap: 32px;
   padding: 22px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
 }
 .timeline-year {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
   padding-top: 4px;
 }
 .timeline-content h3 {
@@ -421,7 +425,7 @@ useSeo(() => ({
   max-width: 600px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .contact {
   display: flex;
@@ -434,22 +438,22 @@ useSeo(() => ({
   max-width: 520px;
   font-size: 15px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .contact-mail {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.25);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
   font-size: clamp(24px, 3vw, 40px);
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
   transition: color 0.2s, border-color 0.2s;
 }
 .contact-mail:hover {
-  color: #c8ff2e;
-  border-color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
 }
 .socials {
   display: flex;
@@ -461,18 +465,18 @@ useSeo(() => ({
   align-items: center;
   justify-content: space-between;
   padding: 14px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
-  color: rgba(242, 239, 233, 0.55);
+  color: rgb(var(--paper-rgb) / 0.55);
   transition: color 0.2s;
 }
 .social-link:last-child {
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .social-link:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 @media (max-width: 1024px) {
   .about-section {

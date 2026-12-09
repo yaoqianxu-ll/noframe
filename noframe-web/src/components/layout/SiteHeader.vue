@@ -24,6 +24,7 @@
       </nav>
 
       <div class="header-actions">
+        <ThemeToggle />
         <RouterLink to="/search" class="icon-btn" aria-label="搜索">
           <Search :size="17" />
         </RouterLink>
@@ -70,6 +71,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Menu, Search, X } from 'lucide-vue-next'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
 
@@ -111,13 +113,13 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 50;
   border-bottom: 1px solid transparent;
-  background: rgba(11, 11, 12, 0.55);
+  background: rgb(var(--ink-rgb) / 0.55);
   backdrop-filter: blur(18px);
   transition: border-color 0.3s, background 0.3s;
 }
 .site-header.scrolled {
-  border-bottom-color: rgba(242, 239, 233, 0.1);
-  background: rgba(11, 11, 12, 0.82);
+  border-bottom-color: rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--ink-rgb) / 0.82);
 }
 .header-inner {
   display: flex;
@@ -137,8 +139,8 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 38px;
   height: 38px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
   font-size: 20px;
@@ -165,7 +167,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0.18em;
 }
 .logo-text small {
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.24em;
@@ -185,12 +187,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.6);
+  color: rgb(var(--paper-rgb) / 0.6);
   transition: color 0.25s;
 }
 .nav-link:hover,
 .nav-link.active {
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
 }
 .nav-link.active::after {
   content: '';
@@ -199,12 +201,12 @@ onBeforeUnmount(() => {
   bottom: -8px;
   width: 100%;
   height: 1px;
-  background: #c8ff2e;
+  background: rgb(var(--acid-rgb));
 }
 .nav-index {
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
-  color: rgba(200, 255, 46, 0.55);
+  color: rgb(var(--acid-rgb) / 0.55);
 }
 .header-actions {
   display: flex;
@@ -216,14 +218,14 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(242, 239, 233, 0.14);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
   border-radius: 999px;
-  color: rgba(242, 239, 233, 0.7);
+  color: rgb(var(--paper-rgb) / 0.7);
   transition: color 0.2s, border-color 0.2s, transform 0.2s;
 }
 .icon-btn:hover {
-  color: #c8ff2e;
-  border-color: rgba(200, 255, 46, 0.5);
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.5);
   transform: translateY(-1px);
 }
 .login-link {
@@ -231,11 +233,11 @@ onBeforeUnmount(() => {
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.7);
+  color: rgb(var(--paper-rgb) / 0.7);
   transition: color 0.2s;
 }
 .login-link:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .avatar {
   display: grid;
@@ -244,9 +246,9 @@ onBeforeUnmount(() => {
   height: 34px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(200, 255, 46, 0.14);
-  border: 1px solid rgba(200, 255, 46, 0.4);
-  color: #c8ff2e;
+  background: rgb(var(--acid-rgb) / 0.14);
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  color: rgb(var(--acid-rgb));
   font-size: 13px;
   font-weight: 700;
 }
@@ -257,7 +259,7 @@ onBeforeUnmount(() => {
 }
 .menu-btn {
   display: none;
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
 }
 .mobile-menu {
   position: fixed;
@@ -267,7 +269,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   justify-content: space-between;
   padding: 32px 24px 48px;
-  background: rgba(11, 11, 12, 0.98);
+  background: rgb(var(--ink-rgb) / 0.98);
   backdrop-filter: blur(20px);
 }
 .mobile-nav {
@@ -279,23 +281,23 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 16px;
   padding: 18px 0;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.08);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
 }
 .mobile-link span {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .mobile-bottom {
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   letter-spacing: 0.15em;
-  color: rgba(242, 239, 233, 0.6);
+  color: rgb(var(--paper-rgb) / 0.6);
 }
 .menu-enter-active,
 .menu-leave-active {

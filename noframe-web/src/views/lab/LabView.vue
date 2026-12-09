@@ -1,6 +1,7 @@
 <template>
   <div>
-    <section class="container-nf page-hero">
+    <section v-reveal class="container-nf page-hero">
+      <LightRays />
       <p class="eyebrow mb-6">EXPERIMENTS / DEMOS / FAILURES</p>
       <div class="hero-row">
         <h1 class="display-title text-[clamp(64px,11vw,160px)]">LAB<span class="text-acid">.</span></h1>
@@ -11,7 +12,7 @@
       </div>
     </section>
 
-    <section class="container-nf lab-toolbar">
+    <section v-reveal class="container-nf lab-toolbar">
       <div class="filter-group">
         <button class="chip" :class="{ active: activeCategory === '' }" @click="activeCategory = ''">全部</button>
         <button
@@ -27,7 +28,7 @@
       <span class="eyebrow">{{ filtered.length }} VISIBLE</span>
     </section>
 
-    <section class="container-nf lab-list">
+    <section v-reveal class="container-nf lab-list">
       <div v-if="loading" class="loading-grid">
         <div v-for="i in 4" :key="i" class="skeleton-card" />
       </div>
@@ -57,6 +58,7 @@
 import { computed, onMounted, ref } from 'vue'
 import LabCard from '@/components/LabCard.vue'
 import { pageLabs, type LabVO } from '@/api/content'
+import LightRays from '@/components/bits/LightRays.vue'
 import { useSeo } from '@/composables/useSeo'
 
 const loading = ref(true)
@@ -97,6 +99,8 @@ onMounted(async () => {
 
 <style scoped>
 .page-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: 72px;
   padding-bottom: 40px;
 }
@@ -117,13 +121,13 @@ onMounted(async () => {
   margin: 0 0 16px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .lab-toolbar {
   display: flex;
@@ -132,8 +136,8 @@ onMounted(async () => {
   gap: 24px;
   flex-wrap: wrap;
   padding: 20px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .filter-group {
   display: flex;
@@ -142,21 +146,21 @@ onMounted(async () => {
 }
 .chip {
   padding: 8px 16px;
-  border: 1px solid rgba(242, 239, 233, 0.14);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: rgba(242, 239, 233, 0.55);
+  color: rgb(var(--paper-rgb) / 0.55);
   transition: all 0.2s;
 }
 .chip:hover {
-  border-color: rgba(200, 255, 46, 0.5);
-  color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  color: rgb(var(--acid-rgb));
 }
 .chip.active {
-  background: #c8ff2e;
-  border-color: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .lab-list {
   margin-top: 36px;
@@ -173,7 +177,7 @@ onMounted(async () => {
 }
 .skeleton-card {
   aspect-ratio: 4 / 3;
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -184,7 +188,7 @@ onMounted(async () => {
 .empty {
   padding: 100px 0;
   text-align: center;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .lab-note {
   margin-top: 80px;
@@ -193,11 +197,11 @@ onMounted(async () => {
   display: flex;
   gap: 20px;
   padding: 28px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .note-index {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
   font-family: 'JetBrains Mono', monospace;
 }
 .note-inner p {
@@ -205,7 +209,7 @@ onMounted(async () => {
   max-width: 640px;
   font-size: 13px;
   line-height: 1.9;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 @media (max-width: 960px) {
   .lab-grid,

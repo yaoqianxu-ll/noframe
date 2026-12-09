@@ -43,14 +43,14 @@ function monthDay(value?: string) {
   gap: 24px;
   align-items: center;
   padding: 24px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   transition: background 0.25s;
 }
 .note-row:last-child {
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .note-row:hover {
-  background: rgba(242, 239, 233, 0.025);
+  background: rgb(var(--paper-rgb) / 0.025);
 }
 .note-date {
   display: flex;
@@ -59,16 +59,16 @@ function monthDay(value?: string) {
 }
 .year {
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
   letter-spacing: 0.18em;
 }
 .month-day {
   font-size: 20px;
-  color: rgba(242, 239, 233, 0.6);
+  color: rgb(var(--paper-rgb) / 0.6);
   transition: color 0.2s;
 }
 .note-row:hover .month-day {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .note-main h3 {
   margin: 0 0 6px;
@@ -79,11 +79,11 @@ function monthDay(value?: string) {
   transition: color 0.2s;
 }
 .note-row:hover .note-main h3 {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .note-main p {
   margin: 0;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   font-size: 12px;
   line-height: 1.6;
   display: -webkit-box;
@@ -97,14 +97,14 @@ function monthDay(value?: string) {
   gap: 12px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.32);
+  color: rgb(var(--paper-rgb) / 0.32);
 }
 .note-arrow {
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s, transform 0.2s;
 }
 .note-row:hover .note-arrow {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
   transform: rotate(45deg);
 }
 @media (max-width: 768px) {

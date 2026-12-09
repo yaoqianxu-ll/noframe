@@ -1,20 +1,16 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
+  darkMode: ['class', '[data-theme="dark"]'],
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        ink: {
-          DEFAULT: '#0b0b0c',
-          900: '#111113',
-          800: '#17171a',
-          700: '#1f1f23',
-        },
-        paper: '#f2efe9',
-        acid: '#c8ff2e',
-        ember: '#ff5c28',
-        fog: '#8d8d93',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        acid: 'rgb(var(--acid-rgb) / <alpha-value>)',
+        ember: 'rgb(var(--ember-rgb) / <alpha-value>)',
+        fog: 'rgb(var(--fog-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
       },
       fontFamily: {
         display: ['"Space Grotesk"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],

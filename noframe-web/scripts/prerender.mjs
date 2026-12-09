@@ -142,6 +142,9 @@ for (const route of routes) {
   try {
     await page.goto(baseUrl + route, { waitUntil: 'networkidle', timeout: 45000 })
     await page.waitForTimeout(400)
+    await page.evaluate(() => {
+      document.querySelectorAll('.nf-reveal').forEach((el) => el.classList.add('nf-reveal-visible'))
+    })
     const html = await page.content()
     const target = outputPath(route)
     await mkdir(path.dirname(target), { recursive: true })

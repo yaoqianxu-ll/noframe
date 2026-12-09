@@ -26,8 +26,8 @@ withDefaults(defineProps<{
 <style scoped>
 .marquee {
   overflow: hidden;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
   padding: 14px 0;
   user-select: none;
 }
@@ -46,12 +46,12 @@ withDefaults(defineProps<{
   font-size: 13px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.55);
+  color: rgb(var(--paper-rgb) / 0.55);
   white-space: nowrap;
 }
 .separator {
   margin: 0 22px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 @keyframes marquee {
   from { transform: translateX(0); }

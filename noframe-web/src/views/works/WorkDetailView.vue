@@ -123,7 +123,7 @@ onMounted(async () => {
   padding-top: 80px;
 }
 .skeleton {
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -155,13 +155,13 @@ onMounted(async () => {
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .breadcrumb a {
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .breadcrumb a:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .hero-grid {
   display: grid;
@@ -175,10 +175,10 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .project-meta span:first-child {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .hero-grid h1 {
   margin: 20px 0 16px;
@@ -193,7 +193,7 @@ onMounted(async () => {
   max-width: 520px;
   font-size: 15px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .tech {
   display: flex;
@@ -203,10 +203,10 @@ onMounted(async () => {
 }
 .tech span {
   padding: 4px 10px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .links {
   display: flex;
@@ -225,38 +225,38 @@ onMounted(async () => {
   transition: all 0.2s;
 }
 .link-primary {
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .link-primary:hover {
-  background: #f2efe9;
+  background: rgb(var(--paper-rgb));
 }
 .link-ghost {
-  border: 1px solid rgba(242, 239, 233, 0.16);
-  color: rgba(242, 239, 233, 0.6);
+  border: 1px solid rgb(var(--paper-rgb) / 0.16);
+  color: rgb(var(--paper-rgb) / 0.6);
 }
 .link-ghost:hover {
-  border-color: #c8ff2e;
-  color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
 }
 .hero-cover img {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border: 1px solid rgba(242, 239, 233, 0.1);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
   filter: grayscale(0.15);
 }
 .fallback {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  border: 1px solid rgba(242, 239, 233, 0.1);
-  background: radial-gradient(circle at 30% 70%, rgba(200, 255, 46, 0.14), transparent 55%), #131315;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: radial-gradient(circle at 30% 70%, rgb(var(--acid-rgb) / 0.14), transparent 55%), rgb(var(--surface-rgb));
 }
 .fallback span {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 120px;
-  color: rgba(242, 239, 233, 0.08);
+  color: rgb(var(--paper-rgb) / 0.08);
 }
 .content-layout {
   display: grid;
@@ -264,7 +264,7 @@ onMounted(async () => {
   gap: 72px;
   align-items: start;
   padding-top: 24px;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .project-content {
   max-width: 780px;
@@ -278,19 +278,19 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.26em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .aside-row {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
   font-size: 11px;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .aside-row span:last-child {
-  color: rgba(242, 239, 233, 0.65);
+  color: rgb(var(--paper-rgb) / 0.65);
   text-align: right;
 }
 .back-link {
@@ -301,11 +301,11 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s;
 }
 .back-link:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 @media (max-width: 960px) {
   .hero-grid,

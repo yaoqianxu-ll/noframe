@@ -1,6 +1,7 @@
 <template>
   <div>
-    <section class="container-nf search-hero">
+    <section v-reveal class="container-nf search-hero">
+      <LightRays />
       <p class="eyebrow mb-6">SEARCH THE ARCHIVE</p>
       <h1 class="display-title text-[clamp(56px,9vw,130px)]">SEARCH<span class="text-acid">.</span></h1>
       <form class="search-form" @submit.prevent="runSearch(keyword)">
@@ -21,7 +22,7 @@
       </div>
     </section>
 
-    <section class="container-nf result-area">
+    <section v-reveal class="container-nf result-area">
       <div v-if="loading" class="loading-list">
         <div v-for="i in 3" :key="i" class="skeleton-row" />
       </div>
@@ -59,6 +60,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import ArticleRow from '@/components/ArticleRow.vue'
 import { listTags, searchArticles, type ArticleVO, type TagVO } from '@/api/content'
+import LightRays from '@/components/bits/LightRays.vue'
 import { useSeo } from '@/composables/useSeo'
 
 const route = useRoute()
@@ -109,6 +111,8 @@ onMounted(async () => {
 
 <style scoped>
 .search-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: 72px;
   padding-bottom: 40px;
 }
@@ -118,12 +122,12 @@ onMounted(async () => {
   gap: 16px;
   margin-top: 44px;
   padding: 16px 22px;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.25);
-  color: rgba(242, 239, 233, 0.4);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: border-color 0.2s;
 }
 .search-form:focus-within {
-  border-color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb));
 }
 .search-form input {
   flex: 1;
@@ -132,15 +136,15 @@ onMounted(async () => {
   outline: none;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
   font-size: clamp(20px, 2.6vw, 32px);
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
 }
 .search-form input::placeholder {
-  color: rgba(242, 239, 233, 0.25);
+  color: rgb(var(--paper-rgb) / 0.25);
 }
 .search-form button {
   padding: 10px 24px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -148,7 +152,7 @@ onMounted(async () => {
   transition: background 0.2s;
 }
 .search-form button:hover {
-  background: #f2efe9;
+  background: rgb(var(--paper-rgb));
 }
 .suggestions {
   display: flex;
@@ -161,16 +165,16 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: rgba(242, 239, 233, 0.25);
+  color: rgb(var(--paper-rgb) / 0.25);
 }
 .suggestions button {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s;
 }
 .suggestions button:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .result-area {
   margin-top: 40px;
@@ -178,7 +182,7 @@ onMounted(async () => {
 }
 .result-head {
   padding-bottom: 16px;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .loading-list {
   display: flex;
@@ -187,7 +191,7 @@ onMounted(async () => {
 }
 .skeleton-row {
   height: 110px;
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -202,7 +206,7 @@ onMounted(async () => {
 .hint {
   padding: 80px 0;
   text-align: center;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
   font-size: 13px;
 }
 @media (max-width: 768px) {

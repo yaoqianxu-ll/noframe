@@ -1,5 +1,6 @@
 <template>
   <div class="auth-shell grain">
+    <ThemeToggle class="auth-theme" />
     <aside class="auth-visual">
       <div class="auth-orbit auth-orbit--one" />
       <div class="auth-orbit auth-orbit--two" />
@@ -32,27 +33,29 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 </script>
 
 <style scoped>
 .auth-shell {
+  position: relative;
   display: grid;
   min-height: 100vh;
   grid-template-columns: 1.1fr 1fr;
-  background: #0b0b0c;
+  background: rgb(var(--ink-rgb));
 }
 .auth-visual {
   position: relative;
   overflow: hidden;
-  border-right: 1px solid rgba(242, 239, 233, 0.08);
+  border-right: 1px solid rgb(var(--paper-rgb) / 0.08);
   background:
-    radial-gradient(circle at 20% 80%, rgba(200, 255, 46, 0.12), transparent 45%),
-    radial-gradient(circle at 80% 15%, rgba(255, 92, 40, 0.1), transparent 40%),
-    #0b0b0c;
+    radial-gradient(circle at 20% 80%, rgb(var(--acid-rgb) / 0.12), transparent 45%),
+    radial-gradient(circle at 80% 15%, rgb(var(--ember-rgb) / 0.1), transparent 40%),
+    rgb(var(--ink-rgb));
 }
 .auth-orbit {
   position: absolute;
-  border: 1px solid rgba(242, 239, 233, 0.08);
+  border: 1px solid rgb(var(--paper-rgb) / 0.08);
   border-radius: 999px;
 }
 .auth-orbit--one {
@@ -66,7 +69,7 @@ import { RouterLink } from 'vue-router'
   height: 52vw;
   left: -18vw;
   bottom: -22vw;
-  border-color: rgba(200, 255, 46, 0.14);
+  border-color: rgb(var(--acid-rgb) / 0.14);
 }
 .auth-glow {
   position: absolute;
@@ -74,8 +77,14 @@ import { RouterLink } from 'vue-router'
   height: 420px;
   right: 10%;
   bottom: 12%;
-  background: rgba(200, 255, 46, 0.08);
+  background: rgb(var(--acid-rgb) / 0.08);
   filter: blur(120px);
+}
+.auth-theme {
+  position: fixed;
+  top: 24px;
+  right: 28px;
+  z-index: 30;
 }
 .auth-form-wrap {
   display: flex;

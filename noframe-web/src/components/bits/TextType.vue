@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
   width: 0.08em;
   height: 0.86em;
   margin-left: 0.08em;
-  background: #c8ff2e;
+  background: rgb(var(--acid-rgb));
   animation: blink 1s steps(2, start) infinite;
 }
 @keyframes blink {

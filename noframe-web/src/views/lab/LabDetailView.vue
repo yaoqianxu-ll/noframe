@@ -120,7 +120,7 @@ onMounted(async () => {
   padding-top: 80px;
 }
 .skeleton {
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -152,13 +152,13 @@ onMounted(async () => {
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .breadcrumb a {
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .breadcrumb a:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .hero-grid {
   display: grid;
@@ -172,10 +172,10 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .lab-meta span:first-child {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .hero-grid h1 {
   margin: 20px 0 16px;
@@ -190,7 +190,7 @@ onMounted(async () => {
   max-width: 500px;
   font-size: 15px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .tech {
   display: flex;
@@ -200,18 +200,18 @@ onMounted(async () => {
 }
 .tech span {
   padding: 4px 10px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .demo-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 12px 24px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -219,12 +219,12 @@ onMounted(async () => {
   transition: background 0.2s;
 }
 .demo-link:hover {
-  background: #f2efe9;
+  background: rgb(var(--paper-rgb));
 }
 .no-demo {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: rgba(242, 239, 233, 0.25);
+  color: rgb(var(--paper-rgb) / 0.25);
 }
 .hero-cover {
   position: relative;
@@ -233,20 +233,20 @@ onMounted(async () => {
   width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  border: 1px solid rgba(242, 239, 233, 0.1);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .fallback {
   display: grid;
   place-items: center;
   aspect-ratio: 1 / 1;
-  border: 1px solid rgba(242, 239, 233, 0.1);
-  background: radial-gradient(circle at 65% 35%, rgba(255, 92, 40, 0.16), transparent 55%), #131315;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: radial-gradient(circle at 65% 35%, rgb(var(--ember-rgb) / 0.16), transparent 55%), rgb(var(--surface-rgb));
 }
 .fallback span {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 80px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.08);
+  color: rgb(var(--paper-rgb) / 0.08);
 }
 .cover-index {
   position: absolute;
@@ -255,7 +255,7 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--scrim-text-rgb) / 0.6);
 }
 .content-layout {
   display: grid;
@@ -263,7 +263,7 @@ onMounted(async () => {
   gap: 72px;
   align-items: start;
   padding-top: 24px;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .lab-content {
   max-width: 780px;
@@ -277,19 +277,19 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.26em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .aside-row {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
   font-size: 11px;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .aside-row span:last-child {
-  color: rgba(242, 239, 233, 0.65);
+  color: rgb(var(--paper-rgb) / 0.65);
   text-align: right;
 }
 .back-link {
@@ -300,10 +300,10 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .back-link:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 @media (max-width: 960px) {
   .hero-grid,

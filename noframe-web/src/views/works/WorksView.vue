@@ -1,6 +1,7 @@
 <template>
   <div>
-    <section class="container-nf page-hero">
+    <section v-reveal class="container-nf page-hero">
+      <LightRays />
       <p class="eyebrow mb-6">PROJECTS / PRODUCTS / PLAYGROUND</p>
       <div class="hero-row">
         <h1 class="display-title text-[clamp(64px,11vw,160px)]">WORKS<span class="text-acid">.</span></h1>
@@ -11,7 +12,7 @@
       </div>
     </section>
 
-    <section v-if="featured" class="container-nf featured-wrap">
+    <section v-if="featured" v-reveal class="container-nf featured-wrap">
       <RouterLink :to="`/works/${featured.slug}`" class="featured-project group">
         <div class="featured-cover">
           <img v-if="featured.cover" :src="featured.cover" :alt="featured.title" />
@@ -37,7 +38,7 @@
       </RouterLink>
     </section>
 
-    <section class="container-nf all-works">
+    <section v-reveal class="container-nf all-works">
       <div class="list-head">
         <span class="eyebrow">ALL PROJECTS</span>
         <span class="eyebrow">{{ projects.length }} ITEMS</span>
@@ -62,6 +63,7 @@ import { RouterLink } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import ProjectCard from '@/components/ProjectCard.vue'
 import { pageProjects, type ProjectVO } from '@/api/content'
+import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 
@@ -94,6 +96,8 @@ onMounted(async () => {
 
 <style scoped>
 .page-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: 72px;
   padding-bottom: 40px;
 }
@@ -114,13 +118,13 @@ onMounted(async () => {
   margin: 0 0 16px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .featured-wrap {
   margin-bottom: 80px;
@@ -128,18 +132,18 @@ onMounted(async () => {
 .featured-project {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   overflow: hidden;
   transition: border-color 0.3s;
 }
 .featured-project:hover {
-  border-color: rgba(200, 255, 46, 0.4);
+  border-color: rgb(var(--acid-rgb) / 0.4);
 }
 .featured-cover {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #131315;
+  background: rgb(var(--surface-rgb));
 }
 .featured-cover img {
   width: 100%;
@@ -156,21 +160,21 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   height: 100%;
-  background: radial-gradient(circle at 30% 70%, rgba(200, 255, 46, 0.16), transparent 55%), #131315;
+  background: radial-gradient(circle at 30% 70%, rgb(var(--acid-rgb) / 0.16), transparent 55%), rgb(var(--surface-rgb));
 }
 .featured-fallback span {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 40px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.1);
+  color: rgb(var(--paper-rgb) / 0.1);
 }
 .featured-label {
   position: absolute;
   top: 18px;
   left: 18px;
   padding: 5px 10px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;
@@ -187,7 +191,7 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .featured-content h2 {
   margin: 20px 0 14px;
@@ -199,13 +203,13 @@ onMounted(async () => {
   transition: color 0.2s;
 }
 .featured-project:hover h2 {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .featured-content p {
   margin: 0 0 22px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .tech {
   display: flex;
@@ -215,10 +219,10 @@ onMounted(async () => {
 }
 .tech span {
   padding: 4px 9px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .featured-links {
   display: flex;
@@ -229,20 +233,20 @@ onMounted(async () => {
   letter-spacing: 0.18em;
 }
 .ext {
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .view {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .list-head {
   display: flex;
   justify-content: space-between;
   padding-bottom: 20px;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
   margin-bottom: 28px;
 }
 .works-grid {
@@ -257,7 +261,7 @@ onMounted(async () => {
 }
 .skeleton-card {
   aspect-ratio: 16 / 10;
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -268,7 +272,7 @@ onMounted(async () => {
 .empty {
   padding: 100px 0;
   text-align: center;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 @media (max-width: 960px) {
   .featured-project {

@@ -1,5 +1,8 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
+  <main class="relative flex min-h-screen items-center justify-center">
+    <div class="absolute right-6 top-6">
+      <ThemeToggle />
+    </div>
     <div class="text-center">
       <p class="eyebrow mb-4">404 / NOT FOUND</p>
       <h1 class="display-title text-7xl">404</h1>
@@ -13,4 +16,5 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 </script>

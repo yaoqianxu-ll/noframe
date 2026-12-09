@@ -1,18 +1,21 @@
 <template>
   <div class="min-h-screen bg-ink pb-24">
-    <header class="border-b border-white/10">
+    <header class="border-b border-paper/10">
       <div class="container-nf flex items-center justify-between py-5">
         <RouterLink to="/" class="flex items-center gap-3">
           <span class="grid h-9 w-9 place-items-center bg-acid font-display text-lg font-bold text-ink">N</span>
           <span class="font-display text-sm font-semibold tracking-[0.3em]">NOFRAME</span>
         </RouterLink>
-        <RouterLink to="/" class="font-mono text-[10px] uppercase tracking-[0.22em] text-paper/50 hover:text-acid">返回首页 ↗</RouterLink>
+        <div class="flex items-center gap-4">
+          <ThemeToggle />
+          <RouterLink to="/" class="font-mono text-[10px] uppercase tracking-[0.22em] text-paper/50 hover:text-acid">返回首页 ↗</RouterLink>
+        </div>
       </div>
     </header>
 
     <main v-if="auth.user" class="container-nf pt-16">
       <p class="eyebrow mb-4">PROFILE / 个人中心</p>
-      <div class="flex flex-col justify-between gap-8 border-b border-white/10 pb-10 md:flex-row md:items-end">
+      <div class="flex flex-col justify-between gap-8 border-b border-paper/10 pb-10 md:flex-row md:items-end">
         <div class="flex items-center gap-6">
           <div class="grid h-24 w-24 place-items-center rounded-full border border-acid/40 bg-acid/10 font-display text-4xl font-bold text-acid">
             {{ auth.displayName.slice(0, 1).toUpperCase() }}
@@ -100,9 +103,9 @@
 
         <section>
           <h2 class="mb-6 font-display text-2xl font-semibold">登录记录</h2>
-          <div class="border border-white/10">
+          <div class="border border-paper/10">
             <div v-if="logs.length === 0" class="p-6 text-sm text-fog">暂无登录记录</div>
-            <div v-for="log in logs" :key="log.id" class="border-b border-white/5 p-4 last:border-0">
+            <div v-for="log in logs" :key="log.id" class="border-b border-paper/5 p-4 last:border-0">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-mono text-paper/60">{{ log.loginType }}</span>
                 <span :class="log.success ? 'text-acid' : 'text-ember'">{{ log.success ? '成功' : '失败' }}</span>
@@ -113,18 +116,18 @@
         </section>
       </div>
 
-      <section class="mt-20 border-t border-white/10 pt-12">
+      <section class="mt-20 border-t border-paper/10 pt-12">
         <div class="flex items-end justify-between gap-6">
           <h2 class="font-display text-2xl font-semibold">我的收藏</h2>
           <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-fog">{{ favorites.length }} ARTICLES</span>
         </div>
-        <div v-if="favoritesLoading" class="mt-6 border border-white/10 p-6 text-sm text-fog">加载中…</div>
+        <div v-if="favoritesLoading" class="mt-6 border border-paper/10 p-6 text-sm text-fog">加载中…</div>
         <div v-else-if="favorites.length" class="mt-6">
           <RouterLink
             v-for="item in favorites"
             :key="item.id"
             :to="`/journal/${item.slug}`"
-            class="group flex items-center justify-between gap-6 border-t border-white/10 py-5 last:border-b"
+            class="group flex items-center justify-between gap-6 border-t border-paper/10 py-5 last:border-b"
           >
             <div>
               <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-fog">
@@ -135,7 +138,7 @@
             <ArrowUpRight :size="18" class="shrink-0 text-paper/30 transition-colors group-hover:text-acid" />
           </RouterLink>
         </div>
-        <div v-else class="mt-6 border border-white/10 p-6 text-sm text-fog">
+        <div v-else class="mt-6 border border-paper/10 p-6 text-sm text-fog">
           还没有收藏文章。阅读时点击「收藏」即可保存到这里。
         </div>
       </section>
@@ -147,6 +150,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'

@@ -26,7 +26,7 @@
   height: 52vw;
   left: -12vw;
   top: -18vw;
-  background: radial-gradient(circle at 30% 30%, rgba(200, 255, 46, 0.28), transparent 65%);
+  background: radial-gradient(circle at 30% 30%, rgb(var(--acid-rgb) / 0.28), transparent 65%);
   animation: drift-a 22s ease-in-out infinite alternate;
 }
 .blob-b {
@@ -34,7 +34,7 @@
   height: 42vw;
   right: -10vw;
   bottom: -16vw;
-  background: radial-gradient(circle at 60% 40%, rgba(255, 92, 40, 0.2), transparent 66%);
+  background: radial-gradient(circle at 60% 40%, rgb(var(--ember-rgb) / 0.2), transparent 66%);
   animation: drift-b 26s ease-in-out infinite alternate;
 }
 .blob-c {
@@ -49,8 +49,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(242, 239, 233, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(242, 239, 233, 0.045) 1px, transparent 1px);
+    linear-gradient(rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: radial-gradient(circle at 50% 35%, black 0%, transparent 78%);
   -webkit-mask-image: radial-gradient(circle at 50% 35%, black 0%, transparent 78%);

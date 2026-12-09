@@ -49,7 +49,7 @@ withDefaults(defineProps<{
 .heading-index {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
   padding-top: 6px;
 }
 .heading-link {
@@ -57,18 +57,18 @@ withDefaults(defineProps<{
   align-items: center;
   gap: 6px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(242, 239, 233, 0.25);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.6);
+  color: rgb(var(--paper-rgb) / 0.6);
   transition: color 0.2s, border-color 0.2s;
   white-space: nowrap;
 }
 .heading-link:hover {
-  color: #c8ff2e;
-  border-color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
 }
 @media (max-width: 768px) {
   .section-heading {

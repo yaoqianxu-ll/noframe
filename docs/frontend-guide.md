@@ -34,11 +34,23 @@ npm run build
 `src/components/bits/`：
 
 - `AuroraBackground.vue`：极光渐变背景
+- `LightRays.vue`：全屏旋转光轨（首页 Hero、内页标题、CTA）
+- `HyperspeedCanvas.vue`：星速穿梭大屏背景（实验室区块）
 - `ParticleField.vue`：Canvas 粒子与鼠标交互
+- `ClickSpark.vue`：全局点击火花
 - `TextType.vue`：打字机文字
 - `MarqueeStrip.vue`：滚动文字带
 
+配合 `v-reveal` 指令实现滚动入场动画，`.shiny-text` 实现流光文字。
+
 全部组件均尊重 `prefers-reduced-motion`，并在移动端自动降低粒子数量 / 关闭动画。
+
+### 明暗主题
+
+- 顶部导航栏、登录页、个人中心均有主题切换按钮。
+- 主题存储在 `localStorage.noframe_theme`，`index.html` 内联脚本避免刷新闪烁。
+- 颜色全部通过 `src/styles/main.css` 中的 CSS 变量 + Tailwind Token 驱动，新增组件禁止写死颜色。
+- 切换时短暂启用全局过渡（`html.theme-transition`）。
 
 ### shadcn-vue 风格组件
 

@@ -174,7 +174,7 @@ onMounted(load)
 .comments {
   margin-top: 80px;
   padding-top: 40px;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .comments-head {
   display: flex;
@@ -184,7 +184,7 @@ onMounted(load)
   margin-bottom: 36px;
 }
 .count {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.4em;
   vertical-align: super;
@@ -193,10 +193,10 @@ onMounted(load)
 .reply-form textarea {
   width: 100%;
   resize: vertical;
-  border: 1px solid rgba(242, 239, 233, 0.14);
-  background: rgba(242, 239, 233, 0.02);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  background: rgb(var(--paper-rgb) / 0.02);
   padding: 16px;
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
   font-size: 14px;
   line-height: 1.7;
   outline: none;
@@ -204,11 +204,11 @@ onMounted(load)
 }
 .comment-form textarea:focus,
 .reply-form textarea:focus {
-  border-color: rgba(200, 255, 46, 0.5);
+  border-color: rgb(var(--acid-rgb) / 0.5);
 }
 .comment-form textarea::placeholder,
 .reply-form textarea::placeholder {
-  color: rgba(242, 239, 233, 0.25);
+  color: rgb(var(--paper-rgb) / 0.25);
 }
 .form-actions {
   display: flex;
@@ -220,12 +220,12 @@ onMounted(load)
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .form-actions button {
   padding: 11px 24px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -233,7 +233,7 @@ onMounted(load)
   transition: background 0.2s, opacity 0.2s;
 }
 .form-actions button:hover:not(:disabled) {
-  background: #f2efe9;
+  background: rgb(var(--paper-rgb));
 }
 .form-actions button:disabled {
   opacity: 0.35;
@@ -242,10 +242,10 @@ onMounted(load)
 .feedback {
   margin: 12px 0 0;
   font-size: 12px;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .feedback.error {
-  color: #ff7a52;
+  color: rgb(var(--ember-rgb));
 }
 .login-prompt {
   display: flex;
@@ -254,9 +254,9 @@ onMounted(load)
   gap: 24px;
   flex-wrap: wrap;
   padding: 24px;
-  border: 1px solid rgba(242, 239, 233, 0.1);
-  background: rgba(242, 239, 233, 0.02);
-  color: rgba(242, 239, 233, 0.45);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--paper-rgb) / 0.02);
+  color: rgb(var(--paper-rgb) / 0.45);
   font-size: 13px;
 }
 .login-btn {
@@ -264,20 +264,20 @@ onMounted(load)
   align-items: center;
   gap: 7px;
   padding: 10px 20px;
-  border: 1px solid rgba(200, 255, 46, 0.4);
-  color: #c8ff2e;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  color: rgb(var(--acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.16em;
   transition: background 0.2s;
 }
 .login-btn:hover {
-  background: rgba(200, 255, 46, 0.08);
+  background: rgb(var(--acid-rgb) / 0.08);
 }
 .comments-loading,
 .comments-empty {
   padding: 40px 0;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
   font-size: 13px;
   text-align: center;
 }
@@ -288,7 +288,7 @@ onMounted(load)
   display: flex;
   gap: 16px;
   padding: 26px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
 }
 .comment-avatar {
   display: grid;
@@ -297,9 +297,9 @@ onMounted(load)
   height: 38px;
   flex: none;
   border-radius: 999px;
-  background: rgba(200, 255, 46, 0.1);
-  border: 1px solid rgba(200, 255, 46, 0.25);
-  color: #c8ff2e;
+  background: rgb(var(--acid-rgb) / 0.1);
+  border: 1px solid rgb(var(--acid-rgb) / 0.25);
+  color: rgb(var(--acid-rgb));
   font-family: 'Space Grotesk', sans-serif;
   font-size: 14px;
   font-weight: 600;
@@ -320,19 +320,19 @@ onMounted(load)
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .comment-name {
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 600;
-  color: rgba(242, 239, 233, 0.85);
+  color: rgb(var(--paper-rgb) / 0.85);
 }
 .comment-content {
   margin: 12px 0 10px;
   font-size: 14px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.65);
+  color: rgb(var(--paper-rgb) / 0.65);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -340,11 +340,11 @@ onMounted(load)
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
   transition: color 0.2s;
 }
 .reply-toggle:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .reply-form {
   margin: 16px 0 8px;
@@ -352,7 +352,7 @@ onMounted(load)
 .replies {
   margin-top: 18px;
   padding-left: 18px;
-  border-left: 1px solid rgba(242, 239, 233, 0.1);
+  border-left: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .reply-item {
   display: flex;

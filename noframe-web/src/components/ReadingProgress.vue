@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
 }
 .reading-progress-bar {
   height: 100%;
-  background: #c8ff2e;
+  background: rgb(var(--acid-rgb));
   transition: width 0.08s linear;
 }
 </style>

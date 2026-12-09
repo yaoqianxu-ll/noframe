@@ -1,5 +1,6 @@
 <template>
   <div class="grain flex min-h-screen flex-col bg-ink">
+    <ClickSpark />
     <div v-if="announcementVisible" class="announcement">
       <div class="container-nf announcement-inner">
         <span class="announcement-dot" />
@@ -40,6 +41,7 @@ import { RouterView, useRoute } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import SiteHeader from './SiteHeader.vue'
 import SiteFooter from './SiteFooter.vue'
+import ClickSpark from '@/components/bits/ClickSpark.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
 
@@ -65,8 +67,8 @@ onMounted(async () => {
 
 <style scoped>
 .announcement {
-  border-bottom: 1px solid rgba(200, 255, 46, 0.18);
-  background: rgba(200, 255, 46, 0.06);
+  border-bottom: 1px solid rgb(var(--acid-rgb) / 0.18);
+  background: rgb(var(--acid-rgb) / 0.06);
 }
 .announcement-inner {
   display: flex;
@@ -81,8 +83,8 @@ onMounted(async () => {
   height: 6px;
   flex: none;
   border-radius: 999px;
-  background: #c8ff2e;
-  box-shadow: 0 0 10px rgba(200, 255, 46, 0.8);
+  background: rgb(var(--acid-rgb));
+  box-shadow: 0 0 10px rgb(var(--acid-rgb) / 0.8);
 }
 .announcement-inner p {
   flex: 1;
@@ -91,14 +93,14 @@ onMounted(async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: rgba(242, 239, 233, 0.7);
+  color: rgb(var(--paper-rgb) / 0.7);
 }
 .announcement-inner button {
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s;
 }
 .announcement-inner button:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .maintenance {
   display: flex;

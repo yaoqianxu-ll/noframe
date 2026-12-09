@@ -32,19 +32,19 @@ defineProps<{ lab: LabVO; index: number }>()
 .lab-card {
   display: block;
   position: relative;
-  border: 1px solid rgba(242, 239, 233, 0.1);
-  background: #0f0f11;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--surface-2-rgb));
   overflow: hidden;
   transition: border-color 0.3s;
 }
 .lab-card:hover {
-  border-color: rgba(200, 255, 46, 0.45);
+  border-color: rgb(var(--acid-rgb) / 0.45);
 }
 .lab-cover {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #131315;
+  background: rgb(var(--surface-rgb));
 }
 .lab-cover img {
   width: 100%;
@@ -65,14 +65,14 @@ defineProps<{ lab: LabVO; index: number }>()
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 70% 30%, rgba(255, 92, 40, 0.18), transparent 55%),
-    #131315;
+    radial-gradient(circle at 70% 30%, rgb(var(--ember-rgb) / 0.18), transparent 55%),
+    rgb(var(--surface-rgb));
 }
 .lab-fallback span {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 48px;
   letter-spacing: 0.2em;
-  color: rgba(242, 239, 233, 0.1);
+  color: rgb(var(--paper-rgb) / 0.1);
 }
 .lab-index {
   position: absolute;
@@ -80,17 +80,17 @@ defineProps<{ lab: LabVO; index: number }>()
   left: 14px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #c8ff2e;
+  color: rgb(var(--accent-on-dark-rgb));
 }
 .lab-arrow {
   position: absolute;
   bottom: 14px;
   right: 14px;
-  color: rgba(242, 239, 233, 0.7);
+  color: rgb(var(--scrim-text-rgb) / 0.7);
   transition: color 0.2s, transform 0.2s;
 }
 .lab-card:hover .lab-arrow {
-  color: #c8ff2e;
+  color: rgb(var(--accent-on-dark-rgb));
   transform: rotate(45deg);
 }
 .lab-body {
@@ -103,7 +103,7 @@ defineProps<{ lab: LabVO; index: number }>()
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .lab-body h3 {
   margin: 10px 0 8px;
@@ -114,11 +114,11 @@ defineProps<{ lab: LabVO; index: number }>()
   transition: color 0.2s;
 }
 .lab-card:hover h3 {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .lab-body p {
   margin: 0 0 14px;
-  color: rgba(242, 239, 233, 0.42);
+  color: rgb(var(--paper-rgb) / 0.42);
   font-size: 12px;
   line-height: 1.7;
   display: -webkit-box;
@@ -131,6 +131,6 @@ defineProps<{ lab: LabVO; index: number }>()
   gap: 10px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 </style>

@@ -1,6 +1,7 @@
 <template>
   <div>
-    <section class="container-nf page-hero">
+    <section v-reveal class="container-nf page-hero">
+      <LightRays />
       <p class="eyebrow mb-6">WRITING / THINKING / RECORDING</p>
       <div class="hero-row">
         <h1 class="display-title text-[clamp(64px,11vw,160px)]">
@@ -13,7 +14,7 @@
       </div>
     </section>
 
-    <section class="container-nf filters">
+    <section v-reveal class="container-nf filters">
       <div class="filter-group">
         <button class="chip" :class="{ active: categoryId === null }" @click="setCategory(null)">全部</button>
         <button
@@ -39,7 +40,7 @@
       </div>
     </section>
 
-    <section v-if="tags.length" class="container-nf tag-strip">
+    <section v-if="tags.length" v-reveal class="container-nf tag-strip">
       <span class="tag-label">TAGS</span>
       <button
         v-for="tag in tags"
@@ -52,7 +53,7 @@
       </button>
     </section>
 
-    <section class="container-nf article-list">
+    <section v-reveal class="container-nf article-list">
       <div v-if="loading && articles.length === 0" class="loading-list">
         <div v-for="i in 4" :key="i" class="skeleton-row" />
       </div>
@@ -82,6 +83,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ArrowDown, Search, X } from 'lucide-vue-next'
 import ArticleRow from '@/components/ArticleRow.vue'
 import { listCategories, listTags, pageArticles, type ArticleVO, type CategoryVO, type TagVO } from '@/api/content'
+import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 
@@ -174,6 +176,8 @@ onMounted(async () => {
 
 <style scoped>
 .page-hero {
+  position: relative;
+  isolation: isolate;
   padding-top: 72px;
   padding-bottom: 40px;
 }
@@ -194,13 +198,13 @@ onMounted(async () => {
   margin: 0 0 16px;
   font-size: 13px;
   line-height: 1.8;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .filters {
   display: flex;
@@ -209,8 +213,8 @@ onMounted(async () => {
   gap: 24px;
   flex-wrap: wrap;
   padding: 24px 0;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
-  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .filter-group {
   display: flex;
@@ -219,21 +223,21 @@ onMounted(async () => {
 }
 .chip {
   padding: 8px 16px;
-  border: 1px solid rgba(242, 239, 233, 0.14);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: rgba(242, 239, 233, 0.55);
+  color: rgb(var(--paper-rgb) / 0.55);
   transition: all 0.2s;
 }
 .chip:hover {
-  border-color: rgba(200, 255, 46, 0.5);
-  color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  color: rgb(var(--acid-rgb));
 }
 .chip.active {
-  background: #c8ff2e;
-  border-color: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .filter-search {
   display: flex;
@@ -241,14 +245,14 @@ onMounted(async () => {
   gap: 10px;
   min-width: 280px;
   padding: 10px 14px;
-  border: 1px solid rgba(242, 239, 233, 0.14);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
   transition: border-color 0.2s;
 }
 .filter-search:focus-within {
-  border-color: rgba(200, 255, 46, 0.5);
+  border-color: rgb(var(--acid-rgb) / 0.5);
 }
 .search-icon {
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
   flex: none;
 }
 .filter-search input {
@@ -256,17 +260,17 @@ onMounted(async () => {
   background: transparent;
   border: 0;
   outline: none;
-  color: #f2efe9;
+  color: rgb(var(--paper-rgb));
   font-size: 12px;
 }
 .filter-search input::placeholder {
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .clear-btn {
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .clear-btn:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .tag-strip {
   display: flex;
@@ -279,17 +283,17 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: rgba(242, 239, 233, 0.25);
+  color: rgb(var(--paper-rgb) / 0.25);
 }
 .tag-chip {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
   transition: color 0.2s;
 }
 .tag-chip:hover,
 .tag-chip.active {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .article-list {
   margin-top: 16px;
@@ -303,7 +307,7 @@ onMounted(async () => {
 }
 .skeleton-row {
   height: 120px;
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -321,17 +325,17 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   padding: 14px 36px;
-  border: 1px solid rgba(242, 239, 233, 0.18);
+  border: 1px solid rgb(var(--paper-rgb) / 0.18);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.7);
+  color: rgb(var(--paper-rgb) / 0.7);
   transition: all 0.2s;
 }
 .load-more button:hover:not(:disabled) {
-  border-color: #c8ff2e;
-  color: #c8ff2e;
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
 }
 .load-more button:disabled {
   opacity: 0.4;

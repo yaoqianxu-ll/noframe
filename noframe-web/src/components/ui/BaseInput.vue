@@ -2,7 +2,7 @@
   <input
     :value="modelValue"
     :class="cn(
-      'h-12 w-full border border-paper/15 bg-white/[0.03] px-4 font-sans text-sm text-paper placeholder:text-paper/30 outline-none transition-colors focus:border-acid focus:bg-white/[0.05]',
+      'h-12 w-full border border-paper/15 bg-paper/[0.03] px-4 font-sans text-sm text-paper placeholder:text-paper/30 outline-none transition-colors focus:border-acid focus:bg-paper/[0.05]',
       attrs.class as string,
     )"
     v-bind="{ ...attrs, class: undefined }"

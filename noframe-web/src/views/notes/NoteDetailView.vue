@@ -107,7 +107,7 @@ onMounted(async () => {
   padding-top: 80px;
 }
 .skeleton {
-  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
@@ -141,13 +141,13 @@ onMounted(async () => {
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .breadcrumb a {
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .breadcrumb a:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .note-hero h1 {
   margin: 0;
@@ -162,7 +162,7 @@ onMounted(async () => {
   max-width: 680px;
   font-size: 16px;
   line-height: 1.7;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .meta {
   display: flex;
@@ -173,12 +173,12 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .divider {
   width: 1px;
   height: 11px;
-  background: rgba(242, 239, 233, 0.15);
+  background: rgb(var(--paper-rgb) / 0.15);
 }
 .tags {
   display: flex;
@@ -186,7 +186,7 @@ onMounted(async () => {
   margin-top: 22px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: rgba(200, 255, 46, 0.55);
+  color: rgb(var(--acid-rgb) / 0.55);
 }
 .note-layout {
   display: grid;
@@ -194,7 +194,7 @@ onMounted(async () => {
   gap: 72px;
   align-items: start;
   padding-top: 32px;
-  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .note-content {
   max-width: 760px;
@@ -212,13 +212,13 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
-  color: rgba(242, 239, 233, 0.3);
+  color: rgb(var(--paper-rgb) / 0.3);
 }
 .note-toc a {
   padding: 6px 0;
   font-size: 12px;
   line-height: 1.5;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s;
 }
 .note-toc a.sub {
@@ -226,7 +226,7 @@ onMounted(async () => {
   font-size: 11px;
 }
 .note-toc a:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .back-link {
   display: inline-flex;
@@ -234,14 +234,14 @@ onMounted(async () => {
   gap: 7px;
   margin-top: 26px;
   padding-top: 20px;
-  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(242, 239, 233, 0.4);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .back-link:hover {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 @media (max-width: 960px) {
   .note-layout {

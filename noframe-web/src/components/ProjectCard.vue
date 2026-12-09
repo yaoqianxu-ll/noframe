@@ -37,19 +37,19 @@ defineProps<{ project: ProjectVO; index: number }>()
 .project-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(242, 239, 233, 0.1);
-  background: rgba(242, 239, 233, 0.015);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--paper-rgb) / 0.015);
   transition: border-color 0.3s, transform 0.3s;
 }
 .project-card:hover {
-  border-color: rgba(200, 255, 46, 0.4);
+  border-color: rgb(var(--acid-rgb) / 0.4);
   transform: translateY(-4px);
 }
 .cover {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #131315;
+  background: rgb(var(--surface-rgb));
 }
 .cover img {
   width: 100%;
@@ -68,14 +68,14 @@ defineProps<{ project: ProjectVO; index: number }>()
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 30% 70%, rgba(200, 255, 46, 0.14), transparent 55%),
-    #131315;
+    radial-gradient(circle at 30% 70%, rgb(var(--acid-rgb) / 0.14), transparent 55%),
+    rgb(var(--surface-rgb));
 }
 .cover-fallback span {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 72px;
   font-weight: 700;
-  color: rgba(242, 239, 233, 0.08);
+  color: rgb(var(--paper-rgb) / 0.08);
 }
 .cover-overlay {
   position: absolute;
@@ -84,7 +84,7 @@ defineProps<{ project: ProjectVO; index: number }>()
   align-items: flex-end;
   justify-content: space-between;
   padding: 18px;
-  background: linear-gradient(180deg, transparent 40%, rgba(11, 11, 12, 0.75));
+  background: linear-gradient(180deg, transparent 40%, rgb(var(--scrim-rgb) / 0.75));
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -93,12 +93,12 @@ defineProps<{ project: ProjectVO; index: number }>()
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #c8ff2e;
+  color: rgb(var(--accent-on-dark-rgb));
   transform: translateY(6px);
   transition: transform 0.3s;
 }
 .cover-overlay svg {
-  color: #c8ff2e;
+  color: rgb(var(--accent-on-dark-rgb));
 }
 .project-card:hover .cover-overlay {
   opacity: 1;
@@ -111,8 +111,8 @@ defineProps<{ project: ProjectVO; index: number }>()
   top: 14px;
   left: 14px;
   padding: 4px 8px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--ink-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;
@@ -127,7 +127,7 @@ defineProps<{ project: ProjectVO; index: number }>()
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(242, 239, 233, 0.35);
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .body h3 {
   margin: 12px 0 8px;
@@ -138,11 +138,11 @@ defineProps<{ project: ProjectVO; index: number }>()
   transition: color 0.2s;
 }
 .project-card:hover h3 {
-  color: #c8ff2e;
+  color: rgb(var(--acid-rgb));
 }
 .body p {
   margin: 0 0 16px;
-  color: rgba(242, 239, 233, 0.45);
+  color: rgb(var(--paper-rgb) / 0.45);
   font-size: 13px;
   line-height: 1.7;
   display: -webkit-box;
@@ -157,9 +157,9 @@ defineProps<{ project: ProjectVO; index: number }>()
 }
 .tech span {
   padding: 3px 8px;
-  border: 1px solid rgba(242, 239, 233, 0.12);
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: rgba(242, 239, 233, 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 </style>
