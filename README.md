@@ -53,8 +53,11 @@ mysql -uroot -p < database/init-data.sql
 
 ```bash
 cd noframe-server
+cp .env.example .env   # 填写本地 MySQL / Redis / 邮件 / OSS 配置
 mvn spring-boot:run
 ```
+
+> `.env` 已被 Git 忽略，本地密码不会提交；也支持直接用系统环境变量覆盖。
 
 - 服务：http://localhost:8080
 - Swagger：http://localhost:8080/swagger-ui.html

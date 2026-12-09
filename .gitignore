@@ -17,6 +17,7 @@ dist-ssr/
 
 # ---------- IDE ----------
 .idea/
+.openidea/
 .vscode/
 *.iml
 *.ipr

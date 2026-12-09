@@ -8,13 +8,16 @@ server:
 spring:
   application:
     name: noframe-server
+  config:
+    # 本地密钥通过 .env 注入（.env 已被 .gitignore 忽略，不会提交）
+    import: optional:file:./.env[.properties]
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:noframe}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
-    username: ${DB_USERNAME:noframe}
-    password: ${DB_PASSWORD:noframe123}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2

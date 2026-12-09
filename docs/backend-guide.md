@@ -5,14 +5,24 @@
 ```bash
 # 依赖：MySQL 8、Redis 7
 cd noframe-server
+cp .env.example .env   # 填写本地数据库等配置
 mvn spring-boot:run
 ```
 
-默认连接：
+配置注入方式（优先级从高到低）：
 
-- MySQL：`localhost:3306/noframe`，用户 `noframe` / `noframe123`
-- Redis：`localhost:6379`
-- 可通过环境变量覆盖：`DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USERNAME`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`
+1. 系统环境变量 / Docker Compose 注入
+2. `noframe-server/.env`
+3. `application.yml` 中的非敏感默认值
+
+`.env` 通过 `spring.config.import=optional:file:./.env[.properties]` 加载，已被 `.gitignore` 与 `.dockerignore` 排除，**禁止提交真实密码、邮箱授权码、OSS Secret**。
+
+常用变量：
+
+- MySQL：`DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USERNAME`、`DB_PASSWORD`
+- Redis：`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`
+- 邮件：`MAIL_ENABLED`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`MAIL_FROM`
+- OSS：`OSS_ENABLED`、`OSS_ENDPOINT`、`OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`、`OSS_BUCKET`、`OSS_PUBLIC_BASE_URL`
 
 ## 2. 包结构
 
