@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.noframe.auth.service.SessionConfigService;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.site.dto.SiteConfigUpdateRequest;
 import com.noframe.site.entity.SysSiteConfig;
@@ -30,12 +31,14 @@ public class SiteConfigService {
     private static final List<String> GROUP_ORDER = List.of("basic", "copyright", "filing", "seo", "other");
     private static final String STORAGE_GROUP = "storage";
     private static final String MAIL_GROUP = "mail";
+    private static final String SECURITY_GROUP = "security";
     private static final java.util.Set<String> SECRET_KEYS =
             java.util.Set.of("oss_access_key_secret", "mail_password");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
     private final ObjectMapper objectMapper;
+    private final SessionConfigService sessionConfigService;
 
     /**
      * 前台公开配置：按分组返回键值，后台修改后立即生效。
@@ -46,8 +49,9 @@ public class SiteConfigService {
         Map<String, Map<String, String>> grouped = new LinkedHashMap<>();
         GROUP_ORDER.forEach(group -> grouped.put(group, new LinkedHashMap<>()));
         for (SysSiteConfig config : configs) {
-            // 存储 / 邮件配置包含密钥，禁止下发到前台
-            if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())) {
+            // 存储 / 邮件配置包含密钥，安全配置仅后台可见，禁止下发到前台
+            if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())
+                    || SECURITY_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())
@@ -80,6 +84,7 @@ public class SiteConfigService {
                     .eq(SysSiteConfig::getId, existing.getId())
                     .set(SysSiteConfig::getConfigValue, item.getConfigValue() == null ? "" : item.getConfigValue()));
         }
+        sessionConfigService.apply();
     }
 
     /**

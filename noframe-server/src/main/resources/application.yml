@@ -65,8 +65,8 @@ mybatis-plus:
 sa-token:
   token-name: Authorization
   token-prefix: Bearer
-  timeout: 604800
-  active-timeout: 1800
+  timeout: ${SA_TOKEN_TIMEOUT:604800}
+  active-timeout: ${SA_TOKEN_ACTIVE_TIMEOUT:1800}
   is-concurrent: true
   is-share: false
   token-style: uuid

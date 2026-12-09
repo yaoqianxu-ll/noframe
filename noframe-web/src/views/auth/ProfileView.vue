@@ -49,7 +49,8 @@
             <p v-if="avatarMessage && (avatarError || auth.user.avatarReviewStatus !== 1)" class="avatar-status" :class="avatarError ? 'rejected' : 'pending'">{{ avatarMessage }}</p>
           </div>
         </div>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+          <BaseButton variant="ghost" @click="favoritesOpen = true">我的收藏（{{ favorites.length }}）</BaseButton>
           <BaseButton variant="ghost" @click="handleLogoutAll">退出所有设备</BaseButton>
           <BaseButton variant="outline" @click="handleLogout">退出登录</BaseButton>
         </div>
@@ -188,33 +189,49 @@
         </section>
       </div>
 
-      <section class="mt-20 border-t border-paper/10 pt-12">
-        <div class="flex items-end justify-between gap-6">
-          <h2 class="font-display text-2xl font-semibold">我的收藏</h2>
-          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-fog">{{ favorites.length }} ARTICLES</span>
-        </div>
-        <div v-if="favoritesLoading" class="mt-6 border border-paper/10 p-6 text-sm text-fog">加载中…</div>
-        <div v-else-if="favorites.length" class="mt-6">
-          <RouterLink
-            v-for="item in favorites"
-            :key="item.id"
-            :to="`/journal/${item.slug}`"
-            class="group flex items-center justify-between gap-6 border-t border-paper/10 py-5 last:border-b"
-          >
-            <div>
-              <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-fog">
-                {{ item.categoryName || 'JOURNAL' }} · {{ formatDate(item.publishTime || item.createTime) }}
-              </p>
-              <h3 class="mt-2 font-display text-xl font-semibold transition-colors group-hover:text-acid">{{ item.title }}</h3>
-            </div>
-            <ArrowUpRight :size="18" class="shrink-0 text-paper/30 transition-colors group-hover:text-acid" />
-          </RouterLink>
-        </div>
-        <div v-else class="mt-6 border border-paper/10 p-6 text-sm text-fog">
-          还没有收藏文章。阅读时点击「收藏」即可保存到这里。
-        </div>
-      </section>
     </main>
+
+    <Teleport to="body">
+      <Transition name="drawer">
+        <div v-if="favoritesOpen" class="drawer-mask" @click.self="favoritesOpen = false">
+          <aside class="drawer-panel text-paper" role="dialog" aria-label="我的收藏">
+            <header class="drawer-head">
+              <div>
+                <p class="eyebrow">MY FAVORITES</p>
+                <h2 class="mt-2 font-display text-3xl font-semibold">我的收藏</h2>
+                <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-fog">{{ favorites.length }} ARTICLES</p>
+              </div>
+              <button type="button" class="drawer-close" aria-label="关闭收藏" @click="favoritesOpen = false">
+                <X :size="18" />
+              </button>
+            </header>
+            <div class="drawer-body">
+              <div v-if="favoritesLoading" class="drawer-empty">加载中…</div>
+              <div v-else-if="favorites.length === 0" class="drawer-empty">
+                还没有收藏文章。阅读时点击「收藏」即可保存到这里。
+              </div>
+              <template v-else>
+                <RouterLink
+                  v-for="item in favorites"
+                  :key="item.id"
+                  :to="`/journal/${item.slug}`"
+                  class="favorite-item group"
+                  @click="favoritesOpen = false"
+                >
+                  <div>
+                    <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-fog">
+                      {{ item.categoryName || 'JOURNAL' }} · {{ formatDate(item.publishTime || item.createTime) }}
+                    </p>
+                    <h3 class="mt-2 font-display text-lg font-semibold transition-colors group-hover:text-acid">{{ item.title }}</h3>
+                  </div>
+                  <ArrowUpRight :size="18" class="shrink-0 text-paper/30 transition-colors group-hover:text-acid" />
+                </RouterLink>
+              </template>
+            </div>
+          </aside>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -309,12 +326,86 @@
   border-color: rgb(var(--paper-rgb) / 0.15);
   color: rgb(var(--paper-rgb) / 0.4);
 }
+.drawer-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgb(var(--scrim-rgb) / 0.6);
+  backdrop-filter: blur(4px);
+}
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(440px, 100vw);
+  flex-direction: column;
+  border-left: 1px solid rgb(var(--paper-rgb) / 0.12);
+  background: rgb(var(--ink-rgb));
+}
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 32px 28px 20px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.drawer-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  color: rgb(var(--paper-rgb) / 0.55);
+  transition: border-color 0.2s, color 0.2s;
+}
+.drawer-close:hover {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 28px 32px;
+}
+.drawer-empty {
+  padding: 32px 0;
+  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.45);
+}
+.favorite-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
+  padding: 18px 0;
+}
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: opacity 0.24s ease;
+}
+.drawer-enter-active .drawer-panel,
+.drawer-leave-active .drawer-panel {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer-enter-from,
+.drawer-leave-to {
+  opacity: 0;
+}
+.drawer-enter-from .drawer-panel,
+.drawer-leave-to .drawer-panel {
+  transform: translateX(100%);
+}
 </style>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowUpRight, Camera, Monitor, Smartphone } from 'lucide-vue-next'
+import { ArrowUpRight, Camera, Monitor, Smartphone, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -355,6 +446,17 @@ const emailCountdown = ref(0)
 let emailTimer: ReturnType<typeof setInterval> | undefined
 const favorites = ref<ArticleVO[]>([])
 const favoritesLoading = ref(true)
+const favoritesOpen = ref(false)
+
+watch(favoritesOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    favoritesOpen.value = false
+  }
+}
 const savingProfile = ref(false)
 const savingPassword = ref(false)
 const profileMessage = ref('')
@@ -363,6 +465,7 @@ const passwordMessage = ref('')
 const passwordError = ref(false)
 
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   void detectDevice()
   await auth.fetchMe()
   if (auth.user) {
@@ -656,6 +759,8 @@ async function handleLogoutAll() {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = ''
   if (emailTimer) clearInterval(emailTimer)
   if (usernameTimer) clearInterval(usernameTimer)
   if (devicesTimer) clearInterval(devicesTimer)

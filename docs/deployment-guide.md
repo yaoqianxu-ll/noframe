@@ -22,6 +22,7 @@ cp .env.example .env
 - 修改 `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`REDIS_PASSWORD` 为强密码
 - 填写真实域名 `DOMAIN`、`ADMIN_DOMAIN`、`SITE_URL`、`ADMIN_URL`
 - 按需配置邮件与 OSS（不启用则使用本地存储 / 跳过邮件发送）
+- 登录有效期与无操作超时可在管理后台「站点配置 → 安全配置」调整；也可用 `SA_TOKEN_TIMEOUT` / `SA_TOKEN_ACTIVE_TIMEOUT`（秒）设置默认值，数据库中的安全配置优先
 
 > `.env` 已被 `.gitignore` 忽略，切勿提交真实密钥。
 

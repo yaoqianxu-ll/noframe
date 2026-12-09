@@ -142,6 +142,8 @@
 | GET / PUT | `/api/v1/admin/site/configs` | 读取 / 批量更新站点配置 |
 | POST | `/api/v1/admin/mail/test` | 发送测试邮件（需先保存 SMTP 配置） |
 
+> 站点配置分组：`basic/copyright/filing/seo/security/mail/storage/other`。`security` 用于设置登录有效期（天）与无操作超时（分钟，0 表示不启用）；`mail`、`storage`、`security` 不会下发到前台公开配置。
+
 ## 7. 示例
 
 登录：

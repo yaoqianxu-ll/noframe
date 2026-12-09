@@ -108,6 +108,12 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('mail', 'mail_password', '', 'password', 'SMTP 密码或授权码（已配置时不会回显，留空表示不修改）', 5),
     ('mail', 'mail_from', '', 'text', '发件人邮箱', 6),
     ('mail', 'mail_ssl', 'true', 'boolean', '是否使用 SSL（关闭则使用 STARTTLS）', 7);
+-- ------------------------------------------------------------
+-- 安全配置（登录有效期 / 无操作超时）
+-- ------------------------------------------------------------
+INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES
+    ('security', 'session_token_timeout_days', '7', 'number', '登录有效期（天，1-3650，修改后新登录生效）', 1),
+    ('security', 'session_active_timeout_minutes', '0', 'number', '无操作自动退出（分钟，0 表示不启用；填 30 即 30 分钟无操作退出）', 2);
 
 -- ------------------------------------------------------------
 -- Banner

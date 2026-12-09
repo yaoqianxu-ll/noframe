@@ -12,6 +12,9 @@
       <n-spin :show="loading">
         <n-tabs v-model:value="activeGroup" type="line" animated>
           <n-tab-pane v-for="group in groupOrder" :key="group.key" :name="group.key" :tab="group.label">
+            <div v-if="group.key === 'security'" class="storage-hint">
+              登录有效期控制 Token 总时长（修改后新登录生效）；无操作超时填 0 表示不启用，填 30 表示 30 分钟无操作自动退出。修改后点击顶部「保存全部修改」生效。
+            </div>
             <div v-if="group.key === 'storage'" class="storage-hint">
               OSS 为默认存储方式：凭证完整时启用 OSS 前端直传，凭证不完整时自动回退本地存储。
               AccessKey Secret 不会回显，显示 ******** 时保持原值即可；填入新值才会覆盖。
@@ -108,6 +111,7 @@ const groupOrder = [
   { key: 'copyright', label: '版权配置' },
   { key: 'filing', label: '备案配置' },
   { key: 'seo', label: 'SEO 配置' },
+  { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
   { key: 'storage', label: '存储配置' },
   { key: 'other', label: '其他配置' },
