@@ -167,6 +167,10 @@ public class UserService {
             vo.setEmail(log.getEmail());
             vo.setIp(log.getIp());
             vo.setUserAgent(log.getUserAgent());
+            vo.setDeviceType(log.getDeviceType());
+            vo.setOsName(log.getOsName());
+            vo.setOsVersion(log.getOsVersion());
+            vo.setBrowserName(log.getBrowserName());
             vo.setLoginType(log.getLoginType());
             vo.setSuccess(log.getSuccess());
             vo.setMessage(log.getMessage());

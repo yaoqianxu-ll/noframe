@@ -15,6 +15,8 @@ import com.noframe.auth.dto.ResetPasswordRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.entity.SysLoginLog;
 import com.noframe.auth.mapper.SysLoginLogMapper;
+import com.noframe.auth.util.DeviceUtils;
+import com.noframe.auth.vo.LoginDeviceVO;
 import com.noframe.auth.vo.LoginVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
@@ -46,6 +48,7 @@ public class AuthService {
     private final SysUserRoleMapper userRoleMapper;
     private final SysLoginLogMapper loginLogMapper;
     private final EmailCodeService emailCodeService;
+    private final LoginDeviceService loginDeviceService;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -153,6 +156,7 @@ public class AuthService {
     private LoginVO issueToken(SysUser user, String ip, String userAgent, String loginType) {
         StpUtil.login(user.getId());
         String token = StpUtil.getTokenValue();
+        loginDeviceService.recordLogin(user.getId(), token, loginType, ip, userAgent);
 
         SysUser update = new SysUser();
         update.setId(user.getId());
@@ -175,6 +179,7 @@ public class AuthService {
         userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, user.getId())
                 .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword())));
+        loginDeviceService.markAllLogout(user.getId());
         StpUtil.logout(user.getId());
     }
 
@@ -278,6 +283,8 @@ public class AuthService {
     }
 
     public void logout() {
+        Long userId = StpUtil.getLoginIdAsLong();
+        loginDeviceService.markLogout(userId, StpUtil.getTokenValue());
         StpUtil.logout();
     }
 
@@ -285,7 +292,17 @@ public class AuthService {
      * 注销该账号的全部登录设备。
      */
     public void logoutAll() {
-        StpUtil.logout(StpUtil.getLoginId());
+        Long userId = StpUtil.getLoginIdAsLong();
+        loginDeviceService.markAllLogout(userId);
+        StpUtil.logout(userId);
+    }
+
+    /**
+     * 当前用户登录过的设备（含已退出 / 已过期记录）。
+     */
+    public List<LoginDeviceVO> myDevices() {
+        Long userId = StpUtil.getLoginIdAsLong();
+        return loginDeviceService.listDevices(userId, StpUtil.getTokenValue());
     }
 
     public PageResult<com.noframe.auth.vo.LoginLogVO> myLoginLogs(long page, long pageSize) {
@@ -323,6 +340,11 @@ public class AuthService {
         log.setIp(ip == null ? "" : ip);
         log.setUserAgent(userAgent == null ? "" : userAgent.substring(0, Math.min(userAgent.length(), 500)));
         log.setLoginType(loginType);
+        DeviceUtils.DeviceInfo device = DeviceUtils.parse(log.getUserAgent());
+        log.setDeviceType(device.deviceType());
+        log.setOsName(device.osName());
+        log.setOsVersion(device.osVersion());
+        log.setBrowserName(device.browserName());
         log.setSuccess(success ? 1 : 0);
         log.setMessage(message);
         loginLogMapper.insert(log);
@@ -334,6 +356,10 @@ public class AuthService {
         vo.setEmail(log.getEmail());
         vo.setIp(log.getIp());
         vo.setUserAgent(log.getUserAgent());
+        vo.setDeviceType(log.getDeviceType());
+        vo.setOsName(log.getOsName());
+        vo.setOsVersion(log.getOsVersion());
+        vo.setBrowserName(log.getBrowserName());
         vo.setLoginType(log.getLoginType());
         vo.setSuccess(log.getSuccess());
         vo.setMessage(log.getMessage());

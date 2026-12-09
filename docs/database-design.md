@@ -26,7 +26,8 @@
 | `sys_permission` | 权限点 | `uk_sys_permission_code` |
 | `sys_user_role` | 用户-角色 | `uk_sys_user_role(user_id, role_id)` |
 | `sys_role_permission` | 角色-权限 | `uk_sys_role_permission(role_id, permission_id)` |
-| `sys_login_log` | 登录日志 | `idx_user_id`、`idx_email`、`idx_create_time` |
+| `sys_login_log` | 登录日志（含设备类型、系统版本、浏览器） | `idx_user_id`、`idx_email`、`idx_create_time` |
+| `sys_login_device` | 登录设备 / 会话（Token 哈希、设备信息、在线状态、剩余有效期） | `uk_token_hash`、`idx_user_id, login_time` |
 | `sys_operation_log` | 操作日志 | `idx_user_id`、`idx_create_time` |
 | `sys_email_code` | 邮箱验证码记录（哈希） | `idx_email_scene`、`idx_expires_time` |
 

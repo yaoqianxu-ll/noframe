@@ -144,32 +144,47 @@
         </section>
 
         <section>
-          <h2 class="mb-6 font-display text-2xl font-semibold">登录设备</h2>
-          <div class="border border-paper/10 p-6">
-            <div class="flex items-start justify-between gap-4">
-              <div class="flex items-center gap-4">
-                <span class="device-icon">
-                  <Smartphone v-if="device.isMobile" :size="20" />
-                  <Monitor v-else :size="20" />
-                </span>
-                <div>
-                  <p class="font-display text-lg font-semibold">{{ device.name }}</p>
-                  <p class="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fog">CURRENT DEVICE</p>
+          <div class="mb-6 flex items-end justify-between gap-4">
+            <h2 class="font-display text-2xl font-semibold">登录设备</h2>
+            <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-fog">{{ devices.length }} DEVICES</span>
+          </div>
+          <div v-if="devicesLoading" class="border border-paper/10 p-6 text-sm text-fog">加载中…</div>
+          <div v-else-if="devices.length === 0" class="border border-paper/10 p-6 text-sm text-fog">暂无登录设备记录</div>
+          <div v-else class="space-y-3">
+            <div v-for="item in devices" :key="item.id" class="device-card" :class="{ current: item.current }">
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-4">
+                  <span class="device-icon">
+                    <Smartphone v-if="isMobileDevice(item)" :size="20" />
+                    <Monitor v-else :size="20" />
+                  </span>
+                  <div>
+                    <p class="flex flex-wrap items-center gap-2 font-display text-base font-semibold">
+                      {{ deviceLabel(item) }}
+                      <span v-if="item.current" class="current-badge">当前设备</span>
+                      <span v-else-if="!item.online" class="offline-badge">已退出</span>
+                    </p>
+                    <p class="mt-1 text-xs text-fog">
+                      {{ deviceOsName(item) }} {{ deviceOsVersion(item) }}
+                      <template v-if="item.browserName"> · {{ item.browserName }}</template>
+                    </p>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <p class="font-mono text-[10px] uppercase tracking-[0.14em]" :class="item.online ? 'text-acid' : 'text-paper/35'">
+                    {{ remainingLabel(item) }}
+                  </p>
+                  <p class="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-paper/30">{{ item.online ? 'ONLINE' : 'OFFLINE' }}</p>
                 </div>
               </div>
-              <span class="border border-acid/30 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-acid">当前设备</span>
+              <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-paper/10 pt-4 font-mono text-[11px] text-paper/40">
+                <span>IP {{ item.ip || '—' }}</span>
+                <span>登录于 {{ formatDate(item.loginTime) }}</span>
+                <span v-if="!item.online && item.logoutTime">退出于 {{ formatDate(item.logoutTime) }}</span>
+              </div>
             </div>
-            <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-paper/10 pt-5">
-              <div>
-                <dt class="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40">系统</dt>
-                <dd class="mt-2 text-sm text-paper/80">{{ device.os }}</dd>
-              </div>
-              <div>
-                <dt class="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40">版本</dt>
-                <dd class="mt-2 text-sm text-paper/80">{{ device.version }}</dd>
-              </div>
-            </dl>
           </div>
+          <p class="mt-4 text-[11px] text-paper/30">会话过期时间会随操作自动续期；已退出或已过期的设备保留在列表中供核对。</p>
         </section>
       </div>
 
@@ -272,6 +287,28 @@
   background: rgb(var(--acid-rgb) / 0.08);
   color: rgb(var(--acid-rgb));
 }
+.device-card {
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  padding: 18px 20px;
+}
+.device-card.current {
+  border-color: rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.04);
+}
+.current-badge,
+.offline-badge {
+  padding: 2px 6px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  color: rgb(var(--acid-rgb));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+.offline-badge {
+  border-color: rgb(var(--paper-rgb) / 0.15);
+  color: rgb(var(--paper-rgb) / 0.4);
+}
 </style>
 
 <script setup lang="ts">
@@ -282,7 +319,7 @@ import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
-import { changeEmail, changePassword, changeUsername, sendEmailCode, updateProfile } from '@/api/auth'
+import { changeEmail, changePassword, changeUsername, getMyDevices, sendEmailCode, updateProfile, type LoginDeviceVO } from '@/api/auth'
 import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
 import type { ArticleVO } from '@/api/content'
@@ -305,6 +342,11 @@ const usernameError = ref(false)
 const usernameCountdown = ref(0)
 let usernameTimer: ReturnType<typeof setInterval> | undefined
 const device = ref({ name: '当前设备', os: '识别中…', version: '—', isMobile: false })
+type LoginDeviceItem = LoginDeviceVO & { expiresAt: number }
+const devices = ref<LoginDeviceItem[]>([])
+const devicesLoading = ref(true)
+const deviceNow = ref(Date.now())
+let devicesTimer: ReturnType<typeof setInterval> | undefined
 const emailForm = reactive({ newEmail: '', code: '' })
 const savingEmail = ref(false)
 const emailMessage = ref('')
@@ -328,6 +370,10 @@ onMounted(async () => {
     profileForm.bio = auth.user.bio
     usernameForm.username = auth.user.username || ''
   }
+  await loadDevices()
+  devicesTimer = setInterval(() => {
+    deviceNow.value = Date.now()
+  }, 30000)
   try {
     const result = await getMyFavorites(1, 20)
     favorites.value = result.records
@@ -439,6 +485,53 @@ async function saveUsername() {
   } finally {
     savingUsername.value = false
   }
+}
+
+async function loadDevices() {
+  devicesLoading.value = true
+  try {
+    const list = await getMyDevices()
+    devices.value = list.map((item) => ({
+      ...item,
+      expiresAt: item.online && item.expiresInSeconds > 0 ? Date.now() + item.expiresInSeconds * 1000 : 0,
+    }))
+  } catch {
+    devices.value = []
+  } finally {
+    devicesLoading.value = false
+  }
+}
+
+function isMobileDevice(item: LoginDeviceVO) {
+  if (item.current) return device.value.isMobile
+  return /iPhone|iPad|iPod|Android/i.test(item.deviceType || '')
+}
+
+function deviceLabel(item: LoginDeviceVO) {
+  if (item.current) return device.value.name
+  return item.deviceType || '未知设备'
+}
+
+function deviceOsName(item: LoginDeviceVO) {
+  if (item.current) return device.value.os
+  return item.osName || '未知系统'
+}
+
+function deviceOsVersion(item: LoginDeviceVO) {
+  if (item.current) return device.value.version
+  return item.osVersion || '—'
+}
+
+function remainingLabel(item: LoginDeviceItem) {
+  if (!item.online) return '已退出'
+  if (!item.expiresAt || item.expiresAt <= deviceNow.value) return '已过期'
+  const seconds = Math.floor((item.expiresAt - deviceNow.value) / 1000)
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  if (days > 0) return `${days} 天 ${hours} 小时后过期`
+  if (hours > 0) return `${hours} 小时 ${minutes} 分后过期`
+  return `${Math.max(1, minutes)} 分钟后过期`
 }
 
 async function detectDevice() {
@@ -565,5 +658,6 @@ async function handleLogoutAll() {
 onBeforeUnmount(() => {
   if (emailTimer) clearInterval(emailTimer)
   if (usernameTimer) clearInterval(usernameTimer)
+  if (devicesTimer) clearInterval(devicesTimer)
 })
 </script>

@@ -200,6 +200,18 @@ const loginColumns: DataTableColumns<LoginLogVO> = [
   { title: 'ID', key: 'id', width: 70 },
   { title: '邮箱', key: 'email', width: 200 },
   { title: 'IP', key: 'ip', width: 140 },
+  {
+    title: '设备',
+    key: 'deviceType',
+    width: 260,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      const device = [row.deviceType, row.osName && `${row.osName} ${row.osVersion || ''}`.trim()]
+        .filter(Boolean)
+        .join(' · ')
+      return [device, row.browserName].filter(Boolean).join(' · ') || '—'
+    },
+  },
   { title: '方式', key: 'loginType', width: 110 },
   {
     title: '结果',

@@ -33,7 +33,8 @@
 | PUT | `/api/v1/auth/profile` | 登录 | 修改昵称 / 简介 |
 | POST | `/api/v1/auth/username/change` | 登录 | 邮箱验证码修改登录用户名 |
 | POST | `/api/v1/auth/email/change` | 登录 | 验证码修改绑定邮箱 |
-| GET | `/api/v1/auth/login-logs` | 登录 | 我的登录日志 |
+| GET | `/api/v1/auth/devices` | 登录 | 我的登录设备（含在线状态、剩余有效期、当前设备标记） |
+| GET | `/api/v1/auth/login-logs` | 登录 | 我的登录日志（含设备与系统信息） |
 | POST | `/api/v1/users/me/avatar/upload-policy` | 登录 | 申请头像上传凭证（自动选择 OSS / 本地） |
 | POST | `/api/v1/users/me/avatar/local-upload` | 登录 | 本地存储模式上传头像 |
 | POST | `/api/v1/users/me/avatar/complete` | 登录 | 上传完成并提交审核，审核通过前不替换当前头像 |

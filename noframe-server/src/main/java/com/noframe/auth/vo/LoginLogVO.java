@@ -20,6 +20,14 @@ public class LoginLogVO {
 
     private String userAgent;
 
+    private String deviceType;
+
+    private String osName;
+
+    private String osVersion;
+
+    private String browserName;
+
     private String loginType;
 
     private Integer success;

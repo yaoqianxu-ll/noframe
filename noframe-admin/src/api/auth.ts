@@ -23,6 +23,10 @@ export interface LoginLogVO {
   email: string
   ip: string
   userAgent: string
+  deviceType?: string
+  osName?: string
+  osVersion?: string
+  browserName?: string
   loginType: string
   success: number
   message: string

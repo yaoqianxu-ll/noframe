@@ -26,10 +26,33 @@ export interface LoginLogVO {
   email: string
   ip: string
   userAgent: string
+  deviceType?: string
+  osName?: string
+  osVersion?: string
+  browserName?: string
   loginType: string
   success: number
   message: string
   createTime: string
+}
+
+export interface LoginDeviceVO {
+  id: number
+  deviceType: string
+  osName: string
+  osVersion: string
+  browserName: string
+  ip: string
+  loginType: string
+  loginTime: string
+  logoutTime?: string
+  expiresInSeconds: number
+  current: boolean
+  online: boolean
+}
+
+export function getMyDevices() {
+  return request<LoginDeviceVO[]>({ url: '/auth/devices' })
 }
 
 export function sendEmailCode(email: string, scene: 'REGISTER' | 'LOGIN' | 'RESET' | 'CHANGE' | 'USERNAME') {

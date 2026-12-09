@@ -13,6 +13,7 @@ import com.noframe.auth.dto.SendCodeRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.service.AuthService;
 import com.noframe.auth.service.EmailCodeService;
+import com.noframe.auth.vo.LoginDeviceVO;
 import com.noframe.auth.vo.LoginLogVO;
 import com.noframe.auth.vo.LoginVO;
 import com.noframe.common.result.PageResult;
@@ -34,6 +35,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 认证接口。
@@ -139,6 +142,13 @@ public class AuthController {
     @Operation(summary = "通过邮箱验证码修改登录用户名")
     public Result<UserVO> changeUsername(@Valid @RequestBody ChangeUsernameRequest request) {
         return Result.ok(authService.changeUsername(request));
+    }
+
+    @GetMapping("/devices")
+    @SaCheckLogin
+    @Operation(summary = "我的登录设备")
+    public Result<List<LoginDeviceVO>> myDevices() {
+        return Result.ok(authService.myDevices());
     }
 
     @GetMapping("/login-logs")
