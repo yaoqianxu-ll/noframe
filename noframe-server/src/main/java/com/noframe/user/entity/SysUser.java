@@ -26,6 +26,14 @@ public class SysUser extends BaseEntity {
 
     private String avatar;
 
+    /** 待审核头像地址 */
+    private String pendingAvatar;
+
+    /** 头像审核状态：0 无，1 待审核，2 已拒绝 */
+    private Integer avatarReviewStatus;
+
+    private java.time.LocalDateTime avatarSubmitTime;
+
     private String bio;
 
     /** 1 正常，0 禁用 */

@@ -103,6 +103,7 @@ const menuOptions: MenuOption[] = [
     ],
   },
   { label: '用户管理', key: 'users', icon: icon('carbon:user-multiple') },
+  { label: '头像审核', key: 'avatar-reviews', icon: icon('carbon:user-avatar') },
   { label: '文件管理', key: 'files', icon: icon('carbon:folder') },
   {
     label: '系统设置',

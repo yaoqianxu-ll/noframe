@@ -18,7 +18,7 @@ public interface FileReferenceMapper {
             + (SELECT COUNT(*) FROM blog_note WHERE content LIKE CONCAT('%', #{url}, '%'))
             + (SELECT COUNT(*) FROM sys_banner WHERE image_url = #{url} OR mobile_image_url = #{url})
             + (SELECT COUNT(*) FROM sys_site_config WHERE config_value = #{url} OR config_value LIKE CONCAT('%', #{url}, '%'))
-            + (SELECT COUNT(*) FROM sys_user WHERE avatar = #{url})
+            + (SELECT COUNT(*) FROM sys_user WHERE avatar = #{url} OR pending_avatar = #{url})
             """)
     long countReferences(@Param("url") String url);
 }

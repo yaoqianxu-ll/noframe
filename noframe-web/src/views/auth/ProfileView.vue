@@ -17,8 +17,22 @@
       <p class="eyebrow mb-4">PROFILE / 个人中心</p>
       <div class="flex flex-col justify-between gap-8 border-b border-paper/10 pb-10 md:flex-row md:items-end">
         <div class="flex items-center gap-6">
-          <div class="grid h-24 w-24 place-items-center rounded-full border border-acid/40 bg-acid/10 font-display text-4xl font-bold text-acid">
-            {{ auth.displayName.slice(0, 1).toUpperCase() }}
+          <div class="avatar-wrap">
+            <button
+              type="button"
+              class="avatar-upload"
+              :disabled="uploadingAvatar"
+              title="点击更换头像（需管理员审核）"
+              @click="pickAvatar"
+            >
+              <img v-if="auth.user.avatar" :src="auth.user.avatar" :alt="auth.user.nickname" />
+              <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
+              <span class="avatar-overlay">
+                <Camera :size="18" />
+                {{ uploadingAvatar ? '上传中…' : '更换头像' }}
+              </span>
+            </button>
+            <input ref="avatarInput" type="file" accept="image/*" class="avatar-input" @change="onAvatarChange" />
           </div>
           <div>
             <h1 class="display-title text-5xl">{{ auth.user.nickname }}</h1>
@@ -28,6 +42,9 @@
                 {{ role }}
               </span>
             </div>
+            <p v-if="auth.user.avatarReviewStatus === 1" class="avatar-status pending">新头像审核中，通过后自动展示</p>
+            <p v-else-if="auth.user.avatarReviewStatus === 2" class="avatar-status rejected">上次头像未通过审核，请重新上传</p>
+            <p v-if="avatarMessage && (avatarError || auth.user.avatarReviewStatus !== 1)" class="avatar-status" :class="avatarError ? 'rejected' : 'pending'">{{ avatarMessage }}</p>
           </div>
         </div>
         <div class="flex gap-3">
@@ -43,10 +60,6 @@
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称</label>
               <BaseInput v-model="profileForm.nickname" maxlength="32" />
-            </div>
-            <div>
-              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">头像地址</label>
-              <BaseInput v-model="profileForm.avatar" placeholder="https://..." />
             </div>
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">个人简介</label>
@@ -146,15 +159,76 @@
   </div>
 </template>
 
+<style scoped>
+.avatar-wrap {
+  flex: none;
+}
+.avatar-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--acid-rgb) / 0.1);
+  color: rgb(var(--acid-rgb));
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.avatar-upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgb(var(--scrim-rgb) / 0.72);
+  color: rgb(var(--scrim-text-rgb));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.avatar-upload:hover .avatar-overlay,
+.avatar-upload:disabled .avatar-overlay {
+  opacity: 1;
+}
+.avatar-input {
+  display: none;
+}
+.avatar-status {
+  margin-top: 10px;
+  font-size: 11px;
+}
+.avatar-status.pending {
+  color: rgb(var(--acid-rgb));
+}
+.avatar-status.rejected {
+  color: rgb(var(--ember-rgb));
+}
+</style>
+
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowUpRight } from 'lucide-vue-next'
+import { ArrowUpRight, Camera } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { changeEmail, changePassword, myLoginLogs, sendEmailCode, updateProfile, type LoginLogVO } from '@/api/auth'
+import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
@@ -163,7 +237,11 @@ import { formatDate } from '@/lib/utils'
 const auth = useAuthStore()
 const router = useRouter()
 
-const profileForm = reactive({ nickname: auth.user?.nickname || '', avatar: auth.user?.avatar || '', bio: auth.user?.bio || '' })
+const profileForm = reactive({ nickname: auth.user?.nickname || '', bio: auth.user?.bio || '' })
+const avatarInput = ref<HTMLInputElement | null>(null)
+const uploadingAvatar = ref(false)
+const avatarMessage = ref('')
+const avatarError = ref(false)
 const passwordForm = reactive({ oldPassword: '', newPassword: '' })
 const emailForm = reactive({ newEmail: '', code: '' })
 const savingEmail = ref(false)
@@ -185,7 +263,6 @@ onMounted(async () => {
   await auth.fetchMe()
   if (auth.user) {
     profileForm.nickname = auth.user.nickname
-    profileForm.avatar = auth.user.avatar
     profileForm.bio = auth.user.bio
   }
   try {
@@ -203,6 +280,40 @@ onMounted(async () => {
     favoritesLoading.value = false
   }
 })
+
+function pickAvatar() {
+  avatarInput.value?.click()
+}
+
+async function onAvatarChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    avatarError.value = true
+    avatarMessage.value = '请选择图片文件'
+    return
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    avatarError.value = true
+    avatarMessage.value = '头像不能超过 20MB'
+    return
+  }
+  uploadingAvatar.value = true
+  avatarMessage.value = ''
+  try {
+    await uploadAvatar(file)
+    await auth.fetchMe()
+    avatarError.value = false
+    avatarMessage.value = '头像已提交，等待管理员审核'
+  } catch (e) {
+    avatarError.value = true
+    avatarMessage.value = (e as Error).message
+  } finally {
+    uploadingAvatar.value = false
+  }
+}
 
 async function saveProfile() {
   profileMessage.value = ''

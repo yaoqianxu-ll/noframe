@@ -5,6 +5,8 @@ export interface UserVO {
   email: string
   nickname: string
   avatar: string
+  pendingAvatar?: string
+  avatarReviewStatus?: number
   bio: string
   status: number
   roles: string[]

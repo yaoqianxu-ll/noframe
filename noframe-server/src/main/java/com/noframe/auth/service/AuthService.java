@@ -200,14 +200,30 @@ public class AuthService {
         return me();
     }
 
+    /**
+     * 提交待审核头像，审核通过前不替换当前头像。
+     */
+    public UserVO submitAvatar(Long userId, String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isBlank() || avatarUrl.length() > 500) {
+            throw new BusinessException("头像地址无效");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getPendingAvatar, avatarUrl)
+                .set(SysUser::getAvatarReviewStatus, 1)
+                .set(SysUser::getAvatarSubmitTime, LocalDateTime.now()));
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
+        }
+        return buildUserVO(user);
+    }
+
     public UserVO updateProfile(UpdateProfileRequest request) {
         Long userId = StpUtil.getLoginIdAsLong();
         LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>().eq(SysUser::getId, userId);
         if (request.getNickname() != null) {
             wrapper.set(SysUser::getNickname, request.getNickname().trim());
-        }
-        if (request.getAvatar() != null) {
-            wrapper.set(SysUser::getAvatar, request.getAvatar());
         }
         if (request.getBio() != null) {
             wrapper.set(SysUser::getBio, request.getBio());
@@ -243,6 +259,8 @@ public class AuthService {
         vo.setEmail(user.getEmail());
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatar());
+        vo.setPendingAvatar(user.getPendingAvatar());
+        vo.setAvatarReviewStatus(user.getAvatarReviewStatus());
         vo.setBio(user.getBio());
         vo.setStatus(user.getStatus());
         vo.setLastLoginTime(user.getLastLoginTime());

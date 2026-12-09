@@ -21,6 +21,10 @@ public class UserVO {
 
     private String avatar;
 
+    private String pendingAvatar;
+
+    private Integer avatarReviewStatus;
+
     private String bio;
 
     private Integer status;

@@ -21,7 +21,7 @@
 
 | 表 | 说明 | 关键索引 |
 | --- | --- | --- |
-| `sys_user` | 用户 | `uk_sys_user_email` |
+| `sys_user` | 用户（`avatar` 为已通过头像，`pending_avatar` / `avatar_review_status` / `avatar_submit_time` 记录待审核头像） | `uk_sys_user_email` |
 | `sys_role` | 角色（USER / ADMIN / SUPER_ADMIN） | `uk_sys_role_code` |
 | `sys_permission` | 权限点 | `uk_sys_permission_code` |
 | `sys_user_role` | 用户-角色 | `uk_sys_user_role(user_id, role_id)` |

@@ -30,9 +30,12 @@
 | POST | `/api/v1/auth/logout` | 登录 | 退出当前登录 |
 | POST | `/api/v1/auth/logout-all` | 登录 | 退出所有设备 |
 | GET | `/api/v1/auth/me` | 登录 | 当前用户信息 |
-| PUT | `/api/v1/auth/profile` | 登录 | 修改昵称 / 头像 / 简介 |
+| PUT | `/api/v1/auth/profile` | 登录 | 修改昵称 / 简介 |
 | POST | `/api/v1/auth/email/change` | 登录 | 验证码修改绑定邮箱 |
 | GET | `/api/v1/auth/login-logs` | 登录 | 我的登录日志 |
+| POST | `/api/v1/users/me/avatar/upload-policy` | 登录 | 申请头像上传凭证（自动选择 OSS / 本地） |
+| POST | `/api/v1/users/me/avatar/local-upload` | 登录 | 本地存储模式上传头像 |
+| POST | `/api/v1/users/me/avatar/complete` | 登录 | 上传完成并提交审核，审核通过前不替换当前头像 |
 
 发送验证码限制：60 秒间隔、单邮箱每日 10 次、错误 5 次失效、10 分钟有效期、使用后立即失效。
 
@@ -93,6 +96,8 @@
 | PUT | `/api/v1/admin/users/{id}/role` | 调整角色（仅 SUPER_ADMIN） |
 | GET | `/api/v1/admin/login-logs` | 登录日志 |
 | GET | `/api/v1/admin/operation-logs` | 操作日志 |
+| GET | `/api/v1/admin/avatar-reviews` | 待审核头像分页 |
+| PATCH | `/api/v1/admin/avatar-reviews/{userId}/review` | 审核头像（1 通过 / 2 拒绝） |
 | GET | `/api/v1/admin/statistics/overview` | 仪表盘聚合数据 |
 
 ### 内容

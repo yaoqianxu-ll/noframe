@@ -15,7 +15,9 @@ import com.noframe.user.entity.SysUserRole;
 import com.noframe.user.mapper.SysRoleMapper;
 import com.noframe.user.mapper.SysUserMapper;
 import com.noframe.user.mapper.SysUserRoleMapper;
+import com.noframe.user.vo.AvatarReviewVO;
 import com.noframe.user.vo.UserVO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,6 +105,50 @@ public class UserService {
         relation.setRoleId(role.getId());
         userRoleMapper.insert(relation);
         StpUtil.logout(id);
+    }
+
+    public PageResult<AvatarReviewVO> pageAvatarReviews(long page, long pageSize) {
+        Page<SysUser> result = userMapper.selectPage(new Page<>(page, pageSize),
+                new LambdaQueryWrapper<SysUser>()
+                        .eq(SysUser::getAvatarReviewStatus, 1)
+                        .orderByAsc(SysUser::getAvatarSubmitTime));
+        List<AvatarReviewVO> records = result.getRecords().stream().map(user -> {
+            AvatarReviewVO vo = new AvatarReviewVO();
+            vo.setUserId(user.getId());
+            vo.setNickname(user.getNickname());
+            vo.setEmail(user.getEmail());
+            vo.setAvatar(user.getAvatar());
+            vo.setPendingAvatar(user.getPendingAvatar());
+            vo.setAvatarSubmitTime(user.getAvatarSubmitTime());
+            return vo;
+        }).toList();
+        return PageResult.of(records, result.getTotal(), page, pageSize);
+    }
+
+    @Transactional
+    public void reviewAvatar(Long userId, Integer status) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
+        }
+        if (user.getAvatarReviewStatus() == null || user.getAvatarReviewStatus() != 1) {
+            throw new BusinessException("该用户没有待审核的头像");
+        }
+        LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getAvatarSubmitTime, null);
+        if (status == 1) {
+            if (!StringUtils.hasText(user.getPendingAvatar())) {
+                throw new BusinessException("待审核头像为空");
+            }
+            wrapper.set(SysUser::getAvatar, user.getPendingAvatar())
+                    .set(SysUser::getPendingAvatar, "")
+                    .set(SysUser::getAvatarReviewStatus, 0);
+        } else {
+            wrapper.set(SysUser::getPendingAvatar, "")
+                    .set(SysUser::getAvatarReviewStatus, 2);
+        }
+        userMapper.update(null, wrapper);
     }
 
     public PageResult<LoginLogVO> pageLoginLogs(long page, long pageSize, String email, Integer success) {
