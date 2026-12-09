@@ -173,11 +173,11 @@ const columns: DataTableColumns<UserVO> = [
       h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
         h('div', {
           style:
-            'width:30px;height:30px;border-radius:50%;background:rgba(200,255,46,.12);color:#c8ff2e;display:grid;place-items:center;font-size:12px;font-weight:700',
+            'width:30px;height:30px;border-radius:50%;background:rgb(var(--a-primary-rgb) / .12);color:var(--a-primary);display:grid;place-items:center;font-size:12px;font-weight:700',
         }, row.nickname?.slice(0, 1)?.toUpperCase() || 'U'),
         h('div', {}, [
-          h('div', { style: 'font-size:13px;color:#f2efe9' }, row.nickname || '-'),
-          h('div', { style: 'font-size:11px;color:#8d8d93' }, row.email),
+          h('div', { style: 'font-size:13px;color:var(--a-text)' }, row.nickname || '-'),
+          h('div', { style: 'font-size:11px;color:var(--a-muted)' }, row.email),
         ]),
       ]),
   },
@@ -214,7 +214,7 @@ const columns: DataTableColumns<UserVO> = [
     key: 'actions',
     width: 120,
     render: (row) => {
-      if (!auth.isSuperAdmin) return h('span', { style: 'color:#5c5c63;font-size:12px' }, '—')
+      if (!auth.isSuperAdmin) return h('span', { style: 'color:var(--a-muted-2);font-size:12px' }, '—')
       return h(NButton, { size: 'small', quaternary: true, type: 'primary', onClick: () => openRoleModal(row) }, { default: () => '调整角色' })
     },
   },
@@ -232,21 +232,21 @@ onMounted(() => load())
 .total {
   margin-left: auto;
   font-size: 12px;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 .role-user {
   margin: 0 0 16px;
   font-size: 14px;
 }
 .role-user span {
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 12px;
   margin-left: 8px;
 }
 .role-tip {
   margin: 12px 0 0;
   font-size: 12px;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 .role-footer {
   display: flex;

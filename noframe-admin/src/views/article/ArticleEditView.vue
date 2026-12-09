@@ -2,7 +2,7 @@
   <div>
     <div class="head-row">
       <div>
-        <n-button text style="color: #8d8d93; font-size: 12px" @click="router.push({ name: 'articles' })">← 返回文章列表</n-button>
+        <n-button text style="color: var(--a-muted); font-size: 12px" @click="router.push({ name: 'articles' })">← 返回文章列表</n-button>
         <h1 class="page-title" style="margin-top: 8px">{{ isEdit ? '编辑文章' : '写文章' }}</h1>
         <p class="page-desc">{{ isEdit ? `正在编辑：${form.title || '未命名'}` : 'Markdown 写作，支持代码高亮与实时预览。' }}</p>
       </div>
@@ -276,7 +276,7 @@ onMounted(async () => {
   display: flex;
   gap: 28px;
   font-size: 13px;
-  color: #c9c6c0;
+  color: var(--a-text-2);
 }
 .switch-row > div {
   display: flex;

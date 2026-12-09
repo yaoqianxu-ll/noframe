@@ -142,8 +142,8 @@ const columns: DataTableColumns<AdminCommentVO> = [
     width: 170,
     render: (row) =>
       h('div', {}, [
-        h('div', { style: 'font-size:12px;color:#f2efe9' }, row.nickname || '匿名用户'),
-        h('div', { style: 'font-size:10px;color:#8d8d93' }, row.email || ''),
+        h('div', { style: 'font-size:12px;color:var(--a-text)' }, row.nickname || '匿名用户'),
+        h('div', { style: 'font-size:10px;color:var(--a-muted)' }, row.email || ''),
       ]),
   },
   {
@@ -151,7 +151,7 @@ const columns: DataTableColumns<AdminCommentVO> = [
     key: 'content',
     minWidth: 260,
     render: (row) =>
-      h('div', { style: 'font-size:12px;line-height:1.7;color:#c9c6c0;white-space:pre-wrap;word-break:break-word' },
+      h('div', { style: 'font-size:12px;line-height:1.7;color:var(--a-text-2);white-space:pre-wrap;word-break:break-word' },
         row.parentId ? `回复 #${row.parentId}：${row.content}` : row.content),
   },
   { title: '状态', key: 'status', width: 90, render: (row) => statusTag(row.status) },
@@ -188,6 +188,6 @@ onMounted(() => load())
 .total {
   margin-left: auto;
   font-size: 12px;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 </style>

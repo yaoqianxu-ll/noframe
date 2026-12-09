@@ -129,10 +129,42 @@ import { Icon } from '@iconify/vue'
 import EChart from '@/components/EChart.vue'
 import { getDashboard, type DashboardVO } from '@/api/statistics'
 import { useAdminAuthStore } from '@/stores/auth'
+import { useAdminThemeStore } from '@/stores/theme'
 
 const router = useRouter()
 const message = useMessage()
 const auth = useAdminAuthStore()
+const theme = useAdminThemeStore()
+
+const chartTheme = computed(() => theme.isDark
+  ? {
+      primary: '#c8ff2e',
+      ember: '#ff5c28',
+      info: '#5c9dff',
+      purple: '#a78bfa',
+      tooltipBg: '#17171a',
+      border: '#2a2a2f',
+      text: '#f2efe9',
+      text2: '#c9c6c0',
+      muted: '#8d8d93',
+      split: 'rgba(242, 239, 233, 0.06)',
+      area: 'rgba(200, 255, 46, 0.12)',
+      pie: ['#c8ff2e', '#ff5c28', '#5c9dff', '#a78bfa'],
+    }
+  : {
+      primary: '#5f7a00',
+      ember: '#b8431f',
+      info: '#2f6fd0',
+      purple: '#7c5cd6',
+      tooltipBg: '#fffdf8',
+      border: '#ded8cb',
+      text: '#171614',
+      text2: '#4a4741',
+      muted: '#767268',
+      split: 'rgba(23, 22, 20, 0.08)',
+      area: 'rgba(95, 122, 0, 0.12)',
+      pie: ['#5f7a00', '#b8431f', '#2f6fd0', '#7c5cd6'],
+    })
 const loading = ref(true)
 const dashboard = ref<DashboardVO | null>(null)
 
@@ -144,54 +176,55 @@ const statCards = computed(() => [
     value: dashboard.value?.articleCount ?? 0,
     sub: `已发布 ${dashboard.value?.publishedArticleCount ?? 0} 篇`,
     icon: 'carbon:document-text',
-    color: '#c8ff2e',
+    color: 'var(--a-primary)',
   },
   {
     label: '注册用户',
     value: dashboard.value?.userCount ?? 0,
     sub: '数字世界的居民',
     icon: 'carbon:user-multiple',
-    color: '#5c9dff',
+    color: 'var(--a-info)',
   },
   {
     label: '评论总数',
     value: dashboard.value?.commentCount ?? 0,
     sub: `待审核 ${dashboard.value?.pendingCommentCount ?? 0} 条`,
     icon: 'carbon:chat',
-    color: '#ff5c28',
+    color: 'var(--a-ember)',
   },
   {
     label: '今日访问',
     value: dashboard.value?.todayVisits ?? 0,
     sub: `总访问 ${dashboard.value?.totalVisits ?? 0} 次`,
     icon: 'carbon:view',
-    color: '#a78bfa',
+    color: 'var(--a-purple)',
   },
 ])
 
 const trendOption = computed(() => {
+  const c = chartTheme.value
   const data = dashboard.value?.visitTrend ?? []
   return {
     backgroundColor: 'transparent',
     grid: { left: 8, right: 16, top: 20, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#17171a',
-      borderColor: '#2a2a2f',
-      textStyle: { color: '#f2efe9', fontSize: 12 },
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.text, fontSize: 12 },
     },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: data.map((item) => item.day.slice(5)),
-      axisLine: { lineStyle: { color: '#2a2a2f' } },
+      axisLine: { lineStyle: { color: c.border } },
       axisTick: { show: false },
-      axisLabel: { color: '#8d8d93', fontSize: 10 },
+      axisLabel: { color: c.muted, fontSize: 10 },
     },
     yAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: 'rgba(242,239,233,0.06)' } },
-      axisLabel: { color: '#8d8d93', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.muted, fontSize: 10 },
     },
     series: [
       {
@@ -202,32 +235,33 @@ const trendOption = computed(() => {
         symbolSize: 4,
         showSymbol: false,
         data: data.map((item) => item.count),
-        lineStyle: { color: '#c8ff2e', width: 2 },
-        itemStyle: { color: '#c8ff2e' },
-        areaStyle: { color: 'rgba(200,255,46,0.12)' },
+        lineStyle: { color: c.primary, width: 2 },
+        itemStyle: { color: c.primary },
+        areaStyle: { color: c.area },
       },
     ],
   }
 })
 
 const pieOption = computed(() => {
+  const c = chartTheme.value
   const data = dashboard.value?.contentDistribution ?? []
   return {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'item',
-      backgroundColor: '#17171a',
-      borderColor: '#2a2a2f',
-      textStyle: { color: '#f2efe9', fontSize: 12 },
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.text, fontSize: 12 },
     },
     legend: {
       bottom: 0,
       icon: 'circle',
       itemWidth: 8,
       itemHeight: 8,
-      textStyle: { color: '#8d8d93', fontSize: 11 },
+      textStyle: { color: c.muted, fontSize: 11 },
     },
-    color: ['#c8ff2e', '#ff5c28', '#5c9dff', '#a78bfa'],
+    color: c.pie,
     series: [
       {
         type: 'pie',
@@ -243,20 +277,21 @@ const pieOption = computed(() => {
 })
 
 const rankingOption = computed(() => {
+  const c = chartTheme.value
   const data = dashboard.value?.articleRanking ?? []
   return {
     backgroundColor: 'transparent',
     grid: { left: 8, right: 30, top: 10, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#17171a',
-      borderColor: '#2a2a2f',
-      textStyle: { color: '#f2efe9', fontSize: 12 },
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.text, fontSize: 12 },
     },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: 'rgba(242,239,233,0.06)' } },
-      axisLabel: { color: '#8d8d93', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.muted, fontSize: 10 },
     },
     yAxis: {
       type: 'category',
@@ -264,15 +299,15 @@ const rankingOption = computed(() => {
       data: data.map((item) => (item.title.length > 14 ? `${item.title.slice(0, 14)}…` : item.title)),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#c9c6c0', fontSize: 11 },
+      axisLabel: { color: c.text2, fontSize: 11 },
     },
     series: [
       {
         type: 'bar',
         data: data.map((item) => item.viewCount),
         barWidth: 12,
-        itemStyle: { color: '#c8ff2e', borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: 'right', color: '#8d8d93', fontSize: 10 },
+        itemStyle: { color: c.primary, borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: 'right', color: c.muted, fontSize: 10 },
       },
     ],
   }
@@ -314,9 +349,9 @@ onMounted(load)
   position: relative;
   overflow: hidden;
   padding: 22px;
-  border: 1px solid #242428;
+  border: 1px solid var(--a-border);
   border-radius: 12px;
-  background: #141416;
+  background: var(--a-panel);
 }
 .stat-top {
   display: flex;
@@ -327,11 +362,11 @@ onMounted(load)
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.16em;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 .stat-icon {
   font-size: 18px;
-  color: #5c5c63;
+  color: var(--a-muted-2);
 }
 .stat-value {
   display: block;
@@ -340,11 +375,11 @@ onMounted(load)
   font-size: 38px;
   font-weight: 650;
   letter-spacing: -0.03em;
-  color: #f2efe9;
+  color: var(--a-text);
 }
 .stat-sub {
   font-size: 11px;
-  color: #5c5c63;
+  color: var(--a-muted-2);
 }
 .stat-line {
   position: absolute;
@@ -378,17 +413,17 @@ onMounted(load)
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: #5c5c63;
+  color: var(--a-muted-2);
 }
 .card-link {
   font-size: 11px;
   font-weight: 400;
-  color: #8d8d93;
+  color: var(--a-muted);
   cursor: pointer;
   transition: color 0.2s;
 }
 .card-link:hover {
-  color: #c8ff2e;
+  color: var(--a-primary);
 }
 .mini-list {
   display: flex;
@@ -396,7 +431,7 @@ onMounted(load)
 }
 .mini-item {
   padding: 12px 0;
-  border-top: 1px solid #1f1f23;
+  border-top: 1px solid var(--a-border-soft);
 }
 .mini-item:first-child {
   border-top: 0;
@@ -411,13 +446,13 @@ onMounted(load)
 .mini-name {
   font-size: 12px;
   font-weight: 600;
-  color: #c9c6c0;
+  color: var(--a-text-2);
 }
 .mini-content {
   margin: 6px 0 4px;
   font-size: 12px;
   line-height: 1.6;
-  color: #8d8d93;
+  color: var(--a-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -425,7 +460,7 @@ onMounted(load)
 }
 .mini-time {
   font-size: 10px;
-  color: #4c4c52;
+  color: var(--a-muted-3);
 }
 .user-item {
   display: flex;
@@ -438,8 +473,8 @@ onMounted(load)
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background: rgba(200, 255, 46, 0.1);
-  color: #c8ff2e;
+  background: rgb(var(--a-primary-rgb) / 0.1);
+  color: var(--a-primary);
   font-size: 12px;
   font-weight: 700;
   flex: none;

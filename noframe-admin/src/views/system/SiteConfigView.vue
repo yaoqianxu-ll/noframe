@@ -181,11 +181,11 @@ onMounted(load)
 .storage-hint {
   margin: 8px 4px 0;
   padding: 12px 16px;
-  border: 1px solid rgba(200, 255, 46, 0.18);
-  background: rgba(200, 255, 46, 0.04);
+  border: 1px solid rgb(var(--a-primary-rgb) / 0.18);
+  background: rgb(var(--a-primary-rgb) / 0.04);
   font-size: 12px;
   line-height: 1.8;
-  color: #a3a099;
+  color: var(--a-text-2);
 }
 .config-grid {
   display: grid;
@@ -204,11 +204,11 @@ onMounted(load)
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
-  color: #c9c6c0;
+  color: var(--a-text-2);
 }
 .config-label code {
   font-size: 10px;
-  color: #5c5c63;
+  color: var(--a-muted-2);
 }
 .image-field {
   display: flex;

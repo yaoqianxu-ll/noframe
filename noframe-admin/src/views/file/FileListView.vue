@@ -167,7 +167,7 @@ const columns: DataTableColumns<FileVO> = [
     render: (row) =>
       row.fileType?.startsWith('image/')
         ? h(NImage, { src: row.url, width: 48, height: 48, objectFit: 'cover', style: 'border-radius:8px' })
-        : h('div', { style: 'width:48px;height:48px;border-radius:8px;background:#1f1f23;display:grid;place-items:center;font-size:10px;color:#8d8d93' }, 'FILE'),
+        : h('div', { style: 'width:48px;height:48px;border-radius:8px;background:var(--a-border-soft);display:grid;place-items:center;font-size:10px;color:var(--a-muted)' }, 'FILE'),
   },
   { title: '文件名', key: 'fileName', ellipsis: { tooltip: true } },
   {
@@ -179,7 +179,7 @@ const columns: DataTableColumns<FileVO> = [
   { title: '大小', key: 'fileSize', width: 100, render: (row) => formatSize(row.fileSize) },
   { title: '业务', key: 'business', width: 120, render: (row) => row.business || '—' },
   { title: '上传时间', key: 'createTime', width: 170 },
-  { title: '公开地址', key: 'url', width: 90, render: (row) => h('a', { href: row.url, target: '_blank', style: 'color:#c8ff2e;font-size:12px' }, '打开') },
+  { title: '公开地址', key: 'url', width: 90, render: (row) => h('a', { href: row.url, target: '_blank', style: 'color:var(--a-primary);font-size:12px' }, '打开') },
   {
     title: '操作',
     key: 'actions',

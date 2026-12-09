@@ -1,5 +1,8 @@
 <template>
   <div class="login-wrap">
+    <div class="login-theme">
+      <ThemeToggle />
+    </div>
     <div class="login-grid">
       <div class="login-brand-panel">
         <div class="brand-top">
@@ -44,6 +47,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NForm, NFormItem, NInput, useMessage, type FormInst, type FormRules } from 'naive-ui'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useAdminAuthStore } from '@/stores/auth'
 
 const auth = useAdminAuthStore()
@@ -87,21 +91,28 @@ async function submit() {
 
 <style scoped>
 .login-wrap {
+  position: relative;
   min-height: 100vh;
-  background: #0b0b0c;
+  background: var(--a-bg);
   display: grid;
   place-items: center;
   padding: 24px;
+}
+.login-theme {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 10;
 }
 .login-grid {
   width: min(1080px, 100%);
   min-height: 620px;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
-  border: 1px solid #242428;
+  border: 1px solid var(--a-border);
   border-radius: 18px;
   overflow: hidden;
-  background: #0e0e10;
+  background: var(--a-header);
 }
 .login-brand-panel {
   position: relative;
@@ -110,10 +121,10 @@ async function submit() {
   flex-direction: column;
   justify-content: space-between;
   background:
-    radial-gradient(circle at 15% 85%, rgba(200, 255, 46, 0.14), transparent 45%),
-    radial-gradient(circle at 90% 10%, rgba(255, 92, 40, 0.1), transparent 40%),
-    #0e0e10;
-  border-right: 1px solid #242428;
+    radial-gradient(circle at 15% 85%, rgb(var(--a-primary-rgb) / 0.14), transparent 45%),
+    radial-gradient(circle at 90% 10%, rgb(var(--a-ember-rgb) / 0.1), transparent 40%),
+    var(--a-header);
+  border-right: 1px solid var(--a-border);
 }
 .brand-top {
   display: flex;
@@ -126,8 +137,8 @@ async function submit() {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: var(--a-primary);
+  color: var(--a-bg);
   font-weight: 800;
   font-size: 20px;
 }
@@ -140,14 +151,14 @@ async function submit() {
 }
 .brand-name span {
   font-size: 9px;
-  color: #8d8d93;
+  color: var(--a-muted);
   letter-spacing: 0.35em;
 }
 .eyebrow {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.3em;
-  color: #8d8d93;
+  color: var(--a-muted);
   margin: 0 0 18px;
 }
 .login-brand-panel h1 {
@@ -156,13 +167,13 @@ async function submit() {
   line-height: 0.98;
   letter-spacing: -0.05em;
   font-weight: 650;
-  color: #f2efe9;
+  color: var(--a-text);
 }
 .login-brand-panel h1 span {
-  color: #c8ff2e;
+  color: var(--a-primary);
 }
 .desc {
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 14px;
   margin-top: 24px;
   max-width: 320px;
@@ -173,7 +184,7 @@ async function submit() {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.3em;
-  color: #4c4c52;
+  color: var(--a-muted-3);
 }
 .login-form-panel {
   display: grid;
@@ -190,25 +201,25 @@ async function submit() {
   letter-spacing: -0.02em;
 }
 .sub {
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 13px;
   margin: 0 0 28px;
 }
 .error-text {
-  color: #f87171;
+  color: var(--a-error);
   font-size: 13px;
   margin: 0 0 14px;
   padding-left: 10px;
-  border-left: 2px solid #f87171;
+  border-left: 2px solid var(--a-error);
 }
 .tip {
   margin: 22px 0 0;
-  color: #5c5c63;
+  color: var(--a-muted-2);
   font-size: 11px;
   text-align: center;
 }
 .local-tip {
-  color: #8fa93b;
+  color: var(--a-primary);
   font-family: 'JetBrains Mono', monospace;
   letter-spacing: 0.06em;
 }

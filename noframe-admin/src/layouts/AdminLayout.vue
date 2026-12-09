@@ -34,10 +34,11 @@
           <span class="header-crumb">NOFRAME / {{ route.meta.title || '' }}</span>
         </div>
         <div class="header-right">
+          <ThemeToggle />
           <a class="site-link" href="http://localhost:5173" target="_blank" rel="noopener">访问前台 ↗</a>
           <n-dropdown :options="userOptions" trigger="click" @select="handleUserAction">
             <div class="user-chip">
-              <n-avatar round :size="30" :src="userAvatar || undefined" color="#c8ff2e" style="color: #0b0b0c; font-weight: 700">
+              <n-avatar round :size="30" :src="userAvatar || undefined" color="var(--a-primary)" style="color: var(--a-bg); font-weight: 700">
                 {{ userInitial }}
               </n-avatar>
               <span class="user-name">{{ userNickname }}</span>
@@ -69,6 +70,7 @@ import {
   type MenuOption,
 } from 'naive-ui'
 import { Icon } from '@iconify/vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -160,7 +162,7 @@ function handleUserAction(key: string) {
   height: 64px;
   padding: 0 18px;
   cursor: pointer;
-  border-bottom: 1px solid #1f1f23;
+  border-bottom: 1px solid var(--a-border-soft);
   overflow: hidden;
 }
 .brand-mark {
@@ -169,8 +171,8 @@ function handleUserAction(key: string) {
   width: 34px;
   height: 34px;
   flex: none;
-  background: #c8ff2e;
-  color: #0b0b0c;
+  background: var(--a-primary);
+  color: var(--a-bg);
   font-weight: 800;
   font-size: 18px;
   border-radius: 8px;
@@ -184,7 +186,7 @@ function handleUserAction(key: string) {
   white-space: nowrap;
 }
 .brand-text small {
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 9px;
   letter-spacing: 0.3em;
   font-weight: 500;
@@ -195,7 +197,7 @@ function handleUserAction(key: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #1f1f23;
+  border-bottom: 1px solid var(--a-border-soft);
 }
 .header-left {
   display: flex;
@@ -208,7 +210,7 @@ function handleUserAction(key: string) {
 }
 .header-crumb {
   font-size: 11px;
-  color: #5c5c63;
+  color: var(--a-muted-2);
   letter-spacing: 0.12em;
 }
 .header-right {
@@ -217,13 +219,13 @@ function handleUserAction(key: string) {
   gap: 22px;
 }
 .site-link {
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 12px;
   text-decoration: none;
   transition: color 0.2s;
 }
 .site-link:hover {
-  color: #c8ff2e;
+  color: var(--a-primary);
 }
 .user-chip {
   display: flex;
@@ -233,7 +235,7 @@ function handleUserAction(key: string) {
 }
 .user-name {
   font-size: 13px;
-  color: #c9c6c0;
+  color: var(--a-text-2);
 }
 .content {
   height: calc(100vh - 64px);

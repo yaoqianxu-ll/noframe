@@ -1,5 +1,10 @@
 <template>
-  <n-config-provider :theme="darkTheme" :locale="zhCN" :date-locale="dateZhCN" :theme-overrides="themeOverrides">
+  <n-config-provider
+    :theme="naiveTheme"
+    :locale="zhCN"
+    :date-locale="dateZhCN"
+    :theme-overrides="themeOverrides"
+  >
     <n-message-provider>
       <n-dialog-provider>
         <RouterView />
@@ -9,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterView } from 'vue-router'
 import {
   NConfigProvider,
@@ -19,8 +25,13 @@ import {
   zhCN,
   type GlobalThemeOverrides,
 } from 'naive-ui'
+import { useAdminThemeStore } from '@/stores/theme'
 
-const themeOverrides: GlobalThemeOverrides = {
+const themeStore = useAdminThemeStore()
+
+const naiveTheme = computed(() => (themeStore.isDark ? darkTheme : null))
+
+const darkOverrides: GlobalThemeOverrides = {
   common: {
     primaryColor: '#c8ff2e',
     primaryColorHover: '#d6ff5c',
@@ -64,4 +75,56 @@ const themeOverrides: GlobalThemeOverrides = {
     borderColor: '#242428',
   },
 }
+
+const lightOverrides: GlobalThemeOverrides = {
+  common: {
+    primaryColor: '#5f7a00',
+    primaryColorHover: '#6f8f00',
+    primaryColorPressed: '#4f6500',
+    primaryColorSuppl: '#5f7a00',
+    infoColor: '#2f6fd0',
+    successColor: '#2f7d4f',
+    warningColor: '#b45309',
+    errorColor: '#c0392b',
+    bodyColor: '#f6f3ec',
+    cardColor: '#fffdf8',
+    modalColor: '#fffdf8',
+    popoverColor: '#fffdf8',
+    tableColor: '#fffdf8',
+    inputColor: '#f5f1e9',
+    borderColor: '#ded8cb',
+    textColorBase: '#171614',
+    textColor1: '#171614',
+    textColor2: '#4a4741',
+    textColor3: '#767268',
+    borderRadius: '10px',
+    fontFamily: 'Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+  },
+  Layout: {
+    siderColor: '#efeae0',
+    headerColor: '#fffdf8',
+    contentColor: '#f6f3ec',
+  },
+  Menu: {
+    color: '#efeae0',
+    itemColorActive: 'rgba(95, 122, 0, 0.1)',
+    itemColorActiveHover: 'rgba(95, 122, 0, 0.16)',
+    itemTextColorActive: '#5f7a00',
+    itemIconColorActive: '#5f7a00',
+    itemTextColorActiveHover: '#5f7a00',
+    itemIconColorActiveHover: '#5f7a00',
+  },
+  DataTable: {
+    thColor: '#f3efe6',
+    tdColor: '#fffdf8',
+    tdColorHover: '#f7f4ed',
+    borderColor: '#e8e2d6',
+  },
+  Card: {
+    color: '#fffdf8',
+    borderColor: '#e8e2d6',
+  },
+}
+
+const themeOverrides = computed(() => (themeStore.isDark ? darkOverrides : lightOverrides))
 </script>

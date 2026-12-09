@@ -271,7 +271,7 @@ const columns: DataTableColumns<LabVO> = [
     render: (row) =>
       row.cover
         ? h(NImage, { src: row.cover, width: 60, height: 40, objectFit: 'cover', style: 'border-radius:6px' })
-        : h('div', { style: 'width:60px;height:40px;border-radius:6px;background:#1f1f23' }),
+        : h('div', { style: 'width:60px;height:40px;border-radius:6px;background:var(--a-border-soft)' }),
   },
   {
     title: '实验',
@@ -279,8 +279,8 @@ const columns: DataTableColumns<LabVO> = [
     minWidth: 200,
     render: (row) =>
       h('div', {}, [
-        h('div', { style: 'font-size:13px;color:#f2efe9' }, row.title),
-        h('div', { style: 'font-size:11px;color:#5c5c63' }, `/${row.slug}`),
+        h('div', { style: 'font-size:13px;color:var(--a-text)' }, row.title),
+        h('div', { style: 'font-size:11px;color:var(--a-muted-2)' }, `/${row.slug}`),
       ]),
   },
   {

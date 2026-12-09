@@ -290,8 +290,8 @@ const columns: DataTableColumns<NoteVO> = [
     minWidth: 220,
     render: (row) =>
       h('div', {}, [
-        h('div', { style: 'font-size:13px;color:#f2efe9' }, row.title),
-        h('div', { style: 'font-size:11px;color:#5c5c63' }, `/${row.slug}`),
+        h('div', { style: 'font-size:13px;color:var(--a-text)' }, row.title),
+        h('div', { style: 'font-size:11px;color:var(--a-muted-2)' }, `/${row.slug}`),
       ]),
   },
   { title: '分类', key: 'categoryName', width: 120, render: (row) => row.categoryName || '—' },

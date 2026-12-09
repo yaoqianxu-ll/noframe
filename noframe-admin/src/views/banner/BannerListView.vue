@@ -384,7 +384,7 @@ onMounted(load)
 }
 .hint {
   margin-left: auto;
-  color: #8d8d93;
+  color: var(--a-muted);
   font-size: 12px;
 }
 .banner-grid {
@@ -393,25 +393,25 @@ onMounted(load)
   gap: 18px;
 }
 .banner-card {
-  border: 1px solid #242428;
+  border: 1px solid var(--a-border);
   border-radius: 12px;
   overflow: hidden;
-  background: #141416;
+  background: var(--a-panel);
   cursor: grab;
   transition: border-color 0.2s, opacity 0.2s, transform 0.2s;
 }
 .banner-card:hover {
-  border-color: #3a3a40;
+  border-color: var(--a-border-3);
 }
 .banner-card.dragging {
   opacity: 0.55;
-  border-color: #c8ff2e;
+  border-color: var(--a-primary);
   transform: scale(0.99);
 }
 .thumb {
   position: relative;
   height: 150px;
-  background: linear-gradient(135deg, #1b1b1f, #101012) center/cover no-repeat;
+  background: linear-gradient(135deg, var(--a-panel-3), var(--a-panel-3)) center/cover no-repeat;
 }
 .thumb-mask {
   position: absolute;
@@ -444,23 +444,23 @@ onMounted(load)
 .card-body h3 {
   margin: 0 0 4px;
   font-size: 15px;
-  color: #f2efe9;
+  color: var(--a-text);
 }
 .card-body p {
   margin: 0 0 10px;
   font-size: 12px;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 .meta {
   display: flex;
   gap: 14px;
   font-size: 11px;
-  color: #5c5c63;
+  color: var(--a-muted-2);
 }
 .time-info {
   margin-top: 4px;
   font-size: 10px;
-  color: #4c4c52;
+  color: var(--a-muted-3);
 }
 .card-actions {
   display: flex;
@@ -468,7 +468,7 @@ onMounted(load)
   gap: 6px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #1f1f23;
+  border-top: 1px solid var(--a-border-soft);
 }
 .link-preview {
   margin-left: auto;
@@ -477,7 +477,7 @@ onMounted(load)
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 10px;
-  color: #4c4c52;
+  color: var(--a-muted-3);
 }
 .form-grid {
   display: grid;

@@ -1,7 +1,7 @@
 <template>
   <MdEditor
     :model-value="modelValue"
-    :theme="'dark'"
+    :theme="theme.isDark ? 'dark' : 'light'"
     preview-theme="github"
     language="zh-CN"
     :style="{ height: `${height}px` }"
@@ -13,6 +13,9 @@
 <script setup lang="ts">
 import { MdEditor, type ToolbarNames } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
+import { useAdminThemeStore } from '@/stores/theme'
+
+const theme = useAdminThemeStore()
 
 withDefaults(defineProps<{
   modelValue?: string

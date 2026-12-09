@@ -97,7 +97,10 @@ npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
 
 ## 6. 后台
 
-- 布局：`src/layouts/AdminLayout.vue`（Naive UI 暗色主题）。
+- 布局：`src/layouts/AdminLayout.vue`（Naive UI 明暗双主题）。
+- 主题切换：顶栏与登录页右上角按钮，持久化到 `localStorage.noframe_admin_theme`。
+- 自定义颜色统一使用 `--a-*` CSS 变量（`src/styles/main.css`），图表颜色由 `chartTheme` 按主题切换。
+- Markdown 编辑器与 ECharts 会随主题自动切换。
 - 图标：`@iconify/vue`。
 - 图表：`src/components/EChart.vue`（按需注册 Line / Bar / Pie）。
 - Markdown 编辑器：`src/components/MarkdownEditor.vue`（md-editor-v3）。

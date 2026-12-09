@@ -187,7 +187,7 @@ const columns: DataTableColumns<ArticleVO> = [
     render: (row) =>
       row.cover
         ? h(NImage, { src: row.cover, width: 60, height: 40, objectFit: 'cover', style: 'border-radius:6px' })
-        : h('div', { style: 'width:60px;height:40px;border-radius:6px;background:#1f1f23' }),
+        : h('div', { style: 'width:60px;height:40px;border-radius:6px;background:var(--a-border-soft)' }),
   },
   {
     title: '标题',
@@ -195,12 +195,12 @@ const columns: DataTableColumns<ArticleVO> = [
     minWidth: 220,
     render: (row) =>
       h('div', {}, [
-        h('div', { style: 'font-size:13px;color:#f2efe9;display:flex;align-items:center;gap:6px' }, [
+        h('div', { style: 'font-size:13px;color:var(--a-text);display:flex;align-items:center;gap:6px' }, [
           row.title,
           row.isTop ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '置顶' }) : null,
           row.isRecommend ? h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, { default: () => '推荐' }) : null,
         ].filter(Boolean)),
-        h('div', { style: 'font-size:11px;color:#5c5c63;margin-top:2px' },
+        h('div', { style: 'font-size:11px;color:var(--a-muted-2);margin-top:2px' },
           `/${row.slug} · 阅读 ${row.viewCount} · 赞 ${row.likeCount}`),
       ]),
   },
@@ -258,6 +258,6 @@ onMounted(async () => {
 .total {
   margin-left: auto;
   font-size: 12px;
-  color: #8d8d93;
+  color: var(--a-muted);
 }
 </style>
