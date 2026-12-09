@@ -54,7 +54,8 @@ public class FileStorageService {
             Map<String, Object> policyDocument = new LinkedHashMap<>();
             policyDocument.put("expiration", Instant.ofEpochMilli(expireAt).toString());
             policyDocument.put("conditions", List.of(
-                    Map.of("content-length-range", List.of(0, maxSize)),
+                    // OSS PostObject 要求 content-length-range 使用数组形式，对象形式会返回 InvalidPolicyDocument
+                    List.of("content-length-range", 0, maxSize),
                     List.of("starts-with", "$key", objectKey.substring(0, objectKey.lastIndexOf('/') + 1))
             ));
             String policy = Base64.getEncoder()
@@ -82,7 +83,7 @@ public class FileStorageService {
         if (oss.active()) {
             String base = oss.publicBaseUrl();
             if (base != null && !base.isBlank()) {
-                return trimTrailingSlash(base) + "/" + objectKey;
+                return ensureScheme(base) + "/" + objectKey;
             }
             return ossHost(oss) + "/" + objectKey;
         }
@@ -166,6 +167,17 @@ public class FileStorageService {
         Mac mac = Mac.getInstance("HmacSHA1");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA1"));
         return Base64.getEncoder().encodeToString(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /**
+     * 公开访问域名允许省略协议，统一补 https://，避免返回相对地址。
+     */
+    private String ensureScheme(String value) {
+        String trimmed = trimTrailingSlash(value.trim());
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        return "https://" + trimmed;
     }
 
     private String trimTrailingSlash(String value) {

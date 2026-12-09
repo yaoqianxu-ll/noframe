@@ -87,20 +87,44 @@ LOCAL_STORAGE_BASE_URL=http://localhost:8080/uploads
 ## 4. Bucket 配置要点
 
 1. 读写权限：公共读 / 私有写。
-2. CORS 配置（允许管理后台域名）：
+2. CORS 配置（前台、管理后台与本地开发域名都必须加入，否则浏览器会拦截直传）：
 
 ```xml
 <CORSConfiguration>
+  <CORSRule>
+    <AllowedOrigin>https://www.example.com</AllowedOrigin>
+    <AllowedMethod>POST</AllowedMethod>
+    <AllowedMethod>GET</AllowedMethod>
+    <AllowedMethod>HEAD</AllowedMethod>
+    <AllowedHeader>*</AllowedHeader>
+    <ExposeHeader>ETag</ExposeHeader>
+    <ExposeHeader>x-oss-request-id</ExposeHeader>
+    <MaxAgeSeconds>3600</MaxAgeSeconds>
+  </CORSRule>
   <CORSRule>
     <AllowedOrigin>https://admin.example.com</AllowedOrigin>
     <AllowedMethod>POST</AllowedMethod>
     <AllowedMethod>GET</AllowedMethod>
     <AllowedMethod>HEAD</AllowedMethod>
     <AllowedHeader>*</AllowedHeader>
+    <ExposeHeader>ETag</ExposeHeader>
+    <MaxAgeSeconds>3600</MaxAgeSeconds>
+  </CORSRule>
+  <CORSRule>
+    <AllowedOrigin>http://localhost:5173</AllowedOrigin>
+    <AllowedOrigin>http://localhost:5174</AllowedOrigin>
+    <AllowedMethod>POST</AllowedMethod>
+    <AllowedMethod>GET</AllowedMethod>
+    <AllowedMethod>HEAD</AllowedMethod>
+    <AllowedMethod>PUT</AllowedMethod>
+    <AllowedHeader>*</AllowedHeader>
+    <ExposeHeader>ETag</ExposeHeader>
     <MaxAgeSeconds>3600</MaxAgeSeconds>
   </CORSRule>
 </CORSConfiguration>
 ```
+
+本地开发使用其他端口时，需同步添加对应 `http://localhost:端口`。CORS 未配置时，浏览器网络面板中的 OSS 直传请求会显示失败（红色），但 OSS 可能已收到文件，导致对象残留。
 
 3. 建议开启防盗链白名单（站点域名）。
 4. 不建议在公共读 Bucket 中存放密钥、私人文档等敏感资源。
