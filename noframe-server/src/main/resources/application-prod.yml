@@ -38,7 +38,7 @@ noframe:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:no-reply@example.com}
   oss:
-    enabled: ${OSS_ENABLED:false}
+    enabled: ${OSS_ENABLED:true}
     endpoint: ${OSS_ENDPOINT:}
     access-key-id: ${OSS_ACCESS_KEY_ID:}
     access-key-secret: ${OSS_ACCESS_KEY_SECRET:}

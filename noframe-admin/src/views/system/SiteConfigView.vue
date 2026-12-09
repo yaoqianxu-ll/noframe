@@ -12,6 +12,10 @@
       <n-spin :show="loading">
         <n-tabs v-model:value="activeGroup" type="line" animated>
           <n-tab-pane v-for="group in groupOrder" :key="group.key" :name="group.key" :tab="group.label">
+            <div v-if="group.key === 'storage'" class="storage-hint">
+              OSS 为默认存储方式：凭证完整时启用 OSS 前端直传，凭证不完整时自动回退本地存储。
+              AccessKey Secret 不会回显，显示 ******** 时保持原值即可；填入新值才会覆盖。
+            </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
                 <div class="config-label">
@@ -40,6 +44,14 @@
                   </n-button>
                   <n-image v-if="values[item.configKey]" :src="values[item.configKey]" width="44" height="44" object-fit="cover" class="image-preview" />
                 </div>
+
+                <n-input
+                  v-else-if="item.configType === 'password'"
+                  v-model:value="values[item.configKey]"
+                  type="password"
+                  show-password-on="click"
+                  placeholder="留空表示不修改"
+                />
 
                 <n-input
                   v-else
@@ -84,6 +96,7 @@ const groupOrder = [
   { key: 'copyright', label: '版权配置' },
   { key: 'filing', label: '备案配置' },
   { key: 'seo', label: 'SEO 配置' },
+  { key: 'storage', label: '存储配置' },
   { key: 'other', label: '其他配置' },
 ]
 
@@ -164,6 +177,15 @@ onMounted(load)
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+}
+.storage-hint {
+  margin: 8px 4px 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(200, 255, 46, 0.18);
+  background: rgba(200, 255, 46, 0.04);
+  font-size: 12px;
+  line-height: 1.8;
+  color: #a3a099;
 }
 .config-grid {
   display: grid;

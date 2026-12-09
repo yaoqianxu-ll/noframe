@@ -5,6 +5,7 @@ import com.aliyun.oss.OSSClientBuilder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.config.NoframeProperties;
+import com.noframe.file.service.StorageConfigService.OssSettings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 文件存储服务：支持阿里云 OSS 前端直传与本地存储（开发环境兜底）。
+ * 文件存储服务：优先 OSS 前端直传，配置不完整时回退本地存储。
  */
 @Slf4j
 @Service
@@ -32,16 +33,22 @@ import java.util.Map;
 public class FileStorageService {
 
     private final NoframeProperties properties;
+    private final StorageConfigService storageConfigService;
     private final ObjectMapper objectMapper;
 
+    public OssSettings settings() {
+        return storageConfigService.settings();
+    }
+
     public boolean isOssEnabled() {
-        return properties.getOss().isEnabled();
+        return settings().active();
     }
 
     /**
      * 生成 OSS PostObject 上传凭证。
      */
     public Map<String, String> buildOssForm(String objectKey, long maxSize) {
+        OssSettings oss = requireOss();
         try {
             long expireAt = System.currentTimeMillis() + properties.getOss().getUploadPolicyExpireSeconds() * 1000L;
             Map<String, Object> policyDocument = new LinkedHashMap<>();
@@ -52,12 +59,12 @@ public class FileStorageService {
             ));
             String policy = Base64.getEncoder()
                     .encodeToString(objectMapper.writeValueAsBytes(policyDocument));
-            String signature = hmacSha1(properties.getOss().getAccessKeySecret(), policy);
+            String signature = hmacSha1(oss.accessKeySecret(), policy);
 
             Map<String, String> fields = new LinkedHashMap<>();
             fields.put("key", objectKey);
             fields.put("policy", policy);
-            fields.put("OSSAccessKeyId", properties.getOss().getAccessKeyId());
+            fields.put("OSSAccessKeyId", oss.accessKeyId());
             fields.put("Signature", signature);
             fields.put("success_action_status", "200");
             return fields;
@@ -67,21 +74,17 @@ public class FileStorageService {
     }
 
     public String ossHost() {
-        String endpoint = properties.getOss().getEndpoint();
-        if (endpoint == null || endpoint.isBlank()) {
-            throw new BusinessException("OSS 配置不完整");
-        }
-        String clean = endpoint.replaceFirst("^https?://", "").replaceAll("/$", "");
-        return "https://" + properties.getOss().getBucket() + "." + clean;
+        return ossHost(requireOss());
     }
 
     public String publicUrl(String objectKey) {
-        if (isOssEnabled()) {
-            String base = properties.getOss().getPublicBaseUrl();
+        OssSettings oss = settings();
+        if (oss.active()) {
+            String base = oss.publicBaseUrl();
             if (base != null && !base.isBlank()) {
                 return trimTrailingSlash(base) + "/" + objectKey;
             }
-            return ossHost() + "/" + objectKey;
+            return ossHost(oss) + "/" + objectKey;
         }
         return trimTrailingSlash(properties.getStorage().getLocalBaseUrl()) + "/" + objectKey;
     }
@@ -105,10 +108,11 @@ public class FileStorageService {
     }
 
     public boolean exists(String objectKey) {
-        if (isOssEnabled()) {
-            OSS client = buildOssClient();
+        OssSettings oss = settings();
+        if (oss.active()) {
+            OSS client = buildOssClient(oss);
             try {
-                return client.doesObjectExist(properties.getOss().getBucket(), objectKey);
+                return client.doesObjectExist(oss.bucket(), objectKey);
             } catch (Exception e) {
                 log.warn("检查 OSS 对象失败: {}", e.getMessage());
                 return false;
@@ -120,10 +124,11 @@ public class FileStorageService {
     }
 
     public void delete(String objectKey) {
-        if (isOssEnabled()) {
-            OSS client = buildOssClient();
+        OssSettings oss = settings();
+        if (oss.active()) {
+            OSS client = buildOssClient(oss);
             try {
-                client.deleteObject(properties.getOss().getBucket(), objectKey);
+                client.deleteObject(oss.bucket(), objectKey);
             } finally {
                 client.shutdown();
             }
@@ -136,11 +141,25 @@ public class FileStorageService {
         }
     }
 
-    private OSS buildOssClient() {
-        return new OSSClientBuilder().build(
-                properties.getOss().getEndpoint(),
-                properties.getOss().getAccessKeyId(),
-                properties.getOss().getAccessKeySecret());
+    private OssSettings requireOss() {
+        OssSettings oss = settings();
+        if (!oss.active()) {
+            throw new BusinessException("OSS 配置不完整，已回退本地存储");
+        }
+        return oss;
+    }
+
+    private String ossHost(OssSettings oss) {
+        String endpoint = oss.endpoint();
+        if (endpoint == null || endpoint.isBlank()) {
+            throw new BusinessException("OSS 配置不完整");
+        }
+        String clean = endpoint.replaceFirst("^https?://", "").replaceAll("/$", "");
+        return "https://" + oss.bucket() + "." + clean;
+    }
+
+    private OSS buildOssClient(OssSettings oss) {
+        return new OSSClientBuilder().build(oss.endpoint(), oss.accessKeyId(), oss.accessKeySecret());
     }
 
     private String hmacSha1(String secret, String data) throws Exception {

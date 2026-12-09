@@ -2,6 +2,7 @@
 
 ## 1. 存储模型
 
+- **OSS 默认启用**；凭证完整时使用 OSS 前端直传，凭证不完整或主动关闭时自动回退本地存储。
 - Bucket 类型：**公共读、私有写**。
 - 文件永久公开访问：数据库保存 Object Key 与固定 URL，不使用预签名读取 URL。
 - 前端只接触上传凭证，不接触 AccessKey Secret。
@@ -25,7 +26,26 @@ noframe/
 noframe/article/202612/7f3c2d...e91a.webp
 ```
 
-## 2. 环境变量
+## 2. 配置方式
+
+### 方式一：管理后台（推荐）
+
+「系统设置 → 站点配置 → 存储配置」填写：
+
+| 配置项 | 说明 |
+| --- | --- |
+| `oss_enabled` | 是否启用 OSS，默认开启 |
+| `oss_endpoint` | 例如 `oss-cn-hangzhou.aliyuncs.com` |
+| `oss_bucket` | 公共读 Bucket 名称 |
+| `oss_access_key_id` | AccessKey ID |
+| `oss_access_key_secret` | AccessKey Secret，保存后不回显 |
+| `oss_public_base_url` | 固定公开域名，可选 |
+
+保存后立即生效，无需重启后端。凭证不完整时自动使用本地存储。
+
+**Secret 安全**：管理端读取配置时 Secret 只返回 `********`；留空或提交掩码表示保持原值。Secret 仅存储在数据库与服务端内存中，不会出现在前台接口。
+
+### 方式二：环境变量（`.env`）
 
 ```bash
 OSS_ENABLED=true
@@ -33,10 +53,13 @@ OSS_ENDPOINT=oss-cn-hangzhou.aliyuncs.com
 OSS_ACCESS_KEY_ID=...
 OSS_ACCESS_KEY_SECRET=...
 OSS_BUCKET=noframe-public
-OSS_PUBLIC_BASE_URL=https://cdn.example.com   # 可选，绑定自定义域名时填写
+OSS_PUBLIC_BASE_URL=https://cdn.example.com   # 可选
 ```
 
-未启用 OSS（`OSS_ENABLED=false`）时使用本地存储：
+优先级：管理后台字段 > 环境变量 > `application.yml` 默认值。
+管理后台未填写的字段会回退到环境变量。
+
+本地存储回退配置：
 
 ```bash
 LOCAL_STORAGE_DIR=./uploads

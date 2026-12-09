@@ -5,7 +5,7 @@ export interface SiteConfigVO {
   configGroup: string
   configKey: string
   configValue: string
-  configType: 'text' | 'textarea' | 'image' | 'boolean' | 'number' | 'json'
+  configType: 'text' | 'textarea' | 'image' | 'boolean' | 'number' | 'json' | 'password'
   description: string
   sort: number
 }

@@ -33,7 +33,8 @@ public class NoframeProperties {
 
     @Data
     public static class Oss {
-        private boolean enabled = false;
+        /** 默认启用 OSS；未配置完整时自动回退本地存储 */
+        private boolean enabled = true;
         private String endpoint;
         private String accessKeyId;
         private String accessKeySecret;

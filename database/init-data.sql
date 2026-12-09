@@ -84,6 +84,18 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('other', 'footer_extra', '', 'textarea', '页脚自定义内容', 5);
 
 -- ------------------------------------------------------------
+-- 存储配置（OSS 默认启用，凭证不完整时自动回退本地存储）
+-- 环境变量可作为回退值；管理后台填写后优先生效
+-- ------------------------------------------------------------
+INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES
+    ('storage', 'oss_enabled', 'true', 'boolean', '是否启用 OSS（凭证不完整时自动回退本地存储）', 1),
+    ('storage', 'oss_endpoint', '', 'text', 'OSS Endpoint，例如 oss-cn-hangzhou.aliyuncs.com', 2),
+    ('storage', 'oss_bucket', '', 'text', 'OSS Bucket 名称（公共读）', 3),
+    ('storage', 'oss_access_key_id', '', 'text', 'OSS AccessKey ID', 4),
+    ('storage', 'oss_access_key_secret', '', 'password', 'OSS AccessKey Secret（已配置时不会回显，留空表示不修改）', 5),
+    ('storage', 'oss_public_base_url', '', 'text', 'OSS 固定公开访问域名（可选，默认自动拼接 Bucket 域名）', 6);
+
+-- ------------------------------------------------------------
 -- Banner
 -- ------------------------------------------------------------
 INSERT INTO `sys_banner` (`id`, `title`, `subtitle`, `image_url`, `mobile_image_url`, `link_url`, `link_target`, `position`, `start_time`, `end_time`, `sort`, `status`, `click_count`) VALUES

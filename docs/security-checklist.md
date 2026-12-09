@@ -15,7 +15,9 @@
 - [ ] `.env` 不入库、不提交 Git，权限设为 `600`
 - [ ] MySQL、Redis 使用强密码
 - [ ] MySQL / Redis 端口不暴露公网（compose 已默认不映射）
-- [ ] OSS AccessKey Secret 只存在于后端环境变量
+- [ ] OSS AccessKey Secret 仅存在于后端环境变量或数据库存储配置中
+- [ ] 管理后台读取存储配置时 Secret 已掩码（`********`），不会回显
+- [ ] 数据库账号权限最小化，避免无关人员读取 `sys_site_config`
 - [ ] 前端构建产物中不包含任何 Secret
 - [ ] Spring Boot 生产 profile 关闭 Swagger 与异常堆栈
 - [ ] 生产日志不输出验证码、密码、Token、AccessKey

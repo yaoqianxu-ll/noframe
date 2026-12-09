@@ -86,7 +86,7 @@ noframe:
     send-interval-seconds: 60
     max-verify-attempts: 5
   oss:
-    enabled: ${OSS_ENABLED:false}
+    enabled: ${OSS_ENABLED:true}
     endpoint: ${OSS_ENDPOINT:}
     access-key-id: ${OSS_ACCESS_KEY_ID:}
     access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
