@@ -90,6 +90,26 @@ function avatarCell(src: string, size: number, label: string) {
   })
 }
 
+function renderUserAvatar(row: AvatarReviewVO) {
+  const initial = (row.nickname || 'U').slice(0, 1).toUpperCase()
+  if (!row.avatar) {
+    return h(NAvatar, {
+      round: true,
+      size: 32,
+      color: 'rgba(159, 232, 112, 0.14)',
+      style: 'color: var(--a-primary); font-weight: 700',
+    }, { default: () => initial })
+  }
+  return h(NAvatar, {
+    round: true,
+    size: 32,
+    src: row.avatar,
+    renderFallback: () => h('span', initial),
+    color: 'rgba(159, 232, 112, 0.14)',
+    style: 'color: var(--a-primary); font-weight: 700',
+  })
+}
+
 const columns: DataTableColumns<AvatarReviewVO> = [
   {
     title: '用户',
@@ -97,13 +117,7 @@ const columns: DataTableColumns<AvatarReviewVO> = [
     minWidth: 200,
     render: (row) =>
       h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
-        h(NAvatar, {
-          round: true,
-          size: 32,
-          src: row.avatar || undefined,
-          color: 'rgba(159, 232, 112, 0.14)',
-          style: 'color: var(--a-primary); font-weight: 700',
-        }, { default: () => (row.nickname || 'U').slice(0, 1).toUpperCase() }),
+        renderUserAvatar(row),
         h('div', {}, [
           h('div', { style: 'font-size:13px;color:var(--a-text)' }, row.nickname || '-'),
           h('div', { style: 'font-size:11px;color:var(--a-muted)' }, row.email),

@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue'
 import {
+  NAvatar,
   NButton,
   NCard,
   NDataTable,
@@ -164,6 +165,26 @@ async function saveRole() {
   }
 }
 
+function renderUserAvatar(row: UserVO) {
+  const initial = row.nickname?.slice(0, 1)?.toUpperCase() || 'U'
+  if (!row.avatar) {
+    return h(NAvatar, {
+      round: true,
+      size: 32,
+      color: 'rgba(159, 232, 112, 0.14)',
+      style: 'color: var(--a-primary); font-weight: 700; flex: none',
+    }, { default: () => initial })
+  }
+  return h(NAvatar, {
+    round: true,
+    size: 32,
+    src: row.avatar,
+    renderFallback: () => h('span', initial),
+    color: 'rgba(159, 232, 112, 0.14)',
+    style: 'color: var(--a-primary); font-weight: 700; flex: none',
+  })
+}
+
 const columns: DataTableColumns<UserVO> = [
   { title: 'ID', key: 'id', width: 70 },
   {
@@ -171,10 +192,7 @@ const columns: DataTableColumns<UserVO> = [
     key: 'nickname',
     render: (row) =>
       h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
-        h('div', {
-          style:
-            'width:30px;height:30px;border-radius:50%;background:rgb(var(--a-primary-rgb) / .12);color:var(--a-primary);display:grid;place-items:center;font-size:12px;font-weight:700',
-        }, row.nickname?.slice(0, 1)?.toUpperCase() || 'U'),
+        renderUserAvatar(row),
         h('div', {}, [
           h('div', { style: 'font-size:13px;color:var(--a-text)' }, row.nickname || '-'),
           h('div', { style: 'font-size:11px;color:var(--a-muted)' }, row.email),

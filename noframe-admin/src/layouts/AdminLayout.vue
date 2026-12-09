@@ -38,7 +38,8 @@
           <a class="site-link" href="http://localhost:5173" target="_blank" rel="noopener">访问前台 ↗</a>
           <n-dropdown :options="userOptions" trigger="click" @select="handleUserAction">
             <div class="user-chip">
-              <n-avatar round :size="30" :src="userAvatar || undefined" color="var(--a-primary)" style="color: var(--a-bg); font-weight: 700">
+              <n-avatar v-if="userAvatar" round :size="30" :src="userAvatar" color="var(--a-primary)" style="color: var(--a-bg); font-weight: 700" />
+              <n-avatar v-else round :size="30" color="var(--a-primary)" style="color: var(--a-bg); font-weight: 700">
                 {{ userInitial }}
               </n-avatar>
               <span class="user-name">{{ userNickname }}</span>
@@ -85,7 +86,7 @@ const menuOptions: MenuOption[] = [
     key: 'content',
     icon: icon('carbon:document'),
     children: [
-      { label: '文章管理', key: 'articles', icon: icon('carbon:document-text') },
+      { label: '文章管理', key: 'articles', icon: icon('carbon:blog') },
       { label: '分类管理', key: 'categories', icon: icon('carbon:category') },
       { label: '标签管理', key: 'tags', icon: icon('carbon:tag') },
       { label: '作品管理', key: 'projects', icon: icon('carbon:portfolio') },
@@ -96,7 +97,7 @@ const menuOptions: MenuOption[] = [
   {
     label: '运营管理',
     key: 'operations',
-    icon: icon('carbon:campaign'),
+    icon: icon('carbon:bullhorn'),
     children: [
       { label: 'Banner 管理', key: 'banners', icon: icon('carbon:image') },
       { label: '评论管理', key: 'comments', icon: icon('carbon:chat') },
