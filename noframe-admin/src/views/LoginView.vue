@@ -17,11 +17,11 @@
       <div class="login-form-panel">
         <div class="form-box">
           <h2>登录管理后台</h2>
-          <p class="sub">使用管理员账号继续</p>
+          <p class="sub">使用管理员账号密码继续</p>
 
           <n-form ref="formRef" :model="form" :rules="rules" @submit.prevent="submit">
-            <n-form-item path="email" label="邮箱">
-              <n-input v-model:value="form.email" placeholder="admin@noframe.local" size="large" @keydown.enter.prevent="submit" />
+            <n-form-item path="username" label="账号">
+              <n-input v-model:value="form.username" placeholder="admin" size="large" @keydown.enter.prevent="submit" />
             </n-form-item>
             <n-form-item path="password" label="密码">
               <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="请输入密码" size="large" @keydown.enter.prevent="submit" />
@@ -32,7 +32,8 @@
             </n-button>
           </n-form>
 
-          <p class="tip">普通用户账号无法登录管理后台</p>
+          <p v-if="isLocal" class="tip local-tip">本地默认账号：admin / admin123</p>
+          <p v-else class="tip">普通用户账号无法登录管理后台</p>
         </div>
       </div>
     </div>
@@ -53,12 +54,13 @@ const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
 const error = ref('')
 
-const form = reactive({ email: '', password: '' })
+const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const form = reactive({
+  username: isLocal ? 'admin' : '',
+  password: isLocal ? 'admin123' : '',
+})
 const rules: FormRules = {
-  email: [
-    { required: true, message: '请输入邮箱', trigger: ['input', 'blur'] },
-    { type: 'email', message: '邮箱格式不正确', trigger: ['input', 'blur'] },
-  ],
+  username: [{ required: true, message: '请输入账号', trigger: ['input', 'blur'] }],
   password: [{ required: true, message: '请输入密码', trigger: ['input', 'blur'] }],
 }
 
@@ -71,7 +73,7 @@ async function submit() {
   }
   loading.value = true
   try {
-    await auth.login(form.email, form.password)
+    await auth.login(form.username, form.password)
     message.success('登录成功')
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
     await router.push(redirect)
@@ -204,6 +206,11 @@ async function submit() {
   color: #5c5c63;
   font-size: 11px;
   text-align: center;
+}
+.local-tip {
+  color: #8fa93b;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.06em;
 }
 @media (max-width: 860px) {
   .login-grid {

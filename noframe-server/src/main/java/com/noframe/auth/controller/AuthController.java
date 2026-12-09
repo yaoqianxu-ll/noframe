@@ -1,6 +1,7 @@
 package com.noframe.auth.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.noframe.auth.dto.AdminLoginRequest;
 import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
@@ -50,6 +51,13 @@ public class AuthController {
     @Operation(summary = "邮箱注册（注册后自动登录）")
     public Result<LoginVO> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
         return Result.ok(authService.register(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
+    }
+
+    @PostMapping("/admin/login")
+    @Operation(summary = "管理端用户名密码登录")
+    public Result<LoginVO> adminLogin(@Valid @RequestBody AdminLoginRequest request,
+                                      HttpServletRequest servletRequest) {
+        return Result.ok(authService.adminLogin(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
     }
 
     @PostMapping("/login/password")

@@ -22,6 +22,7 @@
 | --- | --- | --- | --- |
 | POST | `/api/v1/auth/email/send-code` | 公开 | 发送验证码，`scene=REGISTER\|LOGIN\|RESET` |
 | POST | `/api/v1/auth/register` | 公开 | 邮箱注册并自动登录 |
+| POST | `/api/v1/auth/admin/login` | 公开 | 管理端用户名密码登录 |
 | POST | `/api/v1/auth/login/password` | 公开 | 邮箱密码登录 |
 | POST | `/api/v1/auth/login/code` | 公开 | 邮箱验证码登录 |
 | POST | `/api/v1/auth/password/reset` | 公开 | 验证码重置密码 |

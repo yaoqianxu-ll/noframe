@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.noframe.auth.dto.AdminLoginRequest;
 import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
@@ -74,6 +75,31 @@ public class AuthService {
         userRoleMapper.insert(relation);
 
         return issueToken(user, ip, userAgent, "REGISTER");
+    }
+
+    /**
+     * 管理端用户名密码登录：仅 ADMIN / SUPER_ADMIN 可登录后台。
+     */
+    public LoginVO adminLogin(AdminLoginRequest request, String ip, String userAgent) {
+        SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getUsername, request.getUsername().trim()));
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            saveLoginLog(user == null ? null : user.getId(), request.getUsername(), ip, userAgent,
+                    "ADMIN", false, "用户名或密码错误");
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            saveLoginLog(user.getId(), request.getUsername(), ip, userAgent, "ADMIN", false, "账号已被禁用");
+            throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
+                .map(SysRole::getCode)
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+        if (!isAdmin) {
+            saveLoginLog(user.getId(), request.getUsername(), ip, userAgent, "ADMIN", false, "无后台权限");
+            throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
+        }
+        return issueToken(user, ip, userAgent, "ADMIN");
     }
 
     public LoginVO loginByPassword(PasswordLoginRequest request, String ip, String userAgent) {

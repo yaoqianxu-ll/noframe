@@ -73,10 +73,12 @@
 
 ## 4. 默认数据
 
-| 账号 | 密码 | 角色 |
-| --- | --- | --- |
-| `admin@noframe.local` | `Admin@123456` | SUPER_ADMIN |
-| `demo@noframe.local` | `Demo@123456` | USER |
+| 端 | 账号 | 密码 | 角色 |
+| --- | --- | --- | --- |
+| 管理后台 | `admin` | `admin123` | SUPER_ADMIN |
+| 博客前台 | `demo@noframe.local` | `Demo@123456` | USER |
+
+管理端使用 `sys_user.username` 登录；普通用户该字段为空，继续使用邮箱登录。
 
 > 生产环境首次部署后必须立即修改默认账号密码。
 

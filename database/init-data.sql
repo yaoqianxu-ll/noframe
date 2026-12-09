@@ -1,7 +1,8 @@
 -- ============================================================
 -- NOFRAME 初始化数据
 -- 默认账号（仅本地开发使用，生产环境必须修改）：
---   admin@noframe.local / Admin@123456  （超级管理员）
+--   admin / admin123                    （管理端超级管理员）
+--   admin@noframe.local / Admin@123456  （兼容邮箱登录）
 --   demo@noframe.local  / Demo@123456   （普通用户）
 -- ============================================================
 
@@ -38,9 +39,9 @@ SELECT 3, id FROM `sys_permission`;
 -- ------------------------------------------------------------
 -- 用户
 -- ------------------------------------------------------------
-INSERT INTO `sys_user` (`id`, `email`, `password`, `nickname`, `avatar`, `bio`, `status`) VALUES
-    (1, 'admin@noframe.local', '$2a$10$jxG3FNpW38aATjIcKvfTBOeN6N4Vwxy8pAfk1q.xhLx33844xqMX6', 'NOFRAME 管理员', '', '在代码、设计与创造力之间游走。', 1),
-    (2, 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1);
+INSERT INTO `sys_user` (`id`, `username`, `email`, `password`, `nickname`, `avatar`, `bio`, `status`) VALUES
+    (1, 'admin', 'admin@noframe.local', '$2a$10$VuUqF01Awl3Krzd2RxeDrO6JmU6XicJQHDkLVKZxDgPG6W5C/00QG', 'NOFRAME 管理员', '', '在代码、设计与创造力之间游走。', 1),
+    (2, NULL, 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1);
 
 INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 3), (2, 1);
 
@@ -184,7 +185,10 @@ INSERT INTO `blog_lab` (`id`, `title`, `slug`, `summary`, `cover`, `content`, `c
  'Canvas 动画', 'Canvas,TypeScript', '', 1, 1, 180),
 (2, '流体渐变背景', 'fluid-gradient', '基于 WebGL 的流体渐变背景实验，颜色随滚动与鼠标缓慢流动。', 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=1200&q=80',
  '## 实验说明\n\n使用简化版流体噪声算法生成动态渐变，在低性能设备上回退为静态 CSS 渐变。\n\n## 技术要点\n\n- WebGL Shader\n- 噪声函数\n- 性能检测与降级',
- 'WebGL', 'WebGL,GLSL', '', 1, 2, 140);
+ 'WebGL', 'WebGL,GLSL', '', 1, 2, 140),
+(3, '声音可视化实验', 'audio-visualizer', '使用 Web Audio API 与 Canvas 将声音频谱转化为动态几何图形。', 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=1200&q=80',
+ '## 实验说明\n\n通过 Web Audio API 获取实时频谱数据，映射到环形几何体的半径与颜色，形成随音乐呼吸的视觉效果。\n\n## 技术要点\n\n- Web Audio API\n- Canvas 2D\n- 频谱映射\n- 低性能降级',
+ 'Audio', 'Web Audio,Canvas,TypeScript', '', 1, 3, 110);
 
 -- ------------------------------------------------------------
 -- 笔记

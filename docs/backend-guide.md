@@ -15,7 +15,13 @@ mvn spring-boot:run
 2. `noframe-server/.env`
 3. `application.yml` 中的非敏感默认值
 
-`.env` 通过 `spring.config.import=optional:file:./.env[.properties]` 加载，已被 `.gitignore` 与 `.dockerignore` 排除，**禁止提交真实密码、邮箱授权码、OSS Secret**。
+`.env` 通过 `spring.config.import` 加载，兼容以下启动目录：
+
+- `noframe-server/.env`（推荐，`cd noframe-server` 启动）
+- 仓库根目录下的 `noframe-server/.env`（IDE / `mvn -f` 从根目录启动）
+- 上级目录 `.env`
+
+`.env` 已被 `.gitignore` 与 `.dockerignore` 排除，**禁止提交真实密码、邮箱授权码、OSS Secret**。
 
 常用变量：
 
@@ -73,6 +79,9 @@ throw new BusinessException(ResultCode.FORBIDDEN, "没有权限");
 
 ## 6. 认证与权限
 
+- 前台登录：邮箱密码 / 邮箱验证码。
+- 管理端登录：`POST /api/v1/auth/admin/login`，使用 `sys_user.username + 密码`，且必须具有 ADMIN / SUPER_ADMIN 角色。
+- 本地默认管理端账号：`admin / admin123`（生产环境必须修改）。
 - 登录：`StpUtil.login(userId)`，返回 Token。
 - 需要登录：`@SaCheckLogin`。
 - 后台：`@SaCheckRole(value = {"ADMIN","SUPER_ADMIN"}, mode = SaMode.OR)`。

@@ -15,6 +15,9 @@ import java.time.LocalDateTime;
 @TableName("sys_user")
 public class SysUser extends BaseEntity {
 
+    /** 管理端登录用户名（普通用户为空） */
+    private String username;
+
     private String email;
 
     private String password;

@@ -9,8 +9,13 @@ spring:
   application:
     name: noframe-server
   config:
-    # 本地密钥通过 .env 注入（.env 已被 .gitignore 忽略，不会提交）
-    import: optional:file:./.env[.properties]
+    # 本地密钥通过 .env 注入（已被 .gitignore 忽略，不会提交）
+    # 兼容不同启动目录：noframe-server、仓库根目录、IDE 运行配置
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./noframe-server/.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../noframe-server/.env[.properties]
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:

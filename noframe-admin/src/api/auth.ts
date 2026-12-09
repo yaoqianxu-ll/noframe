@@ -33,6 +33,10 @@ export function loginByPassword(data: { email: string; password: string }) {
   return request<LoginVO>({ url: '/auth/login/password', method: 'POST', data })
 }
 
+export function adminLogin(data: { username: string; password: string }) {
+  return request<LoginVO>({ url: '/auth/admin/login', method: 'POST', data })
+}
+
 export function getMe() {
   return request<UserVO>({ url: '/auth/me' })
 }

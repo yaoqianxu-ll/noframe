@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { LoginVO, UserVO } from '@/api/auth'
-import { getMe, loginByPassword, logoutApi } from '@/api/auth'
+import { adminLogin, getMe, logoutApi } from '@/api/auth'
 
 const TOKEN_KEY = 'noframe_admin_token'
 const USER_KEY = 'noframe_admin_user'
@@ -38,10 +38,10 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
-  async function login(email: string, password: string) {
+  async function login(username: string, password: string) {
     loading.value = true
     try {
-      const data = await loginByPassword({ email, password })
+      const data = await adminLogin({ username, password })
       const roles = data.user.roles || []
       if (!roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN')) {
         throw new Error('该账号没有后台访问权限')

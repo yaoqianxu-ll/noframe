@@ -109,7 +109,7 @@ curl -I https://example.com
 
 ## 5. 首次运营配置
 
-1. 访问 `https://admin.example.com`，使用 `admin@noframe.local / Admin@123456` 登录。
+1. 访问 `https://admin.example.com`，使用 `admin / admin123` 登录。
 2. **立即修改默认管理员密码**（个人中心 → 修改密码），并考虑禁用 / 删除演示账号。
 3. 进入「站点配置」填写网站名称、Logo、备案号、SEO 信息、社交链接。
 4. 配置 OSS 与邮件环境变量后重启后端：
