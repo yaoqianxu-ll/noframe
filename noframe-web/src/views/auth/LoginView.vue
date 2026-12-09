@@ -19,8 +19,15 @@
 
     <form class="mt-8 space-y-5" @submit.prevent="submit">
       <div>
-        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱</label>
-        <BaseInput v-model="email" type="email" placeholder="you@example.com" autocomplete="email" />
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">
+          {{ mode === 'password' ? '邮箱 / 用户名' : '邮箱' }}
+        </label>
+        <BaseInput
+          v-model="account"
+          :type="mode === 'password' ? 'text' : 'email'"
+          :placeholder="mode === 'password' ? 'you@example.com 或 username' : 'you@example.com'"
+          :autocomplete="mode === 'password' ? 'username' : 'email'"
+        />
       </div>
 
       <div v-if="mode === 'password'">
@@ -76,7 +83,7 @@ const tabs = [
   { label: '密码登录', value: 'password' as const },
   { label: '验证码登录', value: 'code' as const },
 ]
-const email = ref('')
+const account = ref('')
 const password = ref('')
 const code = ref('')
 const error = ref('')
@@ -95,12 +102,12 @@ function startCountdown(seconds = 60) {
 async function sendCode() {
   error.value = ''
   notice.value = ''
-  if (!email.value) {
+  if (!account.value) {
     error.value = '请先输入邮箱'
     return
   }
   try {
-    await sendEmailCode(email.value, 'LOGIN')
+    await sendEmailCode(account.value, 'LOGIN')
     notice.value = '验证码已发送，请查收邮箱'
     startCountdown()
   } catch (e) {
@@ -111,8 +118,8 @@ async function sendCode() {
 async function submit() {
   error.value = ''
   notice.value = ''
-  if (!email.value) {
-    error.value = '请输入邮箱'
+  if (!account.value) {
+    error.value = '请输入邮箱或用户名'
     return
   }
   try {
@@ -121,13 +128,13 @@ async function submit() {
         error.value = '请输入密码'
         return
       }
-      await auth.loginWithPassword(email.value, password.value)
+      await auth.loginWithPassword(account.value, password.value)
     } else {
       if (!code.value) {
         error.value = '请输入验证码'
         return
       }
-      await auth.loginWithCode(email.value, code.value)
+      await auth.loginWithCode(account.value, code.value)
     }
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await router.push(redirect)

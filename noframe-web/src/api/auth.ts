@@ -2,6 +2,7 @@ import { request, type PageResult } from './http'
 
 export interface UserVO {
   id: number
+  username?: string
   email: string
   nickname: string
   avatar: string
@@ -31,15 +32,15 @@ export interface LoginLogVO {
   createTime: string
 }
 
-export function sendEmailCode(email: string, scene: 'REGISTER' | 'LOGIN' | 'RESET' | 'CHANGE') {
+export function sendEmailCode(email: string, scene: 'REGISTER' | 'LOGIN' | 'RESET' | 'CHANGE' | 'USERNAME') {
   return request<void>({ url: '/auth/email/send-code', method: 'POST', data: { email, scene } })
 }
 
-export function register(data: { email: string; code: string; password: string; nickname?: string }) {
+export function register(data: { email: string; username: string; code: string; password: string; nickname?: string }) {
   return request<LoginVO>({ url: '/auth/register', method: 'POST', data })
 }
 
-export function loginByPassword(data: { email: string; password: string }) {
+export function loginByPassword(data: { account: string; password: string }) {
   return request<LoginVO>({ url: '/auth/login/password', method: 'POST', data })
 }
 
@@ -57,6 +58,10 @@ export function updateProfile(data: { nickname?: string; avatar?: string; bio?: 
 
 export function changeEmail(data: { newEmail: string; code: string }) {
   return request<UserVO>({ url: '/auth/email/change', method: 'POST', data })
+}
+
+export function changeUsername(data: { username: string; code: string }) {
+  return request<UserVO>({ url: '/auth/username/change', method: 'POST', data })
 }
 
 export function changePassword(data: { oldPassword: string; newPassword: string }) {

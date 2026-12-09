@@ -18,6 +18,11 @@ public class RegisterRequest {
     @Email(message = "邮箱格式不正确")
     private String email;
 
+    @NotBlank(message = "用户名不能为空")
+    @Pattern(regexp = "^[a-zA-Z][a-zA-Z0-9_]{3,19}$",
+            message = "用户名需以字母开头，长度 4-20 位，仅支持字母、数字和下划线")
+    private String username;
+
     @NotBlank(message = "验证码不能为空")
     @Pattern(regexp = "\\d{6}", message = "验证码为6位数字")
     private String code;

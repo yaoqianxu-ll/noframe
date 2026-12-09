@@ -87,6 +87,7 @@ public class EmailSender {
             case "LOGIN" -> "登录";
             case "RESET" -> "重置密码";
             case "CHANGE" -> "修改邮箱";
+            case "USERNAME" -> "修改用户名";
             default -> "身份验证";
         };
     }

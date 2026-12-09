@@ -37,6 +37,8 @@
           <div>
             <h1 class="display-title text-5xl">{{ auth.user.nickname }}</h1>
             <p class="mt-2 text-sm text-fog">{{ auth.user.email }}</p>
+            <p v-if="auth.user.username" class="mt-1 font-mono text-[11px] tracking-[0.14em] text-paper/40">@{{ auth.user.username }}</p>
+            <p v-else class="mt-1 font-mono text-[11px] tracking-[0.14em] text-paper/40">未设置登录用户名</p>
             <div class="mt-3 flex gap-2">
               <span v-for="role in auth.user.roles" :key="role" class="border border-acid/30 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-acid">
                 {{ role }}
@@ -68,6 +70,33 @@
             <div class="flex items-center gap-4">
               <BaseButton type="submit" :loading="savingProfile">保存资料</BaseButton>
               <span v-if="profileMessage" class="text-xs" :class="profileError ? 'text-ember' : 'text-acid'">{{ profileMessage }}</span>
+            </div>
+          </form>
+
+          <h2 class="mb-6 mt-14 font-display text-2xl font-semibold">修改用户名</h2>
+          <form class="space-y-5" @submit.prevent="saveUsername">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">新用户名</label>
+              <BaseInput v-model="usernameForm.username" placeholder="用于登录，如 noframe_lab" maxlength="20" autocomplete="username" />
+              <p class="mt-2 text-[11px] text-paper/35">4-20 位，字母开头，仅支持字母、数字和下划线</p>
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱验证码</label>
+              <div class="flex gap-3">
+                <BaseInput v-model="usernameForm.code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" />
+                <button
+                  type="button"
+                  class="h-12 shrink-0 whitespace-nowrap border border-paper/15 px-4 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors hover:border-acid hover:text-acid disabled:opacity-40"
+                  :disabled="usernameCountdown > 0"
+                  @click="sendUsernameCode"
+                >
+                  {{ usernameCountdown > 0 ? `${usernameCountdown}s` : '获取验证码' }}
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <BaseButton type="submit" variant="outline" :loading="savingUsername">更新用户名</BaseButton>
+              <span v-if="usernameMessage" class="text-xs" :class="usernameError ? 'text-ember' : 'text-acid'">{{ usernameMessage }}</span>
             </div>
           </form>
 
@@ -115,16 +144,31 @@
         </section>
 
         <section>
-          <h2 class="mb-6 font-display text-2xl font-semibold">登录记录</h2>
-          <div class="border border-paper/10">
-            <div v-if="logs.length === 0" class="p-6 text-sm text-fog">暂无登录记录</div>
-            <div v-for="log in logs" :key="log.id" class="border-b border-paper/5 p-4 last:border-0">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-mono text-paper/60">{{ log.loginType }}</span>
-                <span :class="log.success ? 'text-acid' : 'text-ember'">{{ log.success ? '成功' : '失败' }}</span>
+          <h2 class="mb-6 font-display text-2xl font-semibold">登录设备</h2>
+          <div class="border border-paper/10 p-6">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <span class="device-icon">
+                  <Smartphone v-if="device.isMobile" :size="20" />
+                  <Monitor v-else :size="20" />
+                </span>
+                <div>
+                  <p class="font-display text-lg font-semibold">{{ device.name }}</p>
+                  <p class="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fog">CURRENT DEVICE</p>
+                </div>
               </div>
-              <p class="mt-2 text-xs text-paper/40">{{ log.ip }} · {{ formatDate(log.createTime) }}</p>
+              <span class="border border-acid/30 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-acid">当前设备</span>
             </div>
+            <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-paper/10 pt-5">
+              <div>
+                <dt class="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40">系统</dt>
+                <dd class="mt-2 text-sm text-paper/80">{{ device.os }}</dd>
+              </div>
+              <div>
+                <dt class="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40">版本</dt>
+                <dd class="mt-2 text-sm text-paper/80">{{ device.version }}</dd>
+              </div>
+            </dl>
           </div>
         </section>
       </div>
@@ -217,17 +261,28 @@
 .avatar-status.rejected {
   color: rgb(var(--ember-rgb));
 }
+.device-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid rgb(var(--acid-rgb) / 0.35);
+  border-radius: 999px;
+  background: rgb(var(--acid-rgb) / 0.08);
+  color: rgb(var(--acid-rgb));
+}
 </style>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowUpRight, Camera } from 'lucide-vue-next'
+import { ArrowUpRight, Camera, Monitor, Smartphone } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
-import { changeEmail, changePassword, myLoginLogs, sendEmailCode, updateProfile, type LoginLogVO } from '@/api/auth'
+import { changeEmail, changePassword, changeUsername, sendEmailCode, updateProfile } from '@/api/auth'
 import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
 import type { ArticleVO } from '@/api/content'
@@ -243,13 +298,19 @@ const uploadingAvatar = ref(false)
 const avatarMessage = ref('')
 const avatarError = ref(false)
 const passwordForm = reactive({ oldPassword: '', newPassword: '' })
+const usernameForm = reactive({ username: auth.user?.username || '', code: '' })
+const savingUsername = ref(false)
+const usernameMessage = ref('')
+const usernameError = ref(false)
+const usernameCountdown = ref(0)
+let usernameTimer: ReturnType<typeof setInterval> | undefined
+const device = ref({ name: '当前设备', os: '识别中…', version: '—', isMobile: false })
 const emailForm = reactive({ newEmail: '', code: '' })
 const savingEmail = ref(false)
 const emailMessage = ref('')
 const emailError = ref(false)
 const emailCountdown = ref(0)
 let emailTimer: ReturnType<typeof setInterval> | undefined
-const logs = ref<LoginLogVO[]>([])
 const favorites = ref<ArticleVO[]>([])
 const favoritesLoading = ref(true)
 const savingProfile = ref(false)
@@ -260,16 +321,12 @@ const passwordMessage = ref('')
 const passwordError = ref(false)
 
 onMounted(async () => {
+  void detectDevice()
   await auth.fetchMe()
   if (auth.user) {
     profileForm.nickname = auth.user.nickname
     profileForm.bio = auth.user.bio
-  }
-  try {
-    const result = await myLoginLogs({ page: 1, pageSize: 10 })
-    logs.value = result.records
-  } catch {
-    // 未登录时由路由守卫处理
+    usernameForm.username = auth.user.username || ''
   }
   try {
     const result = await getMyFavorites(1, 20)
@@ -328,6 +385,108 @@ async function saveProfile() {
     profileMessage.value = (e as Error).message
   } finally {
     savingProfile.value = false
+  }
+}
+
+const usernamePattern = /^[a-zA-Z][a-zA-Z0-9_]{3,19}$/
+
+async function sendUsernameCode() {
+  usernameMessage.value = ''
+  usernameError.value = false
+  if (!auth.user?.email) {
+    usernameError.value = true
+    usernameMessage.value = '当前账号未绑定邮箱'
+    return
+  }
+  try {
+    await sendEmailCode(auth.user.email, 'USERNAME')
+    usernameMessage.value = '验证码已发送至当前邮箱'
+    usernameCountdown.value = 60
+    usernameTimer = setInterval(() => {
+      usernameCountdown.value -= 1
+      if (usernameCountdown.value <= 0 && usernameTimer) clearInterval(usernameTimer)
+    }, 1000)
+  } catch (e) {
+    usernameError.value = true
+    usernameMessage.value = (e as Error).message
+  }
+}
+
+async function saveUsername() {
+  usernameMessage.value = ''
+  usernameError.value = false
+  const username = usernameForm.username.trim()
+  if (!usernamePattern.test(username)) {
+    usernameError.value = true
+    usernameMessage.value = '用户名需以字母开头，长度 4-20 位，仅支持字母、数字和下划线'
+    return
+  }
+  if (!usernameForm.code) {
+    usernameError.value = true
+    usernameMessage.value = '请输入邮箱验证码'
+    return
+  }
+  savingUsername.value = true
+  try {
+    await changeUsername({ username, code: usernameForm.code })
+    await auth.fetchMe()
+    usernameForm.username = auth.user?.username || username
+    usernameForm.code = ''
+    usernameMessage.value = '用户名已更新'
+  } catch (e) {
+    usernameError.value = true
+    usernameMessage.value = (e as Error).message
+  } finally {
+    savingUsername.value = false
+  }
+}
+
+async function detectDevice() {
+  const ua = navigator.userAgent
+  const uaData = (navigator as Navigator & {
+    userAgentData?: {
+      platform?: string
+      getHighEntropyValues?: (hints: string[]) => Promise<{ platformVersion?: string }>
+    }
+  }).userAgentData
+  const platform = uaData?.platform || ''
+  let platformVersion = ''
+  if (uaData?.getHighEntropyValues) {
+    try {
+      const values = await uaData.getHighEntropyValues(['platformVersion'])
+      platformVersion = values.platformVersion || ''
+    } catch {
+      platformVersion = ''
+    }
+  }
+  const iosVersion = ua.match(/(?:iPhone|iPad|iPod).*?OS ([\d_]+)/)?.[1]?.replace(/_/g, '.') || ''
+  const androidVersion = ua.match(/Android ([\d.]+)/)?.[1] || ''
+  const macVersion = ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replace(/_/g, '.') || ''
+  const windowsNt = ua.match(/Windows NT ([\d.]+)/)?.[1] || ''
+
+  if (/iPhone|iPad|iPod/.test(ua)) {
+    device.value = {
+      name: /iPad/.test(ua) ? 'iPad' : 'iPhone',
+      os: 'iOS',
+      version: iosVersion || '未知版本',
+      isMobile: true,
+    }
+  } else if (/Android/.test(ua)) {
+    device.value = { name: 'Android 设备', os: 'Android', version: androidVersion || '未知版本', isMobile: true }
+  } else if (/Mac OS X/.test(ua) || platform === 'macOS') {
+    device.value = { name: 'Mac', os: 'macOS', version: platformVersion || macVersion || '未知版本', isMobile: false }
+  } else if (/Windows/.test(ua) || platform === 'Windows') {
+    const version = windowsNt === '10.0' ? '10 / 11' : windowsNt
+    device.value = { name: 'Windows PC', os: 'Windows', version: version || platformVersion || '未知版本', isMobile: false }
+  } else if (/Linux/.test(ua) || platform === 'Linux') {
+    device.value = { name: 'Linux 设备', os: 'Linux', version: platformVersion || '未知版本', isMobile: false }
+  } else {
+    device.value = {
+      name: '当前设备',
+      os: platform || '未知系统',
+      version: platformVersion || '未知版本',
+      isMobile: /Mobi/.test(ua),
+    }
   }
 }
 
@@ -405,5 +564,6 @@ async function handleLogoutAll() {
 
 onBeforeUnmount(() => {
   if (emailTimer) clearInterval(emailTimer)
+  if (usernameTimer) clearInterval(usernameTimer)
 })
 </script>

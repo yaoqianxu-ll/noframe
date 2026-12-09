@@ -18,6 +18,6 @@ public class SendCodeRequest {
     private String email;
 
     @NotBlank(message = "验证码场景不能为空")
-    @Pattern(regexp = "REGISTER|LOGIN|RESET|CHANGE", message = "验证码场景不正确")
+    @Pattern(regexp = "REGISTER|LOGIN|RESET|CHANGE|USERNAME", message = "验证码场景不正确")
     private String scene;
 }

@@ -20,7 +20,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `sys_user`;
 CREATE TABLE `sys_user` (
     `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `username`        VARCHAR(64)  DEFAULT NULL COMMENT '登录用户名（管理端）',
+    `username`        VARCHAR(64)  DEFAULT NULL COMMENT '登录用户名（全站，注册必填）',
     `email`           VARCHAR(128) NOT NULL COMMENT '邮箱',
     `password`        VARCHAR(100) NOT NULL COMMENT 'BCrypt 密码',
     `nickname`        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',

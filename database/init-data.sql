@@ -41,7 +41,7 @@ SELECT 3, id FROM `sys_permission`;
 -- ------------------------------------------------------------
 INSERT INTO `sys_user` (`id`, `username`, `email`, `password`, `nickname`, `avatar`, `bio`, `status`) VALUES
     (1, 'admin', 'admin@noframe.local', '$2a$10$VuUqF01Awl3Krzd2RxeDrO6JmU6XicJQHDkLVKZxDgPG6W5C/00QG', 'NOFRAME 管理员', '', '在代码、设计与创造力之间游走。', 1),
-    (2, NULL, 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1);
+    (2, 'demo', 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1);
 
 INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 3), (2, 1);
 

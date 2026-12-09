@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.noframe.auth.dto.AdminLoginRequest;
 import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
+import com.noframe.auth.dto.ChangeUsernameRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
@@ -61,7 +62,7 @@ public class AuthController {
     }
 
     @PostMapping("/login/password")
-    @Operation(summary = "邮箱密码登录")
+    @Operation(summary = "邮箱或用户名密码登录")
     public Result<LoginVO> loginByPassword(@Valid @RequestBody PasswordLoginRequest request,
                                            HttpServletRequest servletRequest) {
         return Result.ok(authService.loginByPassword(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
@@ -131,6 +132,13 @@ public class AuthController {
     @Operation(summary = "通过邮箱验证码修改绑定邮箱")
     public Result<UserVO> changeEmail(@Valid @RequestBody ChangeEmailRequest request) {
         return Result.ok(authService.changeEmail(request));
+    }
+
+    @PostMapping("/username/change")
+    @SaCheckLogin
+    @Operation(summary = "通过邮箱验证码修改登录用户名")
+    public Result<UserVO> changeUsername(@Valid @RequestBody ChangeUsernameRequest request) {
+        return Result.ok(authService.changeUsername(request));
     }
 
     @GetMapping("/login-logs")

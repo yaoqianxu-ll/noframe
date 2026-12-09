@@ -83,9 +83,9 @@ npm run dev      # http://localhost:5174
 | 端 | 账号 | 密码 | 角色 |
 | --- | --- | --- | --- |
 | 管理后台 | `admin` | `admin123` | 超级管理员 |
-| 博客前台 | `demo@noframe.local` | `Demo@123456` | 普通用户 |
+| 博客前台 | `demo` 或 `demo@noframe.local` | `Demo@123456` | 普通用户 |
 
-> 管理员账号也兼容邮箱 `admin@noframe.local / Admin@123456`；本地管理端已自动填入 `admin / admin123`。
+> 博客前台密码登录支持用户名或邮箱；用户名与昵称相互独立，用于登录，可在个人中心通过邮箱验证码修改。
 
 > 仅用于本地开发，生产环境必须立即修改。
 

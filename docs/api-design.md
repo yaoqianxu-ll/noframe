@@ -20,10 +20,10 @@
 
 | 方法 | 路径 | 认证 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/api/v1/auth/email/send-code` | 公开 | 发送验证码，`scene=REGISTER\|LOGIN\|RESET` |
-| POST | `/api/v1/auth/register` | 公开 | 邮箱注册并自动登录 |
+| POST | `/api/v1/auth/email/send-code` | 公开 | 发送验证码，`scene=REGISTER\|LOGIN\|RESET\|CHANGE\|USERNAME` |
+| POST | `/api/v1/auth/register` | 公开 | 邮箱 + 用户名注册并自动登录 |
 | POST | `/api/v1/auth/admin/login` | 公开 | 管理端用户名密码登录 |
-| POST | `/api/v1/auth/login/password` | 公开 | 邮箱密码登录 |
+| POST | `/api/v1/auth/login/password` | 公开 | 邮箱或用户名密码登录（`account`） |
 | POST | `/api/v1/auth/login/code` | 公开 | 邮箱验证码登录 |
 | POST | `/api/v1/auth/password/reset` | 公开 | 验证码重置密码 |
 | POST | `/api/v1/auth/password/change` | 登录 | 修改密码 |
@@ -31,6 +31,7 @@
 | POST | `/api/v1/auth/logout-all` | 登录 | 退出所有设备 |
 | GET | `/api/v1/auth/me` | 登录 | 当前用户信息 |
 | PUT | `/api/v1/auth/profile` | 登录 | 修改昵称 / 简介 |
+| POST | `/api/v1/auth/username/change` | 登录 | 邮箱验证码修改登录用户名 |
 | POST | `/api/v1/auth/email/change` | 登录 | 验证码修改绑定邮箱 |
 | GET | `/api/v1/auth/login-logs` | 登录 | 我的登录日志 |
 | POST | `/api/v1/users/me/avatar/upload-policy` | 登录 | 申请头像上传凭证（自动选择 OSS / 本地） |

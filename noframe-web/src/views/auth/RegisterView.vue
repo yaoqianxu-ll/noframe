@@ -28,8 +28,13 @@
       </div>
 
       <div v-if="!isResetMode">
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">用户名</label>
+        <BaseInput v-model="username" placeholder="用于登录，如 noframe_lab" maxlength="20" autocomplete="username" />
+        <p class="mt-2 text-[11px] text-paper/35">4-20 位，字母开头，仅支持字母、数字和下划线</p>
+      </div>
+      <div v-if="!isResetMode">
         <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称（可选）</label>
-        <BaseInput v-model="nickname" placeholder="你的昵称" maxlength="32" />
+        <BaseInput v-model="nickname" placeholder="你的昵称，默认使用用户名" maxlength="32" />
       </div>
 
       <div>
@@ -75,6 +80,7 @@ const isResetMode = computed(() => route.query.mode === 'reset')
 
 const email = ref('')
 const code = ref('')
+const username = ref('')
 const nickname = ref('')
 const password = ref('')
 const confirmPassword = ref('')
@@ -115,6 +121,14 @@ async function submit() {
     error.value = '请完整填写邮箱、验证码与密码'
     return
   }
+  if (!isResetMode.value && !username.value) {
+    error.value = '请输入用户名'
+    return
+  }
+  if (!isResetMode.value && !/^[a-zA-Z][a-zA-Z0-9_]{3,19}$/.test(username.value.trim())) {
+    error.value = '用户名需以字母开头，长度 4-20 位，仅支持字母、数字和下划线'
+    return
+  }
   if (password.value !== confirmPassword.value) {
     error.value = '两次输入的密码不一致'
     return
@@ -132,6 +146,7 @@ async function submit() {
     } else {
       await auth.register({
         email: email.value,
+        username: username.value.trim(),
         code: code.value,
         password: password.value,
         nickname: nickname.value || undefined,

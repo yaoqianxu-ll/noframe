@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.noframe.auth.dto.AdminLoginRequest;
 import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
+import com.noframe.auth.dto.ChangeUsernameRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
@@ -53,13 +54,17 @@ public class AuthService {
         if (userMapper.exists(new LambdaQueryWrapper<SysUser>().eq(SysUser::getEmail, request.getEmail()))) {
             throw new BusinessException(ResultCode.CONFLICT, "该邮箱已注册");
         }
+        String username = request.getUsername().trim();
+        if (userMapper.exists(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username))) {
+            throw new BusinessException(ResultCode.CONFLICT, "该用户名已被占用");
+        }
 
         SysUser user = new SysUser();
+        user.setUsername(username);
         user.setEmail(request.getEmail().trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         String nickname = request.getNickname();
-        user.setNickname(nickname == null || nickname.isBlank()
-                ? request.getEmail().substring(0, request.getEmail().indexOf('@')) : nickname.trim());
+        user.setNickname(nickname == null || nickname.isBlank() ? username : nickname.trim());
         user.setAvatar("");
         user.setBio("");
         user.setStatus(1);
@@ -103,18 +108,32 @@ public class AuthService {
     }
 
     public LoginVO loginByPassword(PasswordLoginRequest request, String ip, String userAgent) {
-        SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getEmail, request.getEmail().trim().toLowerCase()));
+        String account = request.getAccount() != null && !request.getAccount().isBlank()
+                ? request.getAccount().trim()
+                : request.getEmail() == null ? "" : request.getEmail().trim();
+        if (account.isEmpty()) {
+            throw new BusinessException("请输入邮箱或用户名");
+        }
+        boolean byEmail = account.contains("@");
+        LambdaQueryWrapper<SysUser> query = new LambdaQueryWrapper<>();
+        if (byEmail) {
+            query.eq(SysUser::getEmail, account.toLowerCase());
+        } else {
+            query.eq(SysUser::getUsername, account);
+        }
+        SysUser user = userMapper.selectOne(query);
+        String loginType = byEmail ? "PASSWORD" : "USERNAME";
+        String errorMessage = byEmail ? "邮箱或密码错误" : "用户名或密码错误";
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            saveLoginLog(user == null ? null : user.getId(), request.getEmail(), ip, userAgent,
-                    "PASSWORD", false, "邮箱或密码错误");
-            throw new BusinessException(ResultCode.UNAUTHORIZED, "邮箱或密码错误");
+            saveLoginLog(user == null ? null : user.getId(), account, ip, userAgent,
+                    loginType, false, errorMessage);
+            throw new BusinessException(ResultCode.UNAUTHORIZED, errorMessage);
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
-            saveLoginLog(user.getId(), request.getEmail(), ip, userAgent, "PASSWORD", false, "账号已被禁用");
+            saveLoginLog(user.getId(), account, ip, userAgent, loginType, false, "账号已被禁用");
             throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
         }
-        return issueToken(user, ip, userAgent, "PASSWORD");
+        return issueToken(user, ip, userAgent, loginType);
     }
 
     public LoginVO loginByCode(CodeLoginRequest request, String ip, String userAgent) {
@@ -219,6 +238,32 @@ public class AuthService {
         return buildUserVO(user);
     }
 
+    /**
+     * 修改登录用户名，需通过当前绑定邮箱的验证码校验。
+     */
+    @Transactional
+    public UserVO changeUsername(ChangeUsernameRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
+        }
+        String username = request.getUsername().trim();
+        if (username.equalsIgnoreCase(user.getUsername())) {
+            throw new BusinessException("新用户名不能与当前用户名相同");
+        }
+        if (userMapper.exists(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getUsername, username)
+                .ne(SysUser::getId, userId))) {
+            throw new BusinessException(ResultCode.CONFLICT, "该用户名已被占用");
+        }
+        emailCodeService.verifyCode(user.getEmail(), "USERNAME", request.getCode());
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getUsername, username));
+        return me();
+    }
+
     public UserVO updateProfile(UpdateProfileRequest request) {
         Long userId = StpUtil.getLoginIdAsLong();
         LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>().eq(SysUser::getId, userId);
@@ -256,6 +301,7 @@ public class AuthService {
     public UserVO buildUserVO(SysUser user) {
         UserVO vo = new UserVO();
         vo.setId(user.getId());
+        vo.setUsername(user.getUsername());
         vo.setEmail(user.getEmail());
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatar());

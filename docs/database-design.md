@@ -73,12 +73,12 @@
 
 ## 4. 默认数据
 
-| 端 | 账号 | 密码 | 角色 |
-| --- | --- | --- | --- |
-| 管理后台 | `admin` | `admin123` | SUPER_ADMIN |
-| 博客前台 | `demo@noframe.local` | `Demo@123456` | USER |
+| 端 | 用户名 | 邮箱 | 密码 | 角色 |
+| --- | --- | --- | --- | --- |
+| 管理后台 | `admin` | `admin@noframe.local` | `admin123` | SUPER_ADMIN |
+| 博客前台 | `demo` | `demo@noframe.local` | `Demo@123456` | USER |
 
-管理端使用 `sys_user.username` 登录；普通用户该字段为空，继续使用邮箱登录。
+全站使用 `sys_user.username` 作为登录用户名（注册必填，唯一）；密码登录同时支持邮箱或用户名，验证码登录仍使用邮箱。用户名可在个人中心通过邮箱验证码修改。
 
 > 生产环境首次部署后必须立即修改默认账号密码。
 

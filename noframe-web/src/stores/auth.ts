@@ -45,10 +45,10 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
-  async function loginWithPassword(email: string, password: string) {
+  async function loginWithPassword(account: string, password: string) {
     loading.value = true
     try {
-      const data = await loginByPassword({ email, password })
+      const data = await loginByPassword({ account, password })
       setSession(data)
       return data
     } finally {
@@ -67,7 +67,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function register(payload: { email: string; code: string; password: string; nickname?: string }) {
+  async function register(payload: { email: string; username: string; code: string; password: string; nickname?: string }) {
     loading.value = true
     try {
       const data = await registerApi(payload)
