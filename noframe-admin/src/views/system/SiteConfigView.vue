@@ -1,7 +1,200 @@
 <template>
-  <PagePlaceholder title="站点配置" description="站点基础、版权、备案、SEO 与 Footer 配置。" />
+  <div>
+    <div class="head-row">
+      <div>
+        <h1 class="page-title">站点配置</h1>
+        <p class="page-desc">站点基础、版权、备案、SEO 与其他配置，保存后前台立即生效。</p>
+      </div>
+      <n-button type="primary" :loading="saving" @click="save">保存全部修改</n-button>
+    </div>
+
+    <n-card>
+      <n-spin :show="loading">
+        <n-tabs v-model:value="activeGroup" type="line" animated>
+          <n-tab-pane v-for="group in groupOrder" :key="group.key" :name="group.key" :tab="group.label">
+            <div class="config-grid">
+              <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
+                <div class="config-label">
+                  <span>{{ item.description || item.configKey }}</span>
+                  <code>{{ item.configKey }}</code>
+                </div>
+
+                <n-switch
+                  v-if="item.configType === 'boolean'"
+                  :value="values[item.configKey] === 'true'"
+                  @update:value="(value: boolean) => (values[item.configKey] = value ? 'true' : 'false')"
+                />
+
+                <n-input
+                  v-else-if="item.configType === 'textarea' || item.configType === 'json'"
+                  v-model:value="values[item.configKey]"
+                  type="textarea"
+                  :autosize="{ minRows: 3, maxRows: 8 }"
+                  :placeholder="item.configType === 'json' ? '请输入合法 JSON' : ''"
+                />
+
+                <div v-else-if="item.configType === 'image'" class="image-field">
+                  <n-input v-model:value="values[item.configKey]" placeholder="图片地址" />
+                  <n-button size="small" :loading="uploadingKey === item.configKey" @click="uploadImage(item.configKey)">
+                    上传
+                  </n-button>
+                  <n-image v-if="values[item.configKey]" :src="values[item.configKey]" width="44" height="44" object-fit="cover" class="image-preview" />
+                </div>
+
+                <n-input
+                  v-else
+                  v-model:value="values[item.configKey]"
+                  :placeholder="item.configKey"
+                />
+              </div>
+            </div>
+          </n-tab-pane>
+        </n-tabs>
+      </n-spin>
+    </n-card>
+  </div>
 </template>
 
 <script setup lang="ts">
-import PagePlaceholder from '@/components/PagePlaceholder.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import {
+  NButton,
+  NCard,
+  NImage,
+  NInput,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  useMessage,
+} from 'naive-ui'
+import { getSiteConfigs, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
+import { uploadFile } from '@/api/files'
+
+const message = useMessage()
+const loading = ref(false)
+const saving = ref(false)
+const uploadingKey = ref('')
+const activeGroup = ref('basic')
+const configs = ref<SiteConfigVO[]>([])
+const values = reactive<Record<string, string>>({})
+
+const groupOrder = [
+  { key: 'basic', label: '基本配置' },
+  { key: 'copyright', label: '版权配置' },
+  { key: 'filing', label: '备案配置' },
+  { key: 'seo', label: 'SEO 配置' },
+  { key: 'other', label: '其他配置' },
+]
+
+const grouped = computed(() => {
+  const result: Record<string, SiteConfigVO[]> = {}
+  for (const item of configs.value) {
+    ;(result[item.configGroup] ||= []).push(item)
+  }
+  return result
+})
+
+async function load() {
+  loading.value = true
+  try {
+    configs.value = await getSiteConfigs()
+    configs.value.forEach((item) => {
+      values[item.configKey] = item.configValue ?? ''
+    })
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function save() {
+  for (const item of configs.value) {
+    if (item.configType === 'json' && values[item.configKey]?.trim()) {
+      try {
+        JSON.parse(values[item.configKey])
+      } catch {
+        message.error(`配置项 ${item.configKey} 不是合法 JSON`)
+        activeGroup.value = item.configGroup
+        return
+      }
+    }
+  }
+  saving.value = true
+  try {
+    await updateSiteConfigs(
+      configs.value.map((item) => ({ configKey: item.configKey, configValue: values[item.configKey] ?? '' })),
+    )
+    message.success('站点配置已保存，前台刷新即可生效')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    saving.value = false
+  }
+}
+
+function uploadImage(key: string) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*'
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    if (!file) return
+    uploadingKey.value = key
+    try {
+      const result = await uploadFile(file, 'logo', `site-config:${key}`)
+      values[key] = result.url
+      message.success('图片上传成功')
+    } catch (e) {
+      message.error((e as Error).message)
+    } finally {
+      uploadingKey.value = ''
+    }
+  }
+  input.click()
+}
+
+onMounted(load)
 </script>
+
+<style scoped>
+.head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 22px 28px;
+  padding: 8px 4px 24px;
+}
+.config-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.config-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #c9c6c0;
+}
+.config-label code {
+  font-size: 10px;
+  color: #5c5c63;
+}
+.image-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.image-preview {
+  border-radius: 8px;
+  flex: none;
+}
+</style>
