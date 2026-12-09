@@ -39,3 +39,12 @@ application-local.yaml
 logs/
 *.log
 noframe-server/uploads/
+
+# ---------- Deployment runtime ----------
+deploy/nginx/certs/*
+!deploy/nginx/certs/.gitkeep
+deploy/nginx/letsencrypt/
+deploy/nginx/www/*
+!deploy/nginx/www/.gitkeep
+deploy/backups/
+deploy/logs/

@@ -37,4 +37,9 @@ public final class RedisKeys {
     public static String articleViewCount(Long articleId) {
         return "noframe:article:views:" + articleId;
     }
+
+    /** 访问去重：同一 IP 同一路径 60 秒内只记录一次 */
+    public static String visitDedupe(String ip, String path) {
+        return "noframe:visit:dedupe:" + ip + ":" + path;
+    }
 }

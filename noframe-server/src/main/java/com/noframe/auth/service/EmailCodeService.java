@@ -32,6 +32,7 @@ public class EmailCodeService {
     private static final String SCENE_REGISTER = "REGISTER";
     private static final String SCENE_LOGIN = "LOGIN";
     private static final String SCENE_RESET = "RESET";
+    private static final String SCENE_CHANGE = "CHANGE";
     private static final int DAILY_LIMIT = 10;
 
     private final StringRedisTemplate redisTemplate;
@@ -62,7 +63,10 @@ public class EmailCodeService {
         if (SCENE_REGISTER.equals(scene) && exists) {
             throw new BusinessException("该邮箱已注册，请直接登录");
         }
-        if (!SCENE_REGISTER.equals(scene) && !exists) {
+        if (SCENE_CHANGE.equals(scene) && exists) {
+            throw new BusinessException("该邮箱已被其他账号使用");
+        }
+        if ((SCENE_LOGIN.equals(scene) || SCENE_RESET.equals(scene)) && !exists) {
             throw new BusinessException("该邮箱尚未注册");
         }
 
@@ -137,7 +141,8 @@ public class EmailCodeService {
     }
 
     private void validateScene(String scene) {
-        if (!SCENE_REGISTER.equals(scene) && !SCENE_LOGIN.equals(scene) && !SCENE_RESET.equals(scene)) {
+        if (!SCENE_REGISTER.equals(scene) && !SCENE_LOGIN.equals(scene)
+                && !SCENE_RESET.equals(scene) && !SCENE_CHANGE.equals(scene)) {
             throw new BusinessException("验证码场景不正确");
         }
     }

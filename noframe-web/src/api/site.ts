@@ -46,3 +46,7 @@ export function getBanners(position = 'home') {
 export function trackBannerClick(id: number) {
   return request<void>({ url: `/site/banners/${id}/click`, method: 'POST' })
 }
+
+export function recordVisit(data: { path: string; pageType: string; articleId?: number }) {
+  return request<void>({ url: '/site/visit', method: 'POST', data })
+}

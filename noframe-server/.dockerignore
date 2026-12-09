@@ -1,0 +1,6 @@
+target
+uploads
+logs
+.idea
+*.iml
+.DS_Store

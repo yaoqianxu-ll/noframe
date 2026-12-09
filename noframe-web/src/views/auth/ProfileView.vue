@@ -27,7 +27,10 @@
             </div>
           </div>
         </div>
-        <BaseButton variant="outline" @click="handleLogout">退出登录</BaseButton>
+        <div class="flex gap-3">
+          <BaseButton variant="ghost" @click="handleLogoutAll">退出所有设备</BaseButton>
+          <BaseButton variant="outline" @click="handleLogout">退出登录</BaseButton>
+        </div>
       </div>
 
       <div class="mt-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
@@ -65,6 +68,32 @@
             <div class="flex items-center gap-4">
               <BaseButton type="submit" variant="outline" :loading="savingPassword">更新密码</BaseButton>
               <span v-if="passwordMessage" class="text-xs" :class="passwordError ? 'text-ember' : 'text-acid'">{{ passwordMessage }}</span>
+            </div>
+          </form>
+
+          <h2 class="mb-6 mt-14 font-display text-2xl font-semibold">修改邮箱</h2>
+          <form class="space-y-5" @submit.prevent="saveEmail">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">新邮箱</label>
+              <BaseInput v-model="emailForm.newEmail" type="email" placeholder="new@example.com" />
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">验证码</label>
+              <div class="flex gap-3">
+                <BaseInput v-model="emailForm.code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" />
+                <button
+                  type="button"
+                  class="h-12 shrink-0 whitespace-nowrap border border-paper/15 px-4 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors hover:border-acid hover:text-acid disabled:opacity-40"
+                  :disabled="emailCountdown > 0"
+                  @click="sendChangeEmailCode"
+                >
+                  {{ emailCountdown > 0 ? `${emailCountdown}s` : '获取验证码' }}
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <BaseButton type="submit" variant="outline" :loading="savingEmail">更新邮箱</BaseButton>
+              <span v-if="emailMessage" class="text-xs" :class="emailError ? 'text-ember' : 'text-acid'">{{ emailMessage }}</span>
             </div>
           </form>
         </section>
@@ -115,13 +144,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
-import { changePassword, myLoginLogs, updateProfile, type LoginLogVO } from '@/api/auth'
+import { changeEmail, changePassword, myLoginLogs, sendEmailCode, updateProfile, type LoginLogVO } from '@/api/auth'
 import { getMyFavorites } from '@/api/interaction'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
@@ -132,6 +161,12 @@ const router = useRouter()
 
 const profileForm = reactive({ nickname: auth.user?.nickname || '', avatar: auth.user?.avatar || '', bio: auth.user?.bio || '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '' })
+const emailForm = reactive({ newEmail: '', code: '' })
+const savingEmail = ref(false)
+const emailMessage = ref('')
+const emailError = ref(false)
+const emailCountdown = ref(0)
+let emailTimer: ReturnType<typeof setInterval> | undefined
 const logs = ref<LoginLogVO[]>([])
 const favorites = ref<ArticleVO[]>([])
 const favoritesLoading = ref(true)
@@ -198,8 +233,62 @@ async function savePassword() {
   }
 }
 
+async function sendChangeEmailCode() {
+  emailMessage.value = ''
+  emailError.value = false
+  if (!emailForm.newEmail) {
+    emailError.value = true
+    emailMessage.value = '请先输入新邮箱'
+    return
+  }
+  try {
+    await sendEmailCode(emailForm.newEmail, 'CHANGE')
+    emailMessage.value = '验证码已发送，请查收新邮箱'
+    emailCountdown.value = 60
+    emailTimer = setInterval(() => {
+      emailCountdown.value -= 1
+      if (emailCountdown.value <= 0 && emailTimer) clearInterval(emailTimer)
+    }, 1000)
+  } catch (e) {
+    emailError.value = true
+    emailMessage.value = (e as Error).message
+  }
+}
+
+async function saveEmail() {
+  emailMessage.value = ''
+  emailError.value = false
+  if (!emailForm.newEmail || !emailForm.code) {
+    emailError.value = true
+    emailMessage.value = '请完整填写新邮箱与验证码'
+    return
+  }
+  savingEmail.value = true
+  try {
+    await changeEmail({ ...emailForm })
+    await auth.fetchMe()
+    emailForm.newEmail = ''
+    emailForm.code = ''
+    emailMessage.value = '邮箱已更新'
+  } catch (e) {
+    emailError.value = true
+    emailMessage.value = (e as Error).message
+  } finally {
+    savingEmail.value = false
+  }
+}
+
 async function handleLogout() {
   await auth.logout()
   router.push('/')
 }
+
+async function handleLogoutAll() {
+  await auth.logoutAll()
+  router.push('/')
+}
+
+onBeforeUnmount(() => {
+  if (emailTimer) clearInterval(emailTimer)
+})
 </script>

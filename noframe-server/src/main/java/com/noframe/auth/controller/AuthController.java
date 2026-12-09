@@ -1,6 +1,7 @@
 package com.noframe.auth.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
@@ -89,9 +90,17 @@ public class AuthController {
 
     @PostMapping("/logout")
     @SaCheckLogin
-    @Operation(summary = "退出登录")
+    @Operation(summary = "退出当前登录")
     public Result<Void> logout() {
         authService.logout();
+        return Result.ok();
+    }
+
+    @PostMapping("/logout-all")
+    @SaCheckLogin
+    @Operation(summary = "退出所有设备")
+    public Result<Void> logoutAll() {
+        authService.logoutAll();
         return Result.ok();
     }
 
@@ -107,6 +116,13 @@ public class AuthController {
     @Operation(summary = "修改个人资料")
     public Result<UserVO> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         return Result.ok(authService.updateProfile(request));
+    }
+
+    @PostMapping("/email/change")
+    @SaCheckLogin
+    @Operation(summary = "通过邮箱验证码修改绑定邮箱")
+    public Result<UserVO> changeEmail(@Valid @RequestBody ChangeEmailRequest request) {
+        return Result.ok(authService.changeEmail(request));
     }
 
     @GetMapping("/login-logs")

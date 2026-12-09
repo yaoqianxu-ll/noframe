@@ -1,0 +1,125 @@
+name: noframe
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: noframe-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-noframe}
+      MYSQL_USER: ${DB_USERNAME:-noframe}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/init-data.sql:/docker-entrypoint-initdb.d/02-init-data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - noframe
+
+  redis:
+    image: redis:7-alpine
+    container_name: noframe-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - noframe
+
+  server:
+    build:
+      context: ../noframe-server
+    container_name: noframe-server
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      LOCAL_STORAGE_DIR: /data/uploads
+      LOCAL_STORAGE_BASE_URL: https://${DOMAIN}/uploads
+      TZ: Asia/Shanghai
+    volumes:
+      - uploads:/data/uploads
+      - ./logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "8080"
+    networks:
+      - noframe
+
+  web:
+    build:
+      context: ../noframe-web
+      args:
+        PRERENDER: ${PRERENDER:-false}
+        PRERENDER_API: ${PRERENDER_API:-http://host.docker.internal:8080}
+    container_name: noframe-web
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - noframe
+
+  admin:
+    build:
+      context: ../noframe-admin
+    container_name: noframe-admin
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - noframe
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: noframe-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+    volumes:
+      - ./nginx/noframe.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./nginx/www:/var/www/certbot:ro
+    depends_on:
+      - web
+      - admin
+      - server
+    networks:
+      - noframe
+
+volumes:
+  mysql-data:
+  redis-data:
+  uploads:
+
+networks:
+  noframe:
+    driver: bridge

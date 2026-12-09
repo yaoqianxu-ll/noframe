@@ -46,6 +46,7 @@ public class EmailSender {
             case "REGISTER" -> "注册";
             case "LOGIN" -> "登录";
             case "RESET" -> "重置密码";
+            case "CHANGE" -> "修改邮箱";
             default -> "身份验证";
         };
     }

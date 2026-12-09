@@ -38,7 +38,25 @@ cd noframe-admin && npm run build
 
 # 开发依赖
 docker compose -f deploy/docker-compose.dev.yml up -d
+
+# SEO 预渲染（需后端运行）
+cd noframe-web && npm run build && npm run prerender
+
+# 生产部署
+cd deploy && cp .env.example .env && docker compose --env-file .env up -d --build
 ```
+
+## 文档索引
+
+- `docs/requirements.md`：需求规格
+- `docs/architecture.md`：架构
+- `docs/database-design.md`：数据库
+- `docs/api-design.md`：API
+- `docs/frontend-guide.md` / `docs/backend-guide.md`：开发指南
+- `docs/oss-guide.md`：OSS 直传
+- `docs/seo-plan.md`：SEO / 预渲染
+- `docs/deployment-guide.md`：部署
+- `docs/security-checklist.md`：上线检查
 
 ## 数据库
 

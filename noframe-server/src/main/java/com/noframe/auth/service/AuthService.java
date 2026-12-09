@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.noframe.auth.dto.ChangeEmailRequest;
 import com.noframe.auth.dto.ChangePasswordRequest;
 import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
@@ -158,6 +159,21 @@ public class AuthService {
         return buildUserVO(user);
     }
 
+    @Transactional
+    public UserVO changeEmail(ChangeEmailRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        emailCodeService.verifyCode(request.getNewEmail(), "CHANGE", request.getCode());
+        if (userMapper.exists(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getEmail, request.getNewEmail().trim().toLowerCase())
+                .ne(SysUser::getId, userId))) {
+            throw new BusinessException(ResultCode.CONFLICT, "该邮箱已被其他账号使用");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getEmail, request.getNewEmail().trim().toLowerCase()));
+        return me();
+    }
+
     public UserVO updateProfile(UpdateProfileRequest request) {
         Long userId = StpUtil.getLoginIdAsLong();
         LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>().eq(SysUser::getId, userId);
@@ -176,6 +192,13 @@ public class AuthService {
 
     public void logout() {
         StpUtil.logout();
+    }
+
+    /**
+     * 注销该账号的全部登录设备。
+     */
+    public void logoutAll() {
+        StpUtil.logout(StpUtil.getLoginId());
     }
 
     public PageResult<com.noframe.auth.vo.LoginLogVO> myLoginLogs(long page, long pageSize) {

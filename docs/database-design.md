@@ -1,0 +1,87 @@
+# NOFRAME 数据库设计
+
+## 1. 基本规范
+
+- 数据库：`noframe`
+- 字符集：`utf8mb4`
+- 排序规则：`utf8mb4_0900_ai_ci`
+- 所有表必须包含：
+  ```sql
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ```
+- Java 实体统一继承 `BaseEntity`，使用 `LocalDateTime` + MyBatis-Plus 自动填充。
+- 初始化脚本：
+  - `database/schema.sql`：建库建表
+  - `database/init-data.sql`：角色、权限、默认账号、站点配置、Banner、示例内容与评论
+
+## 2. 表清单
+
+### 用户与权限
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `sys_user` | 用户 | `uk_sys_user_email` |
+| `sys_role` | 角色（USER / ADMIN / SUPER_ADMIN） | `uk_sys_role_code` |
+| `sys_permission` | 权限点 | `uk_sys_permission_code` |
+| `sys_user_role` | 用户-角色 | `uk_sys_user_role(user_id, role_id)` |
+| `sys_role_permission` | 角色-权限 | `uk_sys_role_permission(role_id, permission_id)` |
+| `sys_login_log` | 登录日志 | `idx_user_id`、`idx_email`、`idx_create_time` |
+| `sys_operation_log` | 操作日志 | `idx_user_id`、`idx_create_time` |
+| `sys_email_code` | 邮箱验证码记录（哈希） | `idx_email_scene`、`idx_expires_time` |
+
+### 站点与文件
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `sys_site_config` | 配置中心（basic/copyright/filing/seo/other） | `uk_sys_site_config_key`、`idx_group` |
+| `sys_banner` | Banner 运营位 | `idx_position_status_sort` |
+| `sys_file` | OSS / 本地文件记录 | `uk_object_key`、`idx_category`、`idx_business` |
+
+### 内容
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `blog_article` | 文章 | `uk_slug`、`idx_status_publish_time`、`idx_category_id`、`idx_author_id` |
+| `blog_category` | 文章 / 笔记分类（`type` 区分） | `uk_slug`、`idx_type` |
+| `blog_tag` | 标签 | `uk_slug` |
+| `blog_article_tag` | 文章-标签 | `uk(article_id, tag_id)` |
+| `blog_project` | 作品 | `uk_slug`、`idx_status_sort` |
+| `blog_project_tag` | 作品-标签 | `uk(project_id, tag_id)` |
+| `blog_lab` | 实验室项目 | `uk_slug`、`idx_status_sort` |
+| `blog_note` | 笔记 | `uk_slug`、`idx_status_publish_time`、`idx_category_id` |
+| `blog_note_tag` | 笔记-标签 | `uk(note_id, tag_id)` |
+
+### 互动与统计
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `blog_comment` | 评论 / 回复（`root_id` 聚合同一楼层） | `idx_article_status`、`idx_user_id`、`idx_root_id` |
+| `blog_like` | 点赞 | `uk(user_id, article_id)` |
+| `blog_favorite` | 收藏 | `uk(user_id, article_id)` |
+| `blog_visit_log` | 访问日志 | `idx_create_time`、`idx_page_type`、`idx_article_id` |
+
+## 3. 关键设计说明
+
+- **文章状态**：`0 草稿 / 1 已发布 / 2 已下线`。前台只读取 `1`。
+- **评论状态**：`0 待审核 / 1 已通过 / 2 已拒绝`。文章 `comment_count` 只在评论通过/拒绝/删除时调整。
+- **点赞/收藏**：唯一键保证幂等；文章计数使用 `GREATEST(x + delta, 0)` 防止负数。
+- **浏览量**：文章/作品/实验室/笔记详情读取时自增，使用原生 SQL 避免刷新 `update_time`。
+- **分类类型**：文章与笔记共用 `blog_category`，通过 `type=ARTICLE|NOTE` 区分，写入时校验。
+- **文件引用检查**：删除文件前检查文章正文/封面、作品、实验室、笔记、Banner、站点配置、用户头像。
+- **验证码**：Redis 保存明文验证码用于比对（短期 TTL），数据库只保存 SHA-256 哈希用于审计。
+
+## 4. 默认数据
+
+| 账号 | 密码 | 角色 |
+| --- | --- | --- |
+| `admin@noframe.local` | `Admin@123456` | SUPER_ADMIN |
+| `demo@noframe.local` | `Demo@123456` | USER |
+
+> 生产环境首次部署后必须立即修改默认账号密码。
+
+## 5. 迁移与备份
+
+- 后续变更放入 `database/migration/`，按日期命名，例如 `20261210_add_xxx.sql`。
+- 备份脚本：`deploy/backup/backup.sh`（保留 7 天，可配置）。
+- 恢复脚本：`deploy/backup/restore.sh <backup.sql.gz>`。

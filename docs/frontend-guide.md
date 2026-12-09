@@ -1,0 +1,100 @@
+# NOFRAME 前端开发指南
+
+## 1. 工程说明
+
+| 工程 | 端口 | UI 体系 | 说明 |
+| --- | --- | --- | --- |
+| `noframe-web` | 5173 | Tailwind CSS + 自建 shadcn-vue 风格组件 + VueBits 风格动画 | 博客前台 |
+| `noframe-admin` | 5174 | Naive UI + ECharts + Iconify | 管理后台 |
+
+两个工程都通过 Vite 代理 `/api` 与 `/uploads` 到 `http://localhost:8080`。
+
+## 2. 启动
+
+```bash
+cd noframe-web && npm install && npm run dev
+cd noframe-admin && npm install && npm run dev
+```
+
+构建：
+
+```bash
+npm run build
+```
+
+## 3. 前台设计体系
+
+- 深色画布 `#0b0b0c`、纸张色 `#f2efe9`、酸性绿 `#c8ff2e`、余烬橙 `#ff5c28`。
+- 字体：Space Grotesk（展示）+ Inter（正文）+ JetBrains Mono（标签）+ 中文系统字体。
+- 非对称网格、超大标题、细描边、噪点覆盖层（`.grain`）。
+- 设计 Token 位于 `src/styles/main.css` 与 `tailwind.config.js`。
+
+### 动画组件（VueBits 风格）
+
+`src/components/bits/`：
+
+- `AuroraBackground.vue`：极光渐变背景
+- `ParticleField.vue`：Canvas 粒子与鼠标交互
+- `TextType.vue`：打字机文字
+- `MarqueeStrip.vue`：滚动文字带
+
+全部组件均尊重 `prefers-reduced-motion`，并在移动端自动降低粒子数量 / 关闭动画。
+
+### shadcn-vue 风格组件
+
+`src/components/ui/`：
+
+- `BaseButton.vue`（`class-variance-authority` 变体）
+- `BaseInput.vue`
+- `BaseTextarea.vue`
+
+按需继续添加 Dialog / Popover 等组件时，保持相同的 `cn()` 与 token 约定。
+
+## 4. 状态与请求
+
+- `src/api/http.ts`：Axios 封装，自动注入 `Authorization: Bearer`，统一解包 `{ code, message, data }`。
+- `src/stores/auth.ts`：登录态、用户信息、登录 / 注册 / 退出。
+- `src/stores/site.ts`：站点配置、Footer、公告、社交链接；`ensureLoaded()` 在 `SiteShell` 中调用。
+- Banner、文章、作品、实验室、笔记均由 API 实时获取，前端不硬编码站点配置与 Banner。
+
+## 5. SEO
+
+- `src/composables/useSeo.ts`：动态设置 title、description、keywords、Open Graph、Canonical、Google/Baidu 验证、JSON-LD。
+- 页面级调用示例：
+
+```ts
+useSeo(() => ({
+  title: article.value?.title,
+  description: article.value?.summary,
+  image: article.value?.cover,
+  type: 'article',
+  canonical: `/journal/${article.value?.slug}`,
+  jsonLd: { '@context': 'https://schema.org', '@type': 'BlogPosting', ... },
+}))
+```
+
+- 后端提供 `/sitemap.xml`、`/robots.txt`。
+- 预渲染（可选）：
+
+```bash
+npm run build
+npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
+```
+
+脚本会抓取全部静态页与已发布内容详情页，输出带正文和 Meta 的 HTML。Nginx 配置已支持 `$uri/index.html` 深链回退。
+
+## 6. 后台
+
+- 布局：`src/layouts/AdminLayout.vue`（Naive UI 暗色主题）。
+- 图标：`@iconify/vue`。
+- 图表：`src/components/EChart.vue`（按需注册 Line / Bar / Pie）。
+- Markdown 编辑器：`src/components/MarkdownEditor.vue`（md-editor-v3）。
+- 图片上传：`src/components/ImageUploader.vue` 复用 `uploadFile()`（凭证 → 直传 → 完成回调）。
+- 路由守卫仅做体验层拦截，真实权限由后端 `@SaCheckRole` 校验。
+
+## 7. 代码约定
+
+- 页面视图放在 `views/<模块>/`，通用组件放 `components/`。
+- 接口类型与请求集中在 `api/`，避免页面内散落 axios。
+- 新增页面必须考虑移动端、空状态、加载态与错误提示。
+- 不新增与既有 UI 体系冲突的组件库（前台禁止 Naive UI）。

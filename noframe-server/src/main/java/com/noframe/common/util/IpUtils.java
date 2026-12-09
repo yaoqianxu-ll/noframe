@@ -14,14 +14,15 @@ public final class IpUtils {
         if (request == null) {
             return "unknown";
         }
-        String ip = request.getHeader("X-Forwarded-For");
+        // Nginx 会覆盖 X-Real-IP，优先使用，避免客户端伪造 X-Forwarded-For
+        String ip = request.getHeader("X-Real-IP");
+        if (isValid(ip)) {
+            return ip.trim();
+        }
+        ip = request.getHeader("X-Forwarded-For");
         if (isValid(ip)) {
             int index = ip.indexOf(',');
             return index > 0 ? ip.substring(0, index).trim() : ip.trim();
-        }
-        ip = request.getHeader("X-Real-IP");
-        if (isValid(ip)) {
-            return ip.trim();
         }
         ip = request.getHeader("Proxy-Client-IP");
         if (isValid(ip)) {

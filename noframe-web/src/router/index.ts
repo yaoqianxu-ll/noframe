@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { recordVisit } from '@/api/site'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -40,7 +41,25 @@ router.beforeEach((to) => {
   return true
 })
 
+const visitPageTypes: Record<string, string> = {
+  home: 'home',
+  journal: 'article',
+  article: 'article',
+  works: 'works',
+  work: 'works',
+  lab: 'lab',
+  'lab-detail': 'lab',
+  notes: 'notes',
+  note: 'notes',
+  about: 'about',
+  search: 'search',
+}
+
 router.afterEach((to) => {
+  const pageType = visitPageTypes[String(to.name)]
+  if (pageType) {
+    recordVisit({ path: to.fullPath.slice(0, 255), pageType }).catch(() => undefined)
+  }
   const base = 'NOFRAME'
   const titles: Record<string, string> = {
     home: '个人数字实验室',

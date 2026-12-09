@@ -40,7 +40,35 @@
           />
         </n-tab-pane>
         <n-tab-pane name="operation" tab="操作日志">
-          <n-empty description="操作日志将在后续阶段接入" style="padding: 60px 0" />
+          <div class="toolbar">
+            <n-input
+              v-model:value="operationFilters.keyword"
+              placeholder="操作 / 路径关键词"
+              clearable
+              style="width: 220px"
+              @keyup.enter="loadOperationLogs(1)"
+              @clear="loadOperationLogs(1)"
+            />
+            <n-input
+              v-model:value="operationFilters.username"
+              placeholder="按操作人筛选"
+              clearable
+              style="width: 180px"
+              @keyup.enter="loadOperationLogs(1)"
+              @clear="loadOperationLogs(1)"
+            />
+            <n-button type="primary" ghost @click="loadOperationLogs(1)">查询</n-button>
+          </div>
+
+          <n-data-table
+            remote
+            :columns="operationColumns"
+            :data="operationLogs"
+            :loading="operationLoading"
+            :pagination="operationPagination"
+            :bordered="false"
+            style="margin-top: 16px"
+          />
         </n-tab-pane>
       </n-tabs>
     </n-card>
@@ -53,7 +81,6 @@ import {
   NButton,
   NCard,
   NDataTable,
-  NEmpty,
   NInput,
   NSelect,
   NTabPane,
@@ -64,6 +91,7 @@ import {
   type PaginationProps,
 } from 'naive-ui'
 import { pageLoginLogs, type LoginLogVO } from '@/api/auth'
+import { pageOperationLogs, type OperationLogVO } from '@/api/statistics'
 
 const message = useMessage()
 const activeTab = ref('login')
@@ -107,6 +135,67 @@ async function loadLoginLogs(page?: number) {
   }
 }
 
+const operationLoading = ref(false)
+const operationLogs = ref<OperationLogVO[]>([])
+const operationFilters = reactive<{ keyword: string; username: string }>({ keyword: '', username: '' })
+
+const operationPagination = reactive<PaginationProps>({
+  page: 1,
+  pageSize: 10,
+  itemCount: 0,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50],
+  onChange: (page: number) => {
+    operationPagination.page = page
+    loadOperationLogs()
+  },
+  onUpdatePageSize: (pageSize: number) => {
+    operationPagination.pageSize = pageSize
+    operationPagination.page = 1
+    loadOperationLogs()
+  },
+})
+
+async function loadOperationLogs(page?: number) {
+  if (page) operationPagination.page = page
+  operationLoading.value = true
+  try {
+    const data = await pageOperationLogs({
+      page: operationPagination.page,
+      pageSize: operationPagination.pageSize,
+      keyword: operationFilters.keyword || undefined,
+      username: operationFilters.username || undefined,
+    })
+    operationLogs.value = data.records
+    operationPagination.itemCount = data.total
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    operationLoading.value = false
+  }
+}
+
+const operationColumns: DataTableColumns<OperationLogVO> = [
+  { title: 'ID', key: 'id', width: 70 },
+  { title: '操作人', key: 'username', width: 130, render: (row) => row.username || '—' },
+  { title: '操作', key: 'operation', width: 240, ellipsis: { tooltip: true } },
+  {
+    title: '方法',
+    key: 'method',
+    width: 90,
+    render: (row) =>
+      h(NTag, {
+        size: 'small',
+        bordered: false,
+        type: row.method === 'DELETE' ? 'error' : row.method === 'POST' ? 'success' : 'warning',
+      }, { default: () => row.method }),
+  },
+  { title: '路径', key: 'path', ellipsis: { tooltip: true } },
+  { title: 'IP', key: 'ip', width: 130 },
+  { title: '时间', key: 'createTime', width: 170 },
+  { title: '参数', key: 'params', width: 90, ellipsis: { tooltip: true }, render: (row) => row.params ? '查看' : '—' },
+]
+
 const loginColumns: DataTableColumns<LoginLogVO> = [
   { title: 'ID', key: 'id', width: 70 },
   { title: '邮箱', key: 'email', width: 200 },
@@ -124,7 +213,10 @@ const loginColumns: DataTableColumns<LoginLogVO> = [
   { title: '时间', key: 'createTime', width: 170 },
 ]
 
-onMounted(() => loadLoginLogs())
+onMounted(() => {
+  loadLoginLogs()
+  loadOperationLogs()
+})
 </script>
 
 <style scoped>

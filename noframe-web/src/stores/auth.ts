@@ -5,6 +5,7 @@ import {
   getMe,
   loginByCode,
   loginByPassword,
+  logoutAllApi,
   logoutApi,
   register as registerApi,
 } from '@/api/auth'
@@ -100,6 +101,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function logoutAll() {
+    try {
+      if (token.value) await logoutAllApi()
+    } catch {
+      // 忽略退出接口异常，本地状态仍需清理
+    } finally {
+      clearSession()
+    }
+  }
+
   return {
     token,
     user,
@@ -114,5 +125,6 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     fetchMe,
     logout,
+    logoutAll,
   }
 })
