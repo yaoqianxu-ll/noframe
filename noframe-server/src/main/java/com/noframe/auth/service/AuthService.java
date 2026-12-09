@@ -1,0 +1,230 @@
+package com.noframe.auth.service;
+
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.noframe.auth.dto.ChangePasswordRequest;
+import com.noframe.auth.dto.CodeLoginRequest;
+import com.noframe.auth.dto.PasswordLoginRequest;
+import com.noframe.auth.dto.RegisterRequest;
+import com.noframe.auth.dto.ResetPasswordRequest;
+import com.noframe.auth.dto.UpdateProfileRequest;
+import com.noframe.auth.entity.SysLoginLog;
+import com.noframe.auth.mapper.SysLoginLogMapper;
+import com.noframe.auth.vo.LoginVO;
+import com.noframe.common.exception.BusinessException;
+import com.noframe.common.result.PageResult;
+import com.noframe.common.result.ResultCode;
+import com.noframe.user.entity.SysRole;
+import com.noframe.user.entity.SysUser;
+import com.noframe.user.entity.SysUserRole;
+import com.noframe.user.mapper.SysRoleMapper;
+import com.noframe.user.mapper.SysUserMapper;
+import com.noframe.user.mapper.SysUserRoleMapper;
+import com.noframe.user.vo.UserVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 认证与账号服务。
+ */
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final SysUserMapper userMapper;
+    private final SysRoleMapper roleMapper;
+    private final SysUserRoleMapper userRoleMapper;
+    private final SysLoginLogMapper loginLogMapper;
+    private final EmailCodeService emailCodeService;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional
+    public LoginVO register(RegisterRequest request, String ip, String userAgent) {
+        emailCodeService.verifyCode(request.getEmail(), "REGISTER", request.getCode());
+        if (userMapper.exists(new LambdaQueryWrapper<SysUser>().eq(SysUser::getEmail, request.getEmail()))) {
+            throw new BusinessException(ResultCode.CONFLICT, "该邮箱已注册");
+        }
+
+        SysUser user = new SysUser();
+        user.setEmail(request.getEmail().trim().toLowerCase());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        String nickname = request.getNickname();
+        user.setNickname(nickname == null || nickname.isBlank()
+                ? request.getEmail().substring(0, request.getEmail().indexOf('@')) : nickname.trim());
+        user.setAvatar("");
+        user.setBio("");
+        user.setStatus(1);
+        userMapper.insert(user);
+
+        SysRole userRole = roleMapper.selectOne(new LambdaQueryWrapper<SysRole>().eq(SysRole::getCode, "USER"));
+        if (userRole == null) {
+            throw new BusinessException(ResultCode.INTERNAL_ERROR, "系统角色未初始化");
+        }
+        SysUserRole relation = new SysUserRole();
+        relation.setUserId(user.getId());
+        relation.setRoleId(userRole.getId());
+        userRoleMapper.insert(relation);
+
+        return issueToken(user, ip, userAgent, "REGISTER");
+    }
+
+    public LoginVO loginByPassword(PasswordLoginRequest request, String ip, String userAgent) {
+        SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getEmail, request.getEmail().trim().toLowerCase()));
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            saveLoginLog(user == null ? null : user.getId(), request.getEmail(), ip, userAgent,
+                    "PASSWORD", false, "邮箱或密码错误");
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "邮箱或密码错误");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            saveLoginLog(user.getId(), request.getEmail(), ip, userAgent, "PASSWORD", false, "账号已被禁用");
+            throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        return issueToken(user, ip, userAgent, "PASSWORD");
+    }
+
+    public LoginVO loginByCode(CodeLoginRequest request, String ip, String userAgent) {
+        emailCodeService.verifyCode(request.getEmail(), "LOGIN", request.getCode());
+        SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getEmail, request.getEmail().trim().toLowerCase()));
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "该邮箱尚未注册");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            saveLoginLog(user.getId(), request.getEmail(), ip, userAgent, "CODE", false, "账号已被禁用");
+            throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        return issueToken(user, ip, userAgent, "CODE");
+    }
+
+    private LoginVO issueToken(SysUser user, String ip, String userAgent, String loginType) {
+        StpUtil.login(user.getId());
+        String token = StpUtil.getTokenValue();
+
+        SysUser update = new SysUser();
+        update.setId(user.getId());
+        update.setLastLoginTime(LocalDateTime.now());
+        userMapper.updateById(update);
+        user.setLastLoginTime(update.getLastLoginTime());
+
+        saveLoginLog(user.getId(), user.getEmail(), ip, userAgent, loginType, true, "登录成功");
+        return new LoginVO(token, "Authorization", buildUserVO(user));
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        emailCodeService.verifyCode(request.getEmail(), "RESET", request.getCode());
+        SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getEmail, request.getEmail().trim().toLowerCase()));
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "该邮箱尚未注册");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, user.getId())
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword())));
+        StpUtil.logout(user.getId());
+    }
+
+    public void changePassword(ChangePasswordRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
+        }
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BusinessException("原密码不正确");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new BusinessException("新密码不能与原密码相同");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword())));
+    }
+
+    public UserVO me() {
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
+        }
+        return buildUserVO(user);
+    }
+
+    public UserVO updateProfile(UpdateProfileRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>().eq(SysUser::getId, userId);
+        if (request.getNickname() != null) {
+            wrapper.set(SysUser::getNickname, request.getNickname().trim());
+        }
+        if (request.getAvatar() != null) {
+            wrapper.set(SysUser::getAvatar, request.getAvatar());
+        }
+        if (request.getBio() != null) {
+            wrapper.set(SysUser::getBio, request.getBio());
+        }
+        userMapper.update(null, wrapper);
+        return me();
+    }
+
+    public void logout() {
+        StpUtil.logout();
+    }
+
+    public PageResult<com.noframe.auth.vo.LoginLogVO> myLoginLogs(long page, long pageSize) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        Page<SysLoginLog> result = loginLogMapper.selectPage(new Page<>(page, pageSize),
+                new LambdaQueryWrapper<SysLoginLog>()
+                        .eq(SysLoginLog::getUserId, userId)
+                        .orderByDesc(SysLoginLog::getCreateTime));
+        List<com.noframe.auth.vo.LoginLogVO> records = result.getRecords().stream().map(this::toLoginLogVO).toList();
+        return PageResult.of(records, result.getTotal(), page, pageSize);
+    }
+
+    public UserVO buildUserVO(SysUser user) {
+        UserVO vo = new UserVO();
+        vo.setId(user.getId());
+        vo.setEmail(user.getEmail());
+        vo.setNickname(user.getNickname());
+        vo.setAvatar(user.getAvatar());
+        vo.setBio(user.getBio());
+        vo.setStatus(user.getStatus());
+        vo.setLastLoginTime(user.getLastLoginTime());
+        vo.setCreateTime(user.getCreateTime());
+        vo.setRoles(roleMapper.selectByUserId(user.getId()).stream().map(SysRole::getCode).toList());
+        return vo;
+    }
+
+    private void saveLoginLog(Long userId, String email, String ip, String userAgent,
+                              String loginType, boolean success, String message) {
+        SysLoginLog log = new SysLoginLog();
+        log.setUserId(userId);
+        log.setEmail(email == null ? "" : email);
+        log.setIp(ip == null ? "" : ip);
+        log.setUserAgent(userAgent == null ? "" : userAgent.substring(0, Math.min(userAgent.length(), 500)));
+        log.setLoginType(loginType);
+        log.setSuccess(success ? 1 : 0);
+        log.setMessage(message);
+        loginLogMapper.insert(log);
+    }
+
+    private com.noframe.auth.vo.LoginLogVO toLoginLogVO(SysLoginLog log) {
+        com.noframe.auth.vo.LoginLogVO vo = new com.noframe.auth.vo.LoginLogVO();
+        vo.setId(log.getId());
+        vo.setEmail(log.getEmail());
+        vo.setIp(log.getIp());
+        vo.setUserAgent(log.getUserAgent());
+        vo.setLoginType(log.getLoginType());
+        vo.setSuccess(log.getSuccess());
+        vo.setMessage(log.getMessage());
+        vo.setCreateTime(log.getCreateTime());
+        return vo;
+    }
+}

@@ -1,78 +1,217 @@
 <template>
   <div class="login-wrap">
-    <div class="login-panel">
-      <div class="login-brand">
-        <span class="mark">N</span>
+    <div class="login-grid">
+      <div class="login-brand-panel">
+        <div class="brand-top">
+          <span class="mark">N</span>
+          <span class="brand-name">NOFRAME<span>ADMIN</span></span>
+        </div>
         <div>
-          <h1>NOFRAME</h1>
-          <p>ADMIN CONSOLE</p>
+          <p class="eyebrow">CONTROL THE DIGITAL LAB</p>
+          <h1>管理你的<br /><span>数字世界</span></h1>
+          <p class="desc">内容、用户、站点配置与数据洞察，一处掌控。</p>
+        </div>
+        <p class="foot">NOFRAME CONSOLE · V1.0</p>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="form-box">
+          <h2>登录管理后台</h2>
+          <p class="sub">使用管理员账号继续</p>
+
+          <n-form ref="formRef" :model="form" :rules="rules" @submit.prevent="submit">
+            <n-form-item path="email" label="邮箱">
+              <n-input v-model:value="form.email" placeholder="admin@noframe.local" size="large" @keydown.enter.prevent="submit" />
+            </n-form-item>
+            <n-form-item path="password" label="密码">
+              <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="请输入密码" size="large" @keydown.enter.prevent="submit" />
+            </n-form-item>
+            <p v-if="error" class="error-text">{{ error }}</p>
+            <n-button type="primary" block size="large" :loading="loading" attr-type="submit" @click="submit">
+              进入控制台
+            </n-button>
+          </n-form>
+
+          <p class="tip">普通用户账号无法登录管理后台</p>
         </div>
       </div>
-      <n-card class="login-card">
-        <h2>管理后台</h2>
-        <p class="hint">登录功能将在认证阶段接入。</p>
-        <div class="placeholder-line" />
-      </n-card>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { NCard } from 'naive-ui'
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { NButton, NForm, NFormItem, NInput, useMessage, type FormInst, type FormRules } from 'naive-ui'
+import { useAdminAuthStore } from '@/stores/auth'
+
+const auth = useAdminAuthStore()
+const router = useRouter()
+const route = useRoute()
+const message = useMessage()
+const formRef = ref<FormInst | null>(null)
+const loading = ref(false)
+const error = ref('')
+
+const form = reactive({ email: '', password: '' })
+const rules: FormRules = {
+  email: [
+    { required: true, message: '请输入邮箱', trigger: ['input', 'blur'] },
+    { type: 'email', message: '邮箱格式不正确', trigger: ['input', 'blur'] },
+  ],
+  password: [{ required: true, message: '请输入密码', trigger: ['input', 'blur'] }],
+}
+
+async function submit() {
+  error.value = ''
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  loading.value = true
+  try {
+    await auth.login(form.email, form.password)
+    message.success('登录成功')
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    await router.push(redirect)
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <style scoped>
 .login-wrap {
   min-height: 100vh;
+  background: #0b0b0c;
   display: grid;
   place-items: center;
+  padding: 24px;
+}
+.login-grid {
+  width: min(1080px, 100%);
+  min-height: 620px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  border: 1px solid #242428;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0e0e10;
+}
+.login-brand-panel {
+  position: relative;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   background:
-    radial-gradient(circle at 20% 20%, rgba(200, 255, 46, 0.08), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(255, 92, 40, 0.06), transparent 45%),
-    #0b0b0c;
+    radial-gradient(circle at 15% 85%, rgba(200, 255, 46, 0.14), transparent 45%),
+    radial-gradient(circle at 90% 10%, rgba(255, 92, 40, 0.1), transparent 40%),
+    #0e0e10;
+  border-right: 1px solid #242428;
 }
-.login-panel {
-  width: 400px;
-}
-.login-brand {
+.brand-top {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 28px;
 }
 .mark {
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  border-radius: 10px;
   background: #c8ff2e;
   color: #0b0b0c;
   font-weight: 800;
-  font-size: 22px;
-  border-radius: 10px;
-}
-.login-brand h1 {
-  margin: 0;
-  font-size: 18px;
-  letter-spacing: 0.18em;
-}
-.login-brand p {
-  margin: 2px 0 0;
-  font-size: 9px;
-  letter-spacing: 0.3em;
-  color: #8d8d93;
-}
-.login-card h2 {
-  margin: 0 0 6px;
   font-size: 20px;
 }
-.hint {
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  font-size: 14px;
+}
+.brand-name span {
+  font-size: 9px;
+  color: #8d8d93;
+  letter-spacing: 0.35em;
+}
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: #8d8d93;
+  margin: 0 0 18px;
+}
+.login-brand-panel h1 {
+  margin: 0;
+  font-size: clamp(40px, 4.5vw, 62px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  font-weight: 650;
+  color: #f2efe9;
+}
+.login-brand-panel h1 span {
+  color: #c8ff2e;
+}
+.desc {
+  color: #8d8d93;
+  font-size: 14px;
+  margin-top: 24px;
+  max-width: 320px;
+  line-height: 1.8;
+}
+.foot {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: #4c4c52;
+}
+.login-form-panel {
+  display: grid;
+  place-items: center;
+  padding: 48px 40px;
+}
+.form-box {
+  width: min(360px, 100%);
+}
+.form-box h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.sub {
   color: #8d8d93;
   font-size: 13px;
-  margin: 0 0 20px;
+  margin: 0 0 28px;
 }
-.placeholder-line {
-  height: 1px;
-  background: linear-gradient(90deg, #c8ff2e, transparent);
+.error-text {
+  color: #f87171;
+  font-size: 13px;
+  margin: 0 0 14px;
+  padding-left: 10px;
+  border-left: 2px solid #f87171;
+}
+.tip {
+  margin: 22px 0 0;
+  color: #5c5c63;
+  font-size: 11px;
+  text-align: center;
+}
+@media (max-width: 860px) {
+  .login-grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .login-brand-panel {
+    display: none;
+  }
 }
 </style>

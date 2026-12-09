@@ -26,6 +26,14 @@ const router = createRouter({
   ],
 })
 
+router.beforeEach((to) => {
+  const token = localStorage.getItem('noframe_token')
+  if (to.name === 'profile' && !token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return true
+})
+
 router.afterEach((to) => {
   const base = 'NOFRAME'
   const titles: Record<string, string> = {

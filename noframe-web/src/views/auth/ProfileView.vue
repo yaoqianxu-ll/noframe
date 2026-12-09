@@ -1,9 +1,165 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
-    <div class="text-center">
-      <p class="eyebrow mb-4">NOFRAME / BUILDING</p>
-      <h1 class="display-title text-4xl">个人中心</h1>
-      <p class="mt-5 text-fog">该页面将在后续阶段实现。</p>
-    </div>
-  </main>
+  <div class="min-h-screen bg-ink pb-24">
+    <header class="border-b border-white/10">
+      <div class="container-nf flex items-center justify-between py-5">
+        <RouterLink to="/" class="flex items-center gap-3">
+          <span class="grid h-9 w-9 place-items-center bg-acid font-display text-lg font-bold text-ink">N</span>
+          <span class="font-display text-sm font-semibold tracking-[0.3em]">NOFRAME</span>
+        </RouterLink>
+        <RouterLink to="/" class="font-mono text-[10px] uppercase tracking-[0.22em] text-paper/50 hover:text-acid">返回首页 ↗</RouterLink>
+      </div>
+    </header>
+
+    <main v-if="auth.user" class="container-nf pt-16">
+      <p class="eyebrow mb-4">PROFILE / 个人中心</p>
+      <div class="flex flex-col justify-between gap-8 border-b border-white/10 pb-10 md:flex-row md:items-end">
+        <div class="flex items-center gap-6">
+          <div class="grid h-24 w-24 place-items-center rounded-full border border-acid/40 bg-acid/10 font-display text-4xl font-bold text-acid">
+            {{ auth.displayName.slice(0, 1).toUpperCase() }}
+          </div>
+          <div>
+            <h1 class="display-title text-5xl">{{ auth.user.nickname }}</h1>
+            <p class="mt-2 text-sm text-fog">{{ auth.user.email }}</p>
+            <div class="mt-3 flex gap-2">
+              <span v-for="role in auth.user.roles" :key="role" class="border border-acid/30 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-acid">
+                {{ role }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <BaseButton variant="outline" @click="handleLogout">退出登录</BaseButton>
+      </div>
+
+      <div class="mt-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <section>
+          <h2 class="mb-6 font-display text-2xl font-semibold">个人资料</h2>
+          <form class="space-y-5" @submit.prevent="saveProfile">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称</label>
+              <BaseInput v-model="profileForm.nickname" maxlength="32" />
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">头像地址</label>
+              <BaseInput v-model="profileForm.avatar" placeholder="https://..." />
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">个人简介</label>
+              <BaseTextarea v-model="profileForm.bio" maxlength="500" />
+            </div>
+            <div class="flex items-center gap-4">
+              <BaseButton type="submit" :loading="savingProfile">保存资料</BaseButton>
+              <span v-if="profileMessage" class="text-xs" :class="profileError ? 'text-ember' : 'text-acid'">{{ profileMessage }}</span>
+            </div>
+          </form>
+
+          <h2 class="mb-6 mt-14 font-display text-2xl font-semibold">修改密码</h2>
+          <form class="space-y-5" @submit.prevent="savePassword">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">原密码</label>
+              <BaseInput v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" />
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">新密码</label>
+              <BaseInput v-model="passwordForm.newPassword" type="password" autocomplete="new-password" />
+            </div>
+            <div class="flex items-center gap-4">
+              <BaseButton type="submit" variant="outline" :loading="savingPassword">更新密码</BaseButton>
+              <span v-if="passwordMessage" class="text-xs" :class="passwordError ? 'text-ember' : 'text-acid'">{{ passwordMessage }}</span>
+            </div>
+          </form>
+        </section>
+
+        <section>
+          <h2 class="mb-6 font-display text-2xl font-semibold">登录记录</h2>
+          <div class="border border-white/10">
+            <div v-if="logs.length === 0" class="p-6 text-sm text-fog">暂无登录记录</div>
+            <div v-for="log in logs" :key="log.id" class="border-b border-white/5 p-4 last:border-0">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono text-paper/60">{{ log.loginType }}</span>
+                <span :class="log.success ? 'text-acid' : 'text-ember'">{{ log.success ? '成功' : '失败' }}</span>
+              </div>
+              <p class="mt-2 text-xs text-paper/40">{{ log.ip }} · {{ formatDate(log.createTime) }}</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import { changePassword, myLoginLogs, updateProfile, type LoginLogVO } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
+import { formatDate } from '@/lib/utils'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const profileForm = reactive({ nickname: auth.user?.nickname || '', avatar: auth.user?.avatar || '', bio: auth.user?.bio || '' })
+const passwordForm = reactive({ oldPassword: '', newPassword: '' })
+const logs = ref<LoginLogVO[]>([])
+const savingProfile = ref(false)
+const savingPassword = ref(false)
+const profileMessage = ref('')
+const profileError = ref(false)
+const passwordMessage = ref('')
+const passwordError = ref(false)
+
+onMounted(async () => {
+  await auth.fetchMe()
+  if (auth.user) {
+    profileForm.nickname = auth.user.nickname
+    profileForm.avatar = auth.user.avatar
+    profileForm.bio = auth.user.bio
+  }
+  try {
+    const result = await myLoginLogs({ page: 1, pageSize: 10 })
+    logs.value = result.records
+  } catch {
+    // 未登录时由路由守卫处理
+  }
+})
+
+async function saveProfile() {
+  profileMessage.value = ''
+  profileError.value = false
+  savingProfile.value = true
+  try {
+    await updateProfile({ ...profileForm })
+    await auth.fetchMe()
+    profileMessage.value = '资料已更新'
+  } catch (e) {
+    profileError.value = true
+    profileMessage.value = (e as Error).message
+  } finally {
+    savingProfile.value = false
+  }
+}
+
+async function savePassword() {
+  passwordMessage.value = ''
+  passwordError.value = false
+  savingPassword.value = true
+  try {
+    await changePassword({ ...passwordForm })
+    passwordForm.oldPassword = ''
+    passwordForm.newPassword = ''
+    passwordMessage.value = '密码已更新'
+  } catch (e) {
+    passwordError.value = true
+    passwordMessage.value = (e as Error).message
+  } finally {
+    savingPassword.value = false
+  }
+}
+
+async function handleLogout() {
+  await auth.logout()
+  router.push('/')
+}
+</script>

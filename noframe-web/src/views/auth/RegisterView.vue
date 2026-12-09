@@ -1,9 +1,151 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
-    <div class="text-center">
-      <p class="eyebrow mb-4">NOFRAME / BUILDING</p>
-      <h1 class="display-title text-4xl">注册</h1>
-      <p class="mt-5 text-fog">该页面将在后续阶段实现。</p>
-    </div>
-  </main>
+  <AuthShell>
+    <p class="eyebrow mb-3">{{ isResetMode ? 'RESET PASSWORD' : 'JOIN THE LAB' }}</p>
+    <h2 class="display-title text-4xl md:text-5xl">{{ isResetMode ? '重置密码' : '注册' }}</h2>
+    <p class="mt-3 text-sm text-fog">
+      {{ isResetMode ? '通过邮箱验证码重新设置密码。' : '创建账号，开始记录你的数字世界。' }}
+    </p>
+
+    <form class="mt-8 space-y-5" @submit.prevent="submit">
+      <div>
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱</label>
+        <BaseInput v-model="email" type="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div>
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱验证码</label>
+        <div class="flex gap-3">
+          <BaseInput v-model="code" placeholder="6 位验证码" inputmode="numeric" maxlength="6" />
+          <button
+            type="button"
+            class="h-12 shrink-0 whitespace-nowrap border border-paper/15 px-4 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors hover:border-acid hover:text-acid disabled:opacity-40"
+            :disabled="countdown > 0"
+            @click="sendCode"
+          >
+            {{ countdown > 0 ? `${countdown}s` : '获取验证码' }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="!isResetMode">
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称（可选）</label>
+        <BaseInput v-model="nickname" placeholder="你的昵称" maxlength="32" />
+      </div>
+
+      <div>
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">
+          {{ isResetMode ? '新密码' : '密码' }}
+        </label>
+        <BaseInput v-model="password" type="password" placeholder="至少 8 位" autocomplete="new-password" />
+      </div>
+
+      <div>
+        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">确认密码</label>
+        <BaseInput v-model="confirmPassword" type="password" placeholder="再次输入密码" autocomplete="new-password" />
+      </div>
+
+      <p v-if="error" class="border-l-2 border-ember pl-3 text-sm text-ember">{{ error }}</p>
+      <p v-if="notice" class="border-l-2 border-acid pl-3 text-sm text-acid">{{ notice }}</p>
+
+      <BaseButton class="w-full" size="lg" type="submit" :loading="submitting">
+        {{ isResetMode ? '重置密码' : '创建账号' }}
+      </BaseButton>
+    </form>
+
+    <p class="mt-6 text-xs text-paper/40">
+      已有账号？
+      <RouterLink to="/login" class="link-underline text-paper/70 hover:text-acid">返回登录</RouterLink>
+    </p>
+  </AuthShell>
 </template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import AuthShell from '@/components/layout/AuthShell.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import { resetPassword, sendEmailCode } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const isResetMode = computed(() => route.query.mode === 'reset')
+
+const email = ref('')
+const code = ref('')
+const nickname = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+const error = ref('')
+const notice = ref('')
+const submitting = ref(false)
+const countdown = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+
+function startCountdown(seconds = 60) {
+  countdown.value = seconds
+  timer = setInterval(() => {
+    countdown.value -= 1
+    if (countdown.value <= 0 && timer) clearInterval(timer)
+  }, 1000)
+}
+
+async function sendCode() {
+  error.value = ''
+  notice.value = ''
+  if (!email.value) {
+    error.value = '请先输入邮箱'
+    return
+  }
+  try {
+    await sendEmailCode(email.value, isResetMode.value ? 'RESET' : 'REGISTER')
+    notice.value = '验证码已发送，请查收邮箱'
+    startCountdown()
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+async function submit() {
+  error.value = ''
+  notice.value = ''
+  if (!email.value || !code.value || !password.value) {
+    error.value = '请完整填写邮箱、验证码与密码'
+    return
+  }
+  if (password.value !== confirmPassword.value) {
+    error.value = '两次输入的密码不一致'
+    return
+  }
+  if (password.value.length < 8) {
+    error.value = '密码长度至少 8 位'
+    return
+  }
+  submitting.value = true
+  try {
+    if (isResetMode.value) {
+      await resetPassword({ email: email.value, code: code.value, newPassword: password.value })
+      notice.value = '密码已重置，即将跳转到登录页'
+      setTimeout(() => router.push('/login'), 1200)
+    } else {
+      await auth.register({
+        email: email.value,
+        code: code.value,
+        password: password.value,
+        nickname: nickname.value || undefined,
+      })
+      await router.push('/')
+    }
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    submitting.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+})
+</script>
