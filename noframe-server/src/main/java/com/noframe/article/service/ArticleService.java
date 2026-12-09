@@ -122,6 +122,13 @@ public class ArticleService {
         return toVO(getOrThrow(id), true);
     }
 
+    /**
+     * 其他业务（收藏列表等）复用文章摘要映射。
+     */
+    public ArticleVO toSummary(com.noframe.article.entity.BlogArticle article) {
+        return toVO(article, false);
+    }
+
     @Transactional
     public ArticleVO create(ArticleRequest request, Long authorId) {
         validateCategory(request.getCategoryId());

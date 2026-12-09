@@ -83,6 +83,33 @@
           </div>
         </section>
       </div>
+
+      <section class="mt-20 border-t border-white/10 pt-12">
+        <div class="flex items-end justify-between gap-6">
+          <h2 class="font-display text-2xl font-semibold">我的收藏</h2>
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-fog">{{ favorites.length }} ARTICLES</span>
+        </div>
+        <div v-if="favoritesLoading" class="mt-6 border border-white/10 p-6 text-sm text-fog">加载中…</div>
+        <div v-else-if="favorites.length" class="mt-6">
+          <RouterLink
+            v-for="item in favorites"
+            :key="item.id"
+            :to="`/journal/${item.slug}`"
+            class="group flex items-center justify-between gap-6 border-t border-white/10 py-5 last:border-b"
+          >
+            <div>
+              <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-fog">
+                {{ item.categoryName || 'JOURNAL' }} · {{ formatDate(item.publishTime || item.createTime) }}
+              </p>
+              <h3 class="mt-2 font-display text-xl font-semibold transition-colors group-hover:text-acid">{{ item.title }}</h3>
+            </div>
+            <ArrowUpRight :size="18" class="shrink-0 text-paper/30 transition-colors group-hover:text-acid" />
+          </RouterLink>
+        </div>
+        <div v-else class="mt-6 border border-white/10 p-6 text-sm text-fog">
+          还没有收藏文章。阅读时点击「收藏」即可保存到这里。
+        </div>
+      </section>
     </main>
   </div>
 </template>
@@ -90,10 +117,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { ArrowUpRight } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { changePassword, myLoginLogs, updateProfile, type LoginLogVO } from '@/api/auth'
+import { getMyFavorites } from '@/api/interaction'
+import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate } from '@/lib/utils'
 
@@ -103,6 +133,8 @@ const router = useRouter()
 const profileForm = reactive({ nickname: auth.user?.nickname || '', avatar: auth.user?.avatar || '', bio: auth.user?.bio || '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '' })
 const logs = ref<LoginLogVO[]>([])
+const favorites = ref<ArticleVO[]>([])
+const favoritesLoading = ref(true)
 const savingProfile = ref(false)
 const savingPassword = ref(false)
 const profileMessage = ref('')
@@ -122,6 +154,14 @@ onMounted(async () => {
     logs.value = result.records
   } catch {
     // 未登录时由路由守卫处理
+  }
+  try {
+    const result = await getMyFavorites(1, 20)
+    favorites.value = result.records
+  } catch {
+    favorites.value = []
+  } finally {
+    favoritesLoading.value = false
   }
 })
 

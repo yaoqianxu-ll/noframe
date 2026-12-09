@@ -77,10 +77,22 @@
       </div>
 
       <footer class="article-footer container-nf">
-        <div class="article-stats">
-          <div><strong>{{ formatNumber(article.likeCount) }}</strong><span>点赞</span></div>
-          <div><strong>{{ formatNumber(article.favoriteCount) }}</strong><span>收藏</span></div>
-          <div><strong>{{ formatNumber(article.commentCount) }}</strong><span>评论</span></div>
+        <div class="interaction-bar">
+          <button class="interaction-btn" :class="{ active: interaction?.liked }" @click="toggleLike">
+            <Heart :size="18" :fill="interaction?.liked ? 'currentColor' : 'none'" />
+            <span>点赞</span>
+            <strong>{{ formatNumber(interaction?.likeCount ?? article.likeCount) }}</strong>
+          </button>
+          <button class="interaction-btn" :class="{ active: interaction?.favorited }" @click="toggleFavorite">
+            <Bookmark :size="18" :fill="interaction?.favorited ? 'currentColor' : 'none'" />
+            <span>收藏</span>
+            <strong>{{ formatNumber(interaction?.favoriteCount ?? article.favoriteCount) }}</strong>
+          </button>
+          <a href="#comments" class="interaction-btn">
+            <MessageCircle :size="18" />
+            <span>评论</span>
+            <strong>{{ formatNumber(interaction?.commentCount ?? article.commentCount) }}</strong>
+          </a>
         </div>
         <div class="article-actions">
           <button class="action-btn" @click="copyLink">
@@ -93,6 +105,9 @@
           </RouterLink>
         </div>
       </footer>
+      <p v-if="interactionFeedback" class="interaction-feedback container-nf">{{ interactionFeedback }}</p>
+
+      <CommentSection :article-id="article.id" :initial-count="article.commentCount" class="container-nf" />
 
       <section v-if="related.length" class="related container-nf">
         <div class="related-head">
@@ -113,20 +128,34 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
-import { ArrowLeft, ArrowUpRight, Link2 } from 'lucide-vue-next'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
+import CommentSection from '@/components/CommentSection.vue'
 import { getArticleBySlug, pageArticles, type ArticleVO } from '@/api/content'
+import {
+  favoriteArticle,
+  getInteraction,
+  likeArticle,
+  unfavoriteArticle,
+  unlikeArticle,
+  type InteractionVO,
+} from '@/api/interaction'
+import { useAuthStore } from '@/stores/auth'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatNumber } from '@/lib/utils'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const article = ref<ArticleVO | null>(null)
 const related = ref<ArticleVO[]>([])
 const loading = ref(true)
 const error = ref('')
 const copied = ref(false)
+const interaction = ref<InteractionVO | null>(null)
+const interactionFeedback = ref('')
 
 const contentRef = computed(() => article.value?.content)
 const { html, toc } = useMarkdown(contentRef)
@@ -172,6 +201,7 @@ async function load() {
     const slug = String(route.params.slug)
     const data = await getArticleBySlug(slug)
     article.value = data
+    interaction.value = await getInteraction(data.id).catch(() => null)
     if (data.categoryId) {
       const result = await pageArticles({ page: 1, pageSize: 3, categoryId: data.categoryId }).catch(() => null)
       related.value = (result?.records ?? []).filter((item) => item.id !== data.id).slice(0, 2)
@@ -180,6 +210,42 @@ async function load() {
     error.value = (e as Error).message
   } finally {
     loading.value = false
+  }
+}
+
+function requireLogin(): boolean {
+  if (auth.isLoggedIn) return true
+  router.push({ name: 'login', query: { redirect: route.fullPath } })
+  return false
+}
+
+async function toggleLike() {
+  if (!article.value || !requireLogin()) return
+  interactionFeedback.value = ''
+  try {
+    if (interaction.value?.liked) {
+      await unlikeArticle(article.value.id)
+    } else {
+      await likeArticle(article.value.id)
+    }
+    interaction.value = await getInteraction(article.value.id)
+  } catch (e) {
+    interactionFeedback.value = (e as Error).message
+  }
+}
+
+async function toggleFavorite() {
+  if (!article.value || !requireLogin()) return
+  interactionFeedback.value = ''
+  try {
+    if (interaction.value?.favorited) {
+      await unfavoriteArticle(article.value.id)
+    } else {
+      await favoriteArticle(article.value.id)
+    }
+    interaction.value = await getInteraction(article.value.id)
+  } catch (e) {
+    interactionFeedback.value = (e as Error).message
   }
 }
 
@@ -395,24 +461,41 @@ onMounted(load)
   border-top: 1px solid rgba(242, 239, 233, 0.1);
   border-bottom: 1px solid rgba(242, 239, 233, 0.1);
 }
-.article-stats {
+.interaction-bar {
   display: flex;
-  gap: 40px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.article-stats div {
-  display: flex;
-  flex-direction: column;
+.interaction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(242, 239, 233, 0.14);
+  color: rgba(242, 239, 233, 0.55);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
-.article-stats strong {
+.interaction-btn strong {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 22px;
+  font-size: 13px;
   font-weight: 600;
 }
-.article-stats span {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: rgba(242, 239, 233, 0.35);
+.interaction-btn:hover {
+  color: #c8ff2e;
+  border-color: rgba(200, 255, 46, 0.5);
+}
+.interaction-btn.active {
+  color: #c8ff2e;
+  border-color: rgba(200, 255, 46, 0.55);
+  background: rgba(200, 255, 46, 0.07);
+}
+.interaction-feedback {
+  margin-top: 14px;
+  font-size: 12px;
+  color: #ff7a52;
 }
 .article-actions {
   display: flex;

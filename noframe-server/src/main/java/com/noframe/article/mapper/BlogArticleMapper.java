@@ -14,4 +14,13 @@ public interface BlogArticleMapper extends BaseMapper<BlogArticle> {
      */
     @Update("UPDATE blog_article SET view_count = view_count + 1 WHERE id = #{id}")
     int incrementViewCount(@Param("id") Long id);
+
+    @Update("UPDATE blog_article SET like_count = GREATEST(like_count + #{delta}, 0) WHERE id = #{id}")
+    int changeLikeCount(@Param("id") Long id, @Param("delta") int delta);
+
+    @Update("UPDATE blog_article SET favorite_count = GREATEST(favorite_count + #{delta}, 0) WHERE id = #{id}")
+    int changeFavoriteCount(@Param("id") Long id, @Param("delta") int delta);
+
+    @Update("UPDATE blog_article SET comment_count = GREATEST(comment_count + #{delta}, 0) WHERE id = #{id}")
+    int changeCommentCount(@Param("id") Long id, @Param("delta") int delta);
 }

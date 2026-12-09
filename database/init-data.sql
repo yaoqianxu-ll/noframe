@@ -189,3 +189,14 @@ INSERT INTO `blog_note` (`id`, `title`, `slug`, `summary`, `content`, `category_
  4, 1, 310, NOW() - INTERVAL 24 DAY);
 
 INSERT INTO `blog_note_tag` (`note_id`, `tag_id`) VALUES (1, 2), (2, 4), (3, 7);
+
+-- ------------------------------------------------------------
+-- 评论（与文章 comment_count 保持一致）
+-- ------------------------------------------------------------
+INSERT INTO `blog_comment` (`id`, `article_id`, `user_id`, `parent_id`, `root_id`, `content`, `status`) VALUES
+    (1, 1, 2, 0, 0, '首页的动画很有呼吸感，粒子背景在移动端也很克制。', 1),
+    (2, 1, 1, 1, 1, '谢谢，后续会继续打磨滚动叙事的细节。', 1),
+    (3, 1, 2, 0, 0, '期待看到更多实验室的 Demo！', 1),
+    (4, 2, 2, 0, 0, 'Sa-Token 的角色校验确实比只在前端隐藏菜单靠谱。', 1),
+    (5, 2, 1, 4, 4, '服务端权限边界是不可省略的底线。', 1),
+    (6, 3, 2, 0, 0, '非对称布局那段 CSS Grid 的例子很实用。', 1);

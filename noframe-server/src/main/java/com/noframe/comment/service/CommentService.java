@@ -1,0 +1,205 @@
+package com.noframe.comment.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.mapper.BlogArticleMapper;
+import com.noframe.comment.dto.CreateCommentRequest;
+import com.noframe.comment.entity.BlogComment;
+import com.noframe.comment.mapper.BlogCommentMapper;
+import com.noframe.comment.vo.AdminCommentVO;
+import com.noframe.comment.vo.CommentVO;
+import com.noframe.common.exception.BusinessException;
+import com.noframe.common.result.PageResult;
+import com.noframe.common.result.ResultCode;
+import com.noframe.user.entity.SysUser;
+import com.noframe.user.mapper.SysUserMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 评论服务：发表、回复、审核与删除。
+ */
+@Service
+@RequiredArgsConstructor
+public class CommentService {
+
+    private final BlogCommentMapper commentMapper;
+    private final BlogArticleMapper articleMapper;
+    private final SysUserMapper userMapper;
+
+    public void create(Long userId, CreateCommentRequest request) {
+        BlogArticle article = articleMapper.selectById(request.getArticleId());
+        if (article == null || article.getStatus() == null || article.getStatus() != 1) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "文章不存在或未发布");
+        }
+        long parentId = request.getParentId() == null ? 0L : request.getParentId();
+        long rootId = 0L;
+        if (parentId > 0) {
+            BlogComment parent = commentMapper.selectById(parentId);
+            if (parent == null || !parent.getArticleId().equals(request.getArticleId())
+                    || parent.getStatus() == null || parent.getStatus() != 1) {
+                throw new BusinessException("回复的评论不存在或未通过审核");
+            }
+            rootId = parent.getRootId() != null && parent.getRootId() > 0 ? parent.getRootId() : parent.getId();
+        }
+
+        BlogComment comment = new BlogComment();
+        comment.setArticleId(request.getArticleId());
+        comment.setUserId(userId);
+        comment.setParentId(parentId);
+        comment.setRootId(rootId);
+        comment.setContent(request.getContent().trim());
+        comment.setStatus(0);
+        commentMapper.insert(comment);
+    }
+
+    /**
+     * 前台评论树：仅返回审核通过的评论。
+     */
+    public List<CommentVO> listByArticle(Long articleId) {
+        List<BlogComment> comments = commentMapper.selectList(new LambdaQueryWrapper<BlogComment>()
+                .eq(BlogComment::getArticleId, articleId)
+                .eq(BlogComment::getStatus, 1)
+                .orderByAsc(BlogComment::getCreateTime)
+                .orderByAsc(BlogComment::getId));
+        if (comments.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, CommentVO> voMap = new LinkedHashMap<>();
+        for (BlogComment comment : comments) {
+            voMap.put(comment.getId(), toVO(comment));
+        }
+        List<CommentVO> roots = new ArrayList<>();
+        for (BlogComment comment : comments) {
+            CommentVO vo = voMap.get(comment.getId());
+            if (comment.getRootId() != null && comment.getRootId() > 0) {
+                CommentVO root = voMap.get(comment.getRootId());
+                if (root != null) {
+                    root.getReplies().add(vo);
+                }
+            } else {
+                roots.add(vo);
+            }
+        }
+        roots.sort(Comparator.comparing(CommentVO::getCreateTime).reversed());
+        return roots;
+    }
+
+    public PageResult<AdminCommentVO> pageAdmin(long page, long pageSize, Integer status,
+                                                Long articleId, String keyword) {
+        LambdaQueryWrapper<BlogComment> wrapper = new LambdaQueryWrapper<BlogComment>()
+                .orderByDesc(BlogComment::getCreateTime);
+        if (status != null) {
+            wrapper.eq(BlogComment::getStatus, status);
+        }
+        if (articleId != null) {
+            wrapper.eq(BlogComment::getArticleId, articleId);
+        }
+        if (StringUtils.hasText(keyword)) {
+            wrapper.like(BlogComment::getContent, keyword.trim());
+        }
+        Page<BlogComment> result = commentMapper.selectPage(new Page<>(page, pageSize), wrapper);
+        List<AdminCommentVO> records = result.getRecords().stream().map(this::toAdminVO).toList();
+        return PageResult.of(records, result.getTotal(), page, pageSize);
+    }
+
+    @Transactional
+    public void updateStatus(Long id, Integer status) {
+        BlogComment comment = getOrThrow(id);
+        int oldStatus = comment.getStatus() == null ? 0 : comment.getStatus();
+        if (oldStatus == status) {
+            return;
+        }
+        commentMapper.update(null, new LambdaUpdateWrapper<BlogComment>()
+                .eq(BlogComment::getId, id)
+                .set(BlogComment::getStatus, status));
+        if (oldStatus != 1 && status == 1) {
+            articleMapper.changeCommentCount(comment.getArticleId(), 1);
+        } else if (oldStatus == 1 && status != 1) {
+            articleMapper.changeCommentCount(comment.getArticleId(), -1);
+        }
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        BlogComment comment = getOrThrow(id);
+        List<BlogComment> toDelete;
+        if (comment.getRootId() != null && comment.getRootId() > 0) {
+            toDelete = List.of(comment);
+        } else {
+            toDelete = commentMapper.selectList(new LambdaQueryWrapper<BlogComment>()
+                    .eq(BlogComment::getArticleId, comment.getArticleId())
+                    .and(w -> w.eq(BlogComment::getId, id).or().eq(BlogComment::getRootId, id)));
+        }
+        long approvedCount = toDelete.stream()
+                .filter(item -> item.getStatus() != null && item.getStatus() == 1)
+                .count();
+        commentMapper.deleteBatchIds(toDelete.stream().map(BlogComment::getId).toList());
+        if (approvedCount > 0) {
+            articleMapper.changeCommentCount(comment.getArticleId(), -(int) approvedCount);
+        }
+        // 根评论删除时，将孤儿回复一并清理
+        if (comment.getRootId() != null && comment.getRootId() == 0) {
+            commentMapper.delete(new LambdaQueryWrapper<BlogComment>()
+                    .eq(BlogComment::getArticleId, comment.getArticleId())
+                    .eq(BlogComment::getRootId, id));
+        }
+    }
+
+    private BlogComment getOrThrow(Long id) {
+        BlogComment comment = commentMapper.selectById(id);
+        if (comment == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "评论不存在");
+        }
+        return comment;
+    }
+
+    private CommentVO toVO(BlogComment comment) {
+        CommentVO vo = new CommentVO();
+        vo.setId(comment.getId());
+        vo.setArticleId(comment.getArticleId());
+        vo.setUserId(comment.getUserId());
+        vo.setContent(comment.getContent());
+        vo.setParentId(comment.getParentId());
+        vo.setRootId(comment.getRootId());
+        vo.setCreateTime(comment.getCreateTime());
+        SysUser user = userMapper.selectById(comment.getUserId());
+        if (user != null) {
+            vo.setNickname(user.getNickname());
+            vo.setAvatar(user.getAvatar());
+        }
+        return vo;
+    }
+
+    private AdminCommentVO toAdminVO(BlogComment comment) {
+        AdminCommentVO vo = new AdminCommentVO();
+        vo.setId(comment.getId());
+        vo.setArticleId(comment.getArticleId());
+        vo.setUserId(comment.getUserId());
+        vo.setContent(comment.getContent());
+        vo.setParentId(comment.getParentId());
+        vo.setRootId(comment.getRootId());
+        vo.setStatus(comment.getStatus());
+        vo.setCreateTime(comment.getCreateTime());
+        BlogArticle article = articleMapper.selectById(comment.getArticleId());
+        if (article != null) {
+            vo.setArticleTitle(article.getTitle());
+        }
+        SysUser user = userMapper.selectById(comment.getUserId());
+        if (user != null) {
+            vo.setNickname(user.getNickname());
+            vo.setEmail(user.getEmail());
+        }
+        return vo;
+    }
+}
