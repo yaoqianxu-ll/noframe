@@ -1,0 +1,49 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      redirect: '/dashboard',
+      children: [
+        { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue'), meta: { title: '仪表盘' } },
+        { path: 'content/articles', name: 'articles', component: () => import('@/views/article/ArticleListView.vue'), meta: { title: '文章管理' } },
+        { path: 'content/articles/edit/:id?', name: 'article-edit', component: () => import('@/views/article/ArticleEditView.vue'), meta: { title: '编辑文章' } },
+        { path: 'content/categories', name: 'categories', component: () => import('@/views/category/CategoryListView.vue'), meta: { title: '分类管理' } },
+        { path: 'content/tags', name: 'tags', component: () => import('@/views/tag/TagListView.vue'), meta: { title: '标签管理' } },
+        { path: 'content/projects', name: 'projects', component: () => import('@/views/project/ProjectListView.vue'), meta: { title: '作品管理' } },
+        { path: 'content/labs', name: 'labs', component: () => import('@/views/laboratory/LabListView.vue'), meta: { title: '实验室管理' } },
+        { path: 'content/notes', name: 'notes', component: () => import('@/views/note/NoteListView.vue'), meta: { title: '笔记管理' } },
+        { path: 'operations/banners', name: 'banners', component: () => import('@/views/banner/BannerListView.vue'), meta: { title: 'Banner 管理' } },
+        { path: 'operations/comments', name: 'comments', component: () => import('@/views/comment/CommentListView.vue'), meta: { title: '评论管理' } },
+        { path: 'users', name: 'users', component: () => import('@/views/user/UserListView.vue'), meta: { title: '用户管理' } },
+        { path: 'files', name: 'files', component: () => import('@/views/file/FileListView.vue'), meta: { title: '文件管理' } },
+        { path: 'system/site', name: 'site-config', component: () => import('@/views/system/SiteConfigView.vue'), meta: { title: '站点配置' } },
+        { path: 'system/logs', name: 'logs', component: () => import('@/views/system/LogListView.vue'), meta: { title: '系统日志' } },
+      ],
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
+  ],
+})
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('noframe_admin_token')
+  if (!to.meta.public && !token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return true
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · NOFRAME 管理后台` : 'NOFRAME 管理后台'
+})
+
+export default router

@@ -1,0 +1,20 @@
+package com.noframe;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+/**
+ * NOFRAME 个人数字实验室后端服务入口。
+ */
+@SpringBootApplication
+@ConfigurationPropertiesScan
+@MapperScan(basePackages = "com.noframe", annotationClass = Mapper.class)
+public class NoFrameApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(NoFrameApplication.class, args);
+    }
+}

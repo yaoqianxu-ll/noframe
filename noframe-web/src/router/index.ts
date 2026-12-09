@@ -1,0 +1,47 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory(),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    return { top: 0 }
+  },
+  routes: [
+    { path: '/', name: 'home', component: () => import('@/views/home/HomeView.vue') },
+    { path: '/journal', name: 'journal', component: () => import('@/views/journal/JournalView.vue') },
+    { path: '/journal/:slug', name: 'article', component: () => import('@/views/journal/ArticleDetailView.vue') },
+    { path: '/works', name: 'works', component: () => import('@/views/works/WorksView.vue') },
+    { path: '/works/:slug', name: 'work', component: () => import('@/views/works/WorkDetailView.vue') },
+    { path: '/lab', name: 'lab', component: () => import('@/views/lab/LabView.vue') },
+    { path: '/lab/:slug', name: 'lab-detail', component: () => import('@/views/lab/LabDetailView.vue') },
+    { path: '/notes', name: 'notes', component: () => import('@/views/notes/NotesView.vue') },
+    { path: '/notes/:slug', name: 'note', component: () => import('@/views/notes/NoteDetailView.vue') },
+    { path: '/about', name: 'about', component: () => import('@/views/about/AboutView.vue') },
+    { path: '/search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
+    { path: '/login', name: 'login', component: () => import('@/views/auth/LoginView.vue') },
+    { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue') },
+    { path: '/profile', name: 'profile', component: () => import('@/views/auth/ProfileView.vue') },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/error/NotFoundView.vue') },
+  ],
+})
+
+router.afterEach((to) => {
+  const base = 'NOFRAME'
+  const titles: Record<string, string> = {
+    home: '个人数字实验室',
+    journal: 'Journal · 文章',
+    works: 'Works · 作品',
+    lab: 'Lab · 实验室',
+    notes: 'Notes · 笔记',
+    about: 'About · 关于',
+    search: 'Search · 搜索',
+    login: '登录',
+    register: '注册',
+    profile: '个人中心',
+  }
+  const label = titles[String(to.name)] ?? ''
+  document.title = label ? `${label} · ${base}` : base
+})
+
+export default router

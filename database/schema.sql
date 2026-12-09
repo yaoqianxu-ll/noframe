@@ -1,0 +1,441 @@
+-- ============================================================
+-- NOFRAME 个人数字实验室 - 数据库初始化脚本
+-- MySQL 8.0+ / utf8mb4 / utf8mb4_0900_ai_ci
+-- 规范：所有表统一使用 create_time、update_time
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS `noframe`
+    DEFAULT CHARACTER SET utf8mb4
+    COLLATE utf8mb4_0900_ai_ci;
+
+USE `noframe`;
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ------------------------------------------------------------
+-- 用户与权限
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `sys_user`;
+CREATE TABLE `sys_user` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `email`           VARCHAR(128) NOT NULL COMMENT '邮箱',
+    `password`        VARCHAR(100) NOT NULL COMMENT 'BCrypt 密码',
+    `nickname`        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',
+    `avatar`          VARCHAR(500) NOT NULL DEFAULT '' COMMENT '头像地址',
+    `bio`             VARCHAR(500) NOT NULL DEFAULT '' COMMENT '个人简介',
+    `status`          TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1正常 0禁用',
+    `last_login_time` DATETIME     DEFAULT NULL COMMENT '最后登录时间',
+    `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_user_email` (`email`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户表';
+
+DROP TABLE IF EXISTS `sys_role`;
+CREATE TABLE `sys_role` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `code`        VARCHAR(32) NOT NULL COMMENT '角色编码',
+    `name`        VARCHAR(64) NOT NULL COMMENT '角色名称',
+    `description` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '角色描述',
+    `create_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_role_code` (`code`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '角色表';
+
+DROP TABLE IF EXISTS `sys_permission`;
+CREATE TABLE `sys_permission` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `code`        VARCHAR(64) NOT NULL COMMENT '权限编码',
+    `name`        VARCHAR(64) NOT NULL COMMENT '权限名称',
+    `description` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '权限描述',
+    `create_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_permission_code` (`code`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '权限表';
+
+DROP TABLE IF EXISTS `sys_user_role`;
+CREATE TABLE `sys_user_role` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT   NOT NULL COMMENT '用户 ID',
+    `role_id`     BIGINT   NOT NULL COMMENT '角色 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_user_role` (`user_id`, `role_id`),
+    KEY `idx_sys_user_role_role_id` (`role_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户角色关联表';
+
+DROP TABLE IF EXISTS `sys_role_permission`;
+CREATE TABLE `sys_role_permission` (
+    `id`            BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `role_id`       BIGINT   NOT NULL COMMENT '角色 ID',
+    `permission_id` BIGINT   NOT NULL COMMENT '权限 ID',
+    `create_time`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_role_permission` (`role_id`, `permission_id`),
+    KEY `idx_sys_role_permission_permission_id` (`permission_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '角色权限关联表';
+
+DROP TABLE IF EXISTS `sys_login_log`;
+CREATE TABLE `sys_login_log` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT       DEFAULT NULL COMMENT '用户 ID',
+    `email`       VARCHAR(128) NOT NULL DEFAULT '' COMMENT '登录邮箱',
+    `ip`          VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '登录 IP',
+    `user_agent`  VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'User-Agent',
+    `login_type`  VARCHAR(32)  NOT NULL DEFAULT 'PASSWORD' COMMENT '登录方式：PASSWORD/CODE',
+    `success`     TINYINT      NOT NULL DEFAULT 1 COMMENT '是否成功：1是 0否',
+    `message`     VARCHAR(255) NOT NULL DEFAULT '' COMMENT '结果说明',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_sys_login_log_user_id` (`user_id`),
+    KEY `idx_sys_login_log_email` (`email`),
+    KEY `idx_sys_login_log_create_time` (`create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '登录日志表';
+
+DROP TABLE IF EXISTS `sys_operation_log`;
+CREATE TABLE `sys_operation_log` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT       DEFAULT NULL COMMENT '操作人 ID',
+    `username`    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '操作人名称',
+    `operation`   VARCHAR(128) NOT NULL DEFAULT '' COMMENT '操作描述',
+    `method`      VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '请求方法',
+    `path`        VARCHAR(255) NOT NULL DEFAULT '' COMMENT '请求路径',
+    `ip`          VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '操作 IP',
+    `params`      TEXT COMMENT '请求参数摘要',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_sys_operation_log_user_id` (`user_id`),
+    KEY `idx_sys_operation_log_create_time` (`create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '操作日志表';
+
+-- ------------------------------------------------------------
+-- 邮件认证
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `sys_email_code`;
+CREATE TABLE `sys_email_code` (
+    `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `email`        VARCHAR(128) NOT NULL COMMENT '邮箱',
+    `code_hash`    VARCHAR(128) NOT NULL COMMENT '验证码哈希（SHA-256）',
+    `scene`        VARCHAR(32)  NOT NULL COMMENT '场景：REGISTER/LOGIN/RESET',
+    `expires_time` DATETIME     NOT NULL COMMENT '过期时间',
+    `used`         TINYINT      NOT NULL DEFAULT 0 COMMENT '是否已使用：1是 0否',
+    `ip`           VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '请求 IP',
+    `create_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_sys_email_code_email_scene` (`email`, `scene`),
+    KEY `idx_sys_email_code_expires_time` (`expires_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '邮箱验证码记录表';
+
+-- ------------------------------------------------------------
+-- 站点管理
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `sys_site_config`;
+CREATE TABLE `sys_site_config` (
+    `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `config_group` VARCHAR(32)  NOT NULL COMMENT '配置分组：basic/copyright/filing/seo/other',
+    `config_key`   VARCHAR(64)  NOT NULL COMMENT '配置键',
+    `config_value` TEXT COMMENT '配置值',
+    `config_type`  VARCHAR(16)  NOT NULL DEFAULT 'text' COMMENT '值类型：text/textarea/image/boolean/number/json',
+    `description`  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '配置说明',
+    `sort`         INT          NOT NULL DEFAULT 0 COMMENT '排序',
+    `create_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_site_config_key` (`config_key`),
+    KEY `idx_sys_site_config_group` (`config_group`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '站点配置表';
+
+DROP TABLE IF EXISTS `sys_banner`;
+CREATE TABLE `sys_banner` (
+    `id`               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`            VARCHAR(128) NOT NULL COMMENT '标题',
+    `subtitle`         VARCHAR(255) NOT NULL DEFAULT '' COMMENT '副标题',
+    `image_url`        VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'PC 图片地址',
+    `mobile_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '移动端图片地址',
+    `link_url`         VARCHAR(500) NOT NULL DEFAULT '' COMMENT '跳转地址',
+    `link_target`      VARCHAR(16)  NOT NULL DEFAULT '_self' COMMENT '打开方式：_self/_blank',
+    `position`         VARCHAR(32)  NOT NULL DEFAULT 'home' COMMENT '展示位置',
+    `start_time`       DATETIME     DEFAULT NULL COMMENT '开始展示时间',
+    `end_time`         DATETIME     DEFAULT NULL COMMENT '结束展示时间',
+    `sort`             INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `status`           TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：1启用 0禁用',
+    `click_count`      BIGINT       NOT NULL DEFAULT 0 COMMENT '点击次数',
+    `create_time`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_sys_banner_position_status` (`position`, `status`, `sort`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'Banner 表';
+
+-- ------------------------------------------------------------
+-- 文件管理
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `sys_file`;
+CREATE TABLE `sys_file` (
+    `id`             BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `file_name`      VARCHAR(255) NOT NULL COMMENT '原始文件名',
+    `file_type`      VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'MIME 类型',
+    `file_size`      BIGINT       NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+    `object_key`     VARCHAR(500) NOT NULL COMMENT 'OSS Object Key',
+    `url`            VARCHAR(500) NOT NULL COMMENT '固定公开访问 URL',
+    `category`       VARCHAR(32)  NOT NULL DEFAULT 'attachments' COMMENT '文件分类',
+    `upload_user_id` BIGINT       DEFAULT NULL COMMENT '上传用户 ID',
+    `business`       VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '所属业务',
+    `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_file_object_key` (`object_key`),
+    KEY `idx_sys_file_category` (`category`),
+    KEY `idx_sys_file_business` (`business`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文件记录表';
+
+-- ------------------------------------------------------------
+-- 博客内容
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `blog_category`;
+CREATE TABLE `blog_category` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `name`        VARCHAR(64)  NOT NULL COMMENT '分类名称',
+    `slug`        VARCHAR(128) NOT NULL COMMENT 'URL 别名',
+    `description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '分类描述',
+    `type`        VARCHAR(16)  NOT NULL DEFAULT 'ARTICLE' COMMENT '类型：ARTICLE/NOTE',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值',
+    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1启用 0禁用',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_category_slug` (`slug`),
+    KEY `idx_blog_category_type` (`type`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '内容分类表';
+
+DROP TABLE IF EXISTS `blog_tag`;
+CREATE TABLE `blog_tag` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `name`        VARCHAR(64)  NOT NULL COMMENT '标签名称',
+    `slug`        VARCHAR(128) NOT NULL COMMENT 'URL 别名',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_tag_slug` (`slug`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '标签表';
+
+DROP TABLE IF EXISTS `blog_article`;
+CREATE TABLE `blog_article` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`           VARCHAR(200) NOT NULL COMMENT '标题',
+    `subtitle`        VARCHAR(255) NOT NULL DEFAULT '' COMMENT '副标题',
+    `slug`            VARCHAR(200) NOT NULL COMMENT 'URL Slug',
+    `cover`           VARCHAR(500) NOT NULL DEFAULT '' COMMENT '封面图',
+    `summary`         VARCHAR(500) NOT NULL DEFAULT '' COMMENT '摘要',
+    `content`         LONGTEXT COMMENT 'Markdown 正文',
+    `category_id`     BIGINT       DEFAULT NULL COMMENT '分类 ID',
+    `author_id`       BIGINT       DEFAULT NULL COMMENT '作者 ID',
+    `status`          TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布 2已下线',
+    `is_top`          TINYINT      NOT NULL DEFAULT 0 COMMENT '是否置顶',
+    `is_recommend`    TINYINT      NOT NULL DEFAULT 0 COMMENT '是否推荐',
+    `view_count`      BIGINT       NOT NULL DEFAULT 0 COMMENT '阅读量',
+    `like_count`      BIGINT       NOT NULL DEFAULT 0 COMMENT '点赞数',
+    `favorite_count`  BIGINT       NOT NULL DEFAULT 0 COMMENT '收藏数',
+    `comment_count`   BIGINT       NOT NULL DEFAULT 0 COMMENT '评论数',
+    `seo_title`       VARCHAR(200) NOT NULL DEFAULT '' COMMENT 'SEO 标题',
+    `seo_description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'SEO 描述',
+    `seo_keywords`    VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'SEO 关键词',
+    `publish_time`    DATETIME     DEFAULT NULL COMMENT '发布时间',
+    `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_article_slug` (`slug`),
+    KEY `idx_blog_article_status_publish_time` (`status`, `publish_time`),
+    KEY `idx_blog_article_category_id` (`category_id`),
+    KEY `idx_blog_article_author_id` (`author_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章表';
+
+DROP TABLE IF EXISTS `blog_article_tag`;
+CREATE TABLE `blog_article_tag` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `article_id`  BIGINT   NOT NULL COMMENT '文章 ID',
+    `tag_id`      BIGINT   NOT NULL COMMENT '标签 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_article_tag` (`article_id`, `tag_id`),
+    KEY `idx_blog_article_tag_tag_id` (`tag_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章标签关联表';
+
+DROP TABLE IF EXISTS `blog_comment`;
+CREATE TABLE `blog_comment` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `article_id`  BIGINT       NOT NULL COMMENT '文章 ID',
+    `user_id`     BIGINT       NOT NULL COMMENT '评论用户 ID',
+    `parent_id`   BIGINT       NOT NULL DEFAULT 0 COMMENT '父评论 ID（0 为根评论）',
+    `root_id`     BIGINT       NOT NULL DEFAULT 0 COMMENT '根评论 ID',
+    `content`     VARCHAR(2000) NOT NULL COMMENT '评论内容',
+    `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0待审核 1已通过 2已拒绝',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_comment_article_status` (`article_id`, `status`),
+    KEY `idx_blog_comment_user_id` (`user_id`),
+    KEY `idx_blog_comment_root_id` (`root_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '评论表';
+
+DROP TABLE IF EXISTS `blog_like`;
+CREATE TABLE `blog_like` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT   NOT NULL COMMENT '用户 ID',
+    `article_id`  BIGINT   NOT NULL COMMENT '文章 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_like_user_article` (`user_id`, `article_id`),
+    KEY `idx_blog_like_article_id` (`article_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章点赞表';
+
+DROP TABLE IF EXISTS `blog_favorite`;
+CREATE TABLE `blog_favorite` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT   NOT NULL COMMENT '用户 ID',
+    `article_id`  BIGINT   NOT NULL COMMENT '文章 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_favorite_user_article` (`user_id`, `article_id`),
+    KEY `idx_blog_favorite_article_id` (`article_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章收藏表';
+
+-- ------------------------------------------------------------
+-- 个人作品
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `blog_project`;
+CREATE TABLE `blog_project` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`       VARCHAR(200) NOT NULL COMMENT '项目名称',
+    `slug`        VARCHAR(200) NOT NULL COMMENT 'URL Slug',
+    `summary`     VARCHAR(500) NOT NULL DEFAULT '' COMMENT '项目简介',
+    `cover`       VARCHAR(500) NOT NULL DEFAULT '' COMMENT '项目封面',
+    `content`     LONGTEXT COMMENT '项目介绍（Markdown）',
+    `tech_stack`  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '技术栈（逗号分隔）',
+    `github_url`  VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'GitHub 地址',
+    `demo_url`    VARCHAR(500) NOT NULL DEFAULT '' COMMENT '演示地址',
+    `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布',
+    `is_featured` TINYINT      NOT NULL DEFAULT 0 COMMENT '是否精选',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值',
+    `view_count`  BIGINT       NOT NULL DEFAULT 0 COMMENT '浏览量',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_project_slug` (`slug`),
+    KEY `idx_blog_project_status_sort` (`status`, `sort`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '作品表';
+
+DROP TABLE IF EXISTS `blog_project_tag`;
+CREATE TABLE `blog_project_tag` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `project_id`  BIGINT   NOT NULL COMMENT '作品 ID',
+    `tag_id`      BIGINT   NOT NULL COMMENT '标签 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_project_tag` (`project_id`, `tag_id`),
+    KEY `idx_blog_project_tag_tag_id` (`tag_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '作品标签关联表';
+
+-- ------------------------------------------------------------
+-- 实验室
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `blog_lab`;
+CREATE TABLE `blog_lab` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`       VARCHAR(200) NOT NULL COMMENT '实验名称',
+    `slug`        VARCHAR(200) NOT NULL COMMENT 'URL Slug',
+    `summary`     VARCHAR(500) NOT NULL DEFAULT '' COMMENT '实验简介',
+    `cover`       VARCHAR(500) NOT NULL DEFAULT '' COMMENT '预览图',
+    `content`     LONGTEXT COMMENT '技术说明（Markdown）',
+    `category`    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '实验分类',
+    `tech_stack`  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '技术栈（逗号分隔）',
+    `demo_url`    VARCHAR(500) NOT NULL DEFAULT '' COMMENT '在线演示地址',
+    `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值',
+    `view_count`  BIGINT       NOT NULL DEFAULT 0 COMMENT '浏览量',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_lab_slug` (`slug`),
+    KEY `idx_blog_lab_status_sort` (`status`, `sort`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '实验室表';
+
+-- ------------------------------------------------------------
+-- 知识笔记
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `blog_note`;
+CREATE TABLE `blog_note` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`           VARCHAR(200) NOT NULL COMMENT '标题',
+    `slug`            VARCHAR(200) NOT NULL COMMENT 'URL Slug',
+    `summary`         VARCHAR(500) NOT NULL DEFAULT '' COMMENT '摘要',
+    `content`         LONGTEXT COMMENT 'Markdown 正文',
+    `category_id`     BIGINT       DEFAULT NULL COMMENT '笔记分类 ID',
+    `status`          TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布',
+    `view_count`      BIGINT       NOT NULL DEFAULT 0 COMMENT '浏览量',
+    `seo_title`       VARCHAR(200) NOT NULL DEFAULT '' COMMENT 'SEO 标题',
+    `seo_description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'SEO 描述',
+    `seo_keywords`    VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'SEO 关键词',
+    `publish_time`    DATETIME     DEFAULT NULL COMMENT '发布时间',
+    `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_note_slug` (`slug`),
+    KEY `idx_blog_note_status_publish_time` (`status`, `publish_time`),
+    KEY `idx_blog_note_category_id` (`category_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记表';
+
+DROP TABLE IF EXISTS `blog_note_tag`;
+CREATE TABLE `blog_note_tag` (
+    `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `note_id`     BIGINT   NOT NULL COMMENT '笔记 ID',
+    `tag_id`      BIGINT   NOT NULL COMMENT '标签 ID',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_note_tag` (`note_id`, `tag_id`),
+    KEY `idx_blog_note_tag_tag_id` (`tag_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记标签关联表';
+
+-- ------------------------------------------------------------
+-- 访问统计
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `blog_visit_log`;
+CREATE TABLE `blog_visit_log` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `path`        VARCHAR(255) NOT NULL DEFAULT '' COMMENT '访问路径',
+    `page_type`   VARCHAR(32)  NOT NULL DEFAULT 'page' COMMENT '页面类型：home/article/project/lab/note/other',
+    `article_id`  BIGINT       DEFAULT NULL COMMENT '关联文章 ID',
+    `user_id`     BIGINT       DEFAULT NULL COMMENT '登录用户 ID',
+    `ip`          VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '访问 IP',
+    `user_agent`  VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'User-Agent',
+    `referer`     VARCHAR(500) NOT NULL DEFAULT '' COMMENT '来源页面',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_visit_log_create_time` (`create_time`),
+    KEY `idx_blog_visit_log_page_type` (`page_type`),
+    KEY `idx_blog_visit_log_article_id` (`article_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '访问日志表';
+
+SET FOREIGN_KEY_CHECKS = 1;
