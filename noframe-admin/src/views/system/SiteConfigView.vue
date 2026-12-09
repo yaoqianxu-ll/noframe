@@ -16,6 +16,16 @@
               OSS 为默认存储方式：凭证完整时启用 OSS 前端直传，凭证不完整时自动回退本地存储。
               AccessKey Secret 不会回显，显示 ******** 时保持原值即可；填入新值才会覆盖。
             </div>
+            <div v-if="group.key === 'mail'" class="mail-panel">
+              <div class="storage-hint">
+                用于注册、登录、重置密码的邮箱验证码。填写后请先保存；密码 / 授权码不会回显。
+                465 端口使用 SSL，587 端口请关闭 SSL 使用 STARTTLS。
+              </div>
+              <div class="mail-test">
+                <n-input v-model:value="testEmail" placeholder="接收测试邮件的邮箱" style="max-width: 280px" />
+                <n-button :loading="testingMail" @click="sendTestMailAction">保存并发送测试邮件</n-button>
+              </div>
+            </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
                 <div class="config-label">
@@ -80,7 +90,7 @@ import {
   NTabs,
   useMessage,
 } from 'naive-ui'
-import { getSiteConfigs, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
+import { getSiteConfigs, sendTestMail, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
 import { uploadFile } from '@/api/files'
 
 const message = useMessage()
@@ -90,12 +100,15 @@ const uploadingKey = ref('')
 const activeGroup = ref('basic')
 const configs = ref<SiteConfigVO[]>([])
 const values = reactive<Record<string, string>>({})
+const testEmail = ref('')
+const testingMail = ref(false)
 
 const groupOrder = [
   { key: 'basic', label: '基本配置' },
   { key: 'copyright', label: '版权配置' },
   { key: 'filing', label: '备案配置' },
   { key: 'seo', label: 'SEO 配置' },
+  { key: 'mail', label: '邮件配置' },
   { key: 'storage', label: '存储配置' },
   { key: 'other', label: '其他配置' },
 ]
@@ -147,6 +160,26 @@ async function save() {
   }
 }
 
+async function sendTestMailAction() {
+  if (!testEmail.value.trim()) {
+    message.error('请输入接收测试邮件的邮箱')
+    return
+  }
+  testingMail.value = true
+  try {
+    // 先保存当前配置，确保测试使用最新 SMTP 参数
+    await updateSiteConfigs(
+      configs.value.map((item) => ({ configKey: item.configKey, configValue: values[item.configKey] ?? '' })),
+    )
+    await sendTestMail(testEmail.value.trim())
+    message.success('测试邮件已发送，请检查收件箱')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    testingMail.value = false
+  }
+}
+
 function uploadImage(key: string) {
   const input = document.createElement('input')
   input.type = 'file'
@@ -186,6 +219,18 @@ onMounted(load)
   font-size: 12px;
   line-height: 1.8;
   color: var(--a-text-2);
+}
+.mail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mail-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px;
+  flex-wrap: wrap;
 }
 .config-grid {
   display: grid;

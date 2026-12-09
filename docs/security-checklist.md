@@ -17,7 +17,8 @@
 - [ ] MySQL、Redis 使用强密码
 - [ ] MySQL / Redis 端口不暴露公网（compose 已默认不映射）
 - [ ] OSS AccessKey Secret 仅存在于后端环境变量或数据库存储配置中
-- [ ] 管理后台读取存储配置时 Secret 已掩码（`********`），不会回显
+- [ ] 管理后台读取存储 / 邮件配置时 Secret 与 SMTP 授权码已掩码（`********`），不会回显
+- [ ] SMTP 密码使用独立授权码，不与其他账号密码相同
 - [ ] 数据库账号权限最小化，避免无关人员读取 `sys_site_config`
 - [ ] 前端构建产物中不包含任何 Secret
 - [ ] Spring Boot 生产 profile 关闭 Swagger 与异常堆栈

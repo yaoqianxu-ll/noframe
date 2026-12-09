@@ -36,7 +36,12 @@ noframe:
   admin-url: ${ADMIN_URL:https://admin.example.com}
   mail:
     enabled: ${MAIL_ENABLED:false}
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     from: ${MAIL_FROM:no-reply@example.com}
+    ssl: ${MAIL_SSL:true}
   oss:
     enabled: ${OSS_ENABLED:true}
     endpoint: ${OSS_ENDPOINT:}

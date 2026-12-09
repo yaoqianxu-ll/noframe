@@ -29,7 +29,9 @@ public class SiteConfigService {
 
     private static final List<String> GROUP_ORDER = List.of("basic", "copyright", "filing", "seo", "other");
     private static final String STORAGE_GROUP = "storage";
-    private static final String OSS_SECRET_KEY = "oss_access_key_secret";
+    private static final String MAIL_GROUP = "mail";
+    private static final java.util.Set<String> SECRET_KEYS =
+            java.util.Set.of("oss_access_key_secret", "mail_password");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
@@ -44,8 +46,8 @@ public class SiteConfigService {
         Map<String, Map<String, String>> grouped = new LinkedHashMap<>();
         GROUP_ORDER.forEach(group -> grouped.put(group, new LinkedHashMap<>()));
         for (SysSiteConfig config : configs) {
-            // 存储配置包含密钥，禁止下发到前台
-            if (STORAGE_GROUP.equals(config.getConfigGroup())) {
+            // 存储 / 邮件配置包含密钥，禁止下发到前台
+            if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())
@@ -70,7 +72,7 @@ public class SiteConfigService {
                 throw new BusinessException("配置项不存在：" + item.getConfigKey());
             }
             // Secret 不回显：留空或保留掩码表示不修改
-            if (OSS_SECRET_KEY.equals(item.getConfigKey())
+            if (SECRET_KEYS.contains(item.getConfigKey())
                     && (!StringUtils.hasText(item.getConfigValue()) || MASK.equals(item.getConfigValue()))) {
                 continue;
             }
@@ -140,7 +142,7 @@ public class SiteConfigService {
         vo.setId(config.getId());
         vo.setConfigGroup(config.getConfigGroup());
         vo.setConfigKey(config.getConfigKey());
-        if (OSS_SECRET_KEY.equals(config.getConfigKey()) && StringUtils.hasText(config.getConfigValue())) {
+        if (SECRET_KEYS.contains(config.getConfigKey()) && StringUtils.hasText(config.getConfigValue())) {
             vo.setConfigValue(MASK);
         } else {
             vo.setConfigValue(config.getConfigValue());

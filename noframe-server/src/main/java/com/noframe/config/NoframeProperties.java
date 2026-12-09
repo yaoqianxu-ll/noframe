@@ -25,7 +25,12 @@ public class NoframeProperties {
     @Data
     public static class Mail {
         private boolean enabled = false;
+        private String host = "";
+        private int port = 465;
+        private String username = "";
+        private String password = "";
         private String from = "no-reply@noframe.local";
+        private boolean ssl = true;
         private int codeExpireMinutes = 10;
         private int sendIntervalSeconds = 60;
         private int maxVerifyAttempts = 5;

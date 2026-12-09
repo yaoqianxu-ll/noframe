@@ -133,6 +133,7 @@
 | GET | `/api/v1/admin/files` | 文件分页 |
 | DELETE | `/api/v1/admin/files/{id}` | 删除（引用检查） |
 | GET / PUT | `/api/v1/admin/site/configs` | 读取 / 批量更新站点配置 |
+| POST | `/api/v1/admin/mail/test` | 发送测试邮件（需先保存 SMTP 配置） |
 
 ## 7. 示例
 

@@ -86,7 +86,12 @@ noframe:
   admin-url: ${ADMIN_URL:http://localhost:5174}
   mail:
     enabled: ${MAIL_ENABLED:false}
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     from: ${MAIL_FROM:no-reply@noframe.local}
+    ssl: ${MAIL_SSL:true}
     code-expire-minutes: 10
     send-interval-seconds: 60
     max-verify-attempts: 5

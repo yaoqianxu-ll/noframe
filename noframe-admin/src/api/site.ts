@@ -56,6 +56,10 @@ export function getPublicSiteConfig() {
   return request<Record<string, Record<string, string>>>({ url: '/site/config' })
 }
 
+export function sendTestMail(email: string) {
+  return request<void>({ url: '/admin/mail/test', method: 'POST', data: { email } })
+}
+
 export function getFooter() {
   return request<FooterVO>({ url: '/site/footer' })
 }

@@ -88,9 +88,14 @@ throw new BusinessException(ResultCode.FORBIDDEN, "没有权限");
 - 超级管理员专属：`StpUtil.hasRole("SUPER_ADMIN")`。
 - 禁止仅靠前端隐藏；所有后台接口必须在后端校验。
 
-## 7. 邮箱验证码
+## 7. 邮箱验证码与邮件配置
 
-- 接口：`POST /api/v1/auth/email/send-code`，场景 `REGISTER / LOGIN / RESET`。
+- 管理后台「站点配置 → 邮件配置」填写 SMTP 主机、端口、账号、授权码、发件人，保存后可点击「保存并发送测试邮件」验证。
+- 465 端口使用 SSL；587 端口请关闭 SSL 使用 STARTTLS。
+- SMTP 密码 / 授权码不会回显，显示 `********` 时保持原值即可。
+- 环境变量 `MAIL_*` 可作为未填写字段的回退值。
+- 接口：`POST /api/v1/auth/email/send-code`，场景 `REGISTER / LOGIN / RESET / CHANGE`。
+- 测试接口：`POST /api/v1/admin/mail/test`。
 - Redis 键：`noframe:email:code:{scene}:{email}`，默认 10 分钟。
 - 频率：60 秒间隔、每日 10 次、错误 5 次失效。
 - 数据库 `sys_email_code` 只保存 SHA-256 哈希；业务日志禁止输出验证码。
