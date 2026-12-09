@@ -1,0 +1,56 @@
+package com.noframe.article.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.noframe.common.base.BaseEntity;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.time.LocalDateTime;
+
+/**
+ * 文章。
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@TableName("blog_article")
+public class BlogArticle extends BaseEntity {
+
+    private String title;
+
+    private String subtitle;
+
+    private String slug;
+
+    private String cover;
+
+    private String summary;
+
+    private String content;
+
+    private Long categoryId;
+
+    private Long authorId;
+
+    /** 0 草稿，1 已发布，2 已下线 */
+    private Integer status;
+
+    private Integer isTop;
+
+    private Integer isRecommend;
+
+    private Long viewCount;
+
+    private Long likeCount;
+
+    private Long favoriteCount;
+
+    private Long commentCount;
+
+    private String seoTitle;
+
+    private String seoDescription;
+
+    private String seoKeywords;
+
+    private LocalDateTime publishTime;
+}
