@@ -54,9 +54,7 @@ public class ProjectService {
         if (project == null || project.getStatus() == null || project.getStatus() != 1) {
             throw new BusinessException(ResultCode.NOT_FOUND, "作品不存在或未发布");
         }
-        projectMapper.update(null, new LambdaUpdateWrapper<BlogProject>()
-                .eq(BlogProject::getId, project.getId())
-                .setSql("view_count = view_count + 1"));
+        projectMapper.incrementViewCount(project.getId());
         project.setViewCount((project.getViewCount() == null ? 0 : project.getViewCount()) + 1);
         return toVO(project, true);
     }

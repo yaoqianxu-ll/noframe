@@ -27,7 +27,7 @@
               <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="请输入密码" size="large" @keydown.enter.prevent="submit" />
             </n-form-item>
             <p v-if="error" class="error-text">{{ error }}</p>
-            <n-button type="primary" block size="large" :loading="loading" attr-type="submit" @click="submit">
+            <n-button type="primary" block size="large" :loading="loading" attr-type="submit">
               进入控制台
             </n-button>
           </n-form>

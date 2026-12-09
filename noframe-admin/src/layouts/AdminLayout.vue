@@ -56,7 +56,18 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { NIcon, type DropdownOption, type MenuOption } from 'naive-ui'
+import {
+  NAvatar,
+  NDropdown,
+  NIcon,
+  NLayout,
+  NLayoutContent,
+  NLayoutHeader,
+  NLayoutSider,
+  NMenu,
+  type DropdownOption,
+  type MenuOption,
+} from 'naive-ui'
 import { Icon } from '@iconify/vue'
 
 const router = useRouter()

@@ -61,9 +61,7 @@ public class NoteService {
         if (note == null || note.getStatus() == null || note.getStatus() != 1) {
             throw new BusinessException(ResultCode.NOT_FOUND, "笔记不存在或未发布");
         }
-        noteMapper.update(null, new LambdaUpdateWrapper<BlogNote>()
-                .eq(BlogNote::getId, note.getId())
-                .setSql("view_count = view_count + 1"));
+        noteMapper.incrementViewCount(note.getId());
         note.setViewCount((note.getViewCount() == null ? 0 : note.getViewCount()) + 1);
         return toVO(note, true);
     }

@@ -1,0 +1,119 @@
+<template>
+  <RouterLink :to="`/notes/${note.slug}`" class="note-row group">
+    <div class="note-date">
+      <span class="year">{{ yearOf(note.publishTime || note.createTime) }}</span>
+      <span class="month-day">{{ monthDay(note.publishTime || note.createTime) }}</span>
+    </div>
+    <div class="note-main">
+      <h3>{{ note.title }}</h3>
+      <p v-if="note.summary">{{ note.summary }}</p>
+    </div>
+    <div class="note-meta">
+      <span v-if="note.categoryName">{{ note.categoryName }}</span>
+      <span v-for="tag in note.tags.slice(0, 2)" :key="tag.id">#{{ tag.name }}</span>
+      <ArrowUpRight :size="16" class="note-arrow" />
+    </div>
+  </RouterLink>
+</template>
+
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import { ArrowUpRight } from 'lucide-vue-next'
+import type { NoteVO } from '@/api/content'
+
+defineProps<{ note: NoteVO }>()
+
+function parse(value?: string) {
+  if (!value) return new Date()
+  return new Date(value.replace(' ', 'T'))
+}
+function yearOf(value?: string) {
+  return parse(value).getFullYear()
+}
+function monthDay(value?: string) {
+  const date = parse(value)
+  return `${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`
+}
+</script>
+
+<style scoped>
+.note-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 0;
+  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  transition: background 0.25s;
+}
+.note-row:last-child {
+  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+}
+.note-row:hover {
+  background: rgba(242, 239, 233, 0.025);
+}
+.note-date {
+  display: flex;
+  flex-direction: column;
+  font-family: 'JetBrains Mono', monospace;
+}
+.year {
+  font-size: 9px;
+  color: rgba(242, 239, 233, 0.3);
+  letter-spacing: 0.18em;
+}
+.month-day {
+  font-size: 20px;
+  color: rgba(242, 239, 233, 0.6);
+  transition: color 0.2s;
+}
+.note-row:hover .month-day {
+  color: #c8ff2e;
+}
+.note-main h3 {
+  margin: 0 0 6px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+.note-row:hover .note-main h3 {
+  color: #c8ff2e;
+}
+.note-main p {
+  margin: 0;
+  color: rgba(242, 239, 233, 0.4);
+  font-size: 12px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.note-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: rgba(242, 239, 233, 0.32);
+}
+.note-arrow {
+  color: rgba(242, 239, 233, 0.4);
+  transition: color 0.2s, transform 0.2s;
+}
+.note-row:hover .note-arrow {
+  color: #c8ff2e;
+  transform: rotate(45deg);
+}
+@media (max-width: 768px) {
+  .note-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .note-meta {
+    display: none;
+  }
+}
+</style>

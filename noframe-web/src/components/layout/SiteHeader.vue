@@ -1,0 +1,325 @@
+<template>
+  <header class="site-header" :class="{ scrolled }">
+    <div class="container-nf header-inner">
+      <RouterLink to="/" class="logo" @click="menuOpen = false">
+        <img v-if="site.siteLogo" :src="site.siteLogo" alt="logo" class="logo-image" />
+        <span v-else class="logo-mark">N</span>
+        <span class="logo-text">
+          <strong>{{ site.siteName }}</strong>
+          <small>{{ site.siteSubtitle || 'PERSONAL DIGITAL LAB' }}</small>
+        </span>
+      </RouterLink>
+
+      <nav class="desktop-nav" aria-label="主导航">
+        <RouterLink
+          v-for="(item, index) in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :class="{ active: isActive(item.to) }"
+        >
+          <span class="nav-index">0{{ index + 1 }}</span>
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+
+      <div class="header-actions">
+        <RouterLink to="/search" class="icon-btn" aria-label="搜索">
+          <Search :size="17" />
+        </RouterLink>
+        <RouterLink v-if="!auth.isLoggedIn" to="/login" class="login-link">登录</RouterLink>
+        <RouterLink v-else to="/profile" class="avatar" :title="auth.displayName">
+          <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
+          <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
+        </RouterLink>
+        <button class="menu-btn" aria-label="打开菜单" @click="menuOpen = !menuOpen">
+          <X v-if="menuOpen" :size="20" />
+          <Menu v-else :size="20" />
+        </button>
+      </div>
+    </div>
+
+    <Transition name="menu">
+      <div v-if="menuOpen" class="mobile-menu">
+        <nav class="mobile-nav">
+          <RouterLink
+            v-for="(item, index) in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="mobile-link"
+            @click="menuOpen = false"
+          >
+            <span>0{{ index + 1 }}</span>
+            {{ item.label }}
+          </RouterLink>
+          <RouterLink to="/search" class="mobile-link" @click="menuOpen = false">
+            <span>06</span>
+            搜索
+          </RouterLink>
+        </nav>
+        <div class="mobile-bottom">
+          <RouterLink v-if="!auth.isLoggedIn" to="/login" @click="menuOpen = false">登录 / 注册 →</RouterLink>
+          <RouterLink v-else to="/profile" @click="menuOpen = false">个人中心 →</RouterLink>
+        </div>
+      </div>
+    </Transition>
+  </header>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { Menu, Search, X } from 'lucide-vue-next'
+import { useSiteStore } from '@/stores/site'
+import { useAuthStore } from '@/stores/auth'
+
+const site = useSiteStore()
+const auth = useAuthStore()
+const route = useRoute()
+const scrolled = ref(false)
+const menuOpen = ref(false)
+
+const navItems = [
+  { label: 'Journal', to: '/journal' },
+  { label: 'Works', to: '/works' },
+  { label: 'Lab', to: '/lab' },
+  { label: 'Notes', to: '/notes' },
+  { label: 'About', to: '/about' },
+]
+
+function isActive(path: string) {
+  return route.path === path || route.path.startsWith(`${path}/`)
+}
+
+function onScroll() {
+  scrolled.value = window.scrollY > 12
+}
+
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+})
+</script>
+
+<style scoped>
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid transparent;
+  background: rgba(11, 11, 12, 0.55);
+  backdrop-filter: blur(18px);
+  transition: border-color 0.3s, background 0.3s;
+}
+.site-header.scrolled {
+  border-bottom-color: rgba(242, 239, 233, 0.1);
+  background: rgba(11, 11, 12, 0.82);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  gap: 24px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #c8ff2e;
+  color: #0b0b0c;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  transition: transform 0.3s;
+}
+.logo:hover .logo-mark {
+  transform: rotate(4deg) scale(1.04);
+}
+.logo-image {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.logo-text strong {
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+}
+.logo-text small {
+  color: rgba(242, 239, 233, 0.4);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.24em;
+  margin-top: 4px;
+}
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+}
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.6);
+  transition: color 0.25s;
+}
+.nav-link:hover,
+.nav-link.active {
+  color: #f2efe9;
+}
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 100%;
+  height: 1px;
+  background: #c8ff2e;
+}
+.nav-index {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  color: rgba(200, 255, 46, 0.55);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(242, 239, 233, 0.14);
+  border-radius: 999px;
+  color: rgba(242, 239, 233, 0.7);
+  transition: color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.icon-btn:hover {
+  color: #c8ff2e;
+  border-color: rgba(200, 255, 46, 0.5);
+  transform: translateY(-1px);
+}
+.login-link {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.7);
+  transition: color 0.2s;
+}
+.login-link:hover {
+  color: #c8ff2e;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(200, 255, 46, 0.14);
+  border: 1px solid rgba(200, 255, 46, 0.4);
+  color: #c8ff2e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.menu-btn {
+  display: none;
+  color: #f2efe9;
+}
+.mobile-menu {
+  position: fixed;
+  inset: 76px 0 0;
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px 24px 48px;
+  background: rgba(11, 11, 12, 0.98);
+  backdrop-filter: blur(20px);
+}
+.mobile-nav {
+  display: flex;
+  flex-direction: column;
+}
+.mobile-link {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid rgba(242, 239, 233, 0.08);
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #f2efe9;
+}
+.mobile-link span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: #c8ff2e;
+}
+.mobile-bottom {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: rgba(242, 239, 233, 0.6);
+}
+.menu-enter-active,
+.menu-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+@media (max-width: 960px) {
+  .desktop-nav {
+    display: none;
+  }
+  .menu-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (min-width: 961px) {
+  .mobile-menu {
+    display: none;
+  }
+}
+</style>

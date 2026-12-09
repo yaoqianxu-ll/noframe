@@ -200,7 +200,8 @@ const columns: DataTableColumns<ArticleVO> = [
           row.isTop ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '置顶' }) : null,
           row.isRecommend ? h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, { default: () => '推荐' }) : null,
         ].filter(Boolean)),
-        h('div', { style: 'font-size:11px;color:#5c5c63;margin-top:2px' }, `/${row.slug}`),
+        h('div', { style: 'font-size:11px;color:#5c5c63;margin-top:2px' },
+          `/${row.slug} · 阅读 ${row.viewCount} · 赞 ${row.likeCount}`),
       ]),
   },
   { title: '分类', key: 'categoryName', width: 110, render: (row) => row.categoryName || '—' },
@@ -213,17 +214,11 @@ const columns: DataTableColumns<ArticleVO> = [
         (row.tags || []).map((tag) => h(NTag, { size: 'tiny', bordered: false }, { default: () => tag.name }))),
   },
   { title: '状态', key: 'status', width: 90, render: (row) => statusTag(row.status) },
-  {
-    title: '数据',
-    key: 'stats',
-    width: 140,
-    render: (row) => h('div', { style: 'font-size:11px;color:#8d8d93' }, `阅读 ${row.viewCount} · 赞 ${row.likeCount}`),
-  },
   { title: '更新时间', key: 'updateTime', width: 170 },
   {
     title: '操作',
     key: 'actions',
-    width: 190,
+    width: 200,
     render: (row) =>
       h('div', { style: 'display:flex;gap:4px;align-items:center' }, [
         h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => router.push({ name: 'article-edit', params: { id: row.id } }) }, { default: () => '编辑' }),

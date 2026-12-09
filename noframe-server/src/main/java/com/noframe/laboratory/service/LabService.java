@@ -45,9 +45,7 @@ public class LabService {
         if (lab == null || lab.getStatus() == null || lab.getStatus() != 1) {
             throw new BusinessException(ResultCode.NOT_FOUND, "实验项目不存在或未发布");
         }
-        labMapper.update(null, new LambdaUpdateWrapper<BlogLab>()
-                .eq(BlogLab::getId, lab.getId())
-                .setSql("view_count = view_count + 1"));
+        labMapper.incrementViewCount(lab.getId());
         lab.setViewCount((lab.getViewCount() == null ? 0 : lab.getViewCount()) + 1);
         return toVO(lab, true);
     }

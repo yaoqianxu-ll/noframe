@@ -1,9 +1,513 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
-    <div class="text-center">
-      <p class="eyebrow mb-4">NOFRAME / BUILDING</p>
-      <h1 class="display-title text-4xl">文章详情</h1>
-      <p class="mt-5 text-fog">该页面将在后续阶段实现。</p>
+  <div>
+    <ReadingProgress />
+
+    <div v-if="loading" class="detail-loading container-nf">
+      <div class="skeleton skeleton-title" />
+      <div class="skeleton skeleton-meta" />
+      <div class="skeleton skeleton-cover" />
+      <div class="skeleton skeleton-line" v-for="i in 6" :key="i" />
     </div>
-  </main>
+
+    <div v-else-if="error" class="detail-error container-nf">
+      <p class="eyebrow mb-5">NOT FOUND / 404</p>
+      <h1 class="display-title text-5xl">文章不存在</h1>
+      <p class="mt-5 text-fog">{{ error }}</p>
+      <RouterLink to="/journal" class="mt-10 inline-block border border-paper/20 px-6 py-3 font-mono text-[10px] uppercase tracking-[0.2em] hover:border-acid hover:text-acid">
+        返回 Journal
+      </RouterLink>
+    </div>
+
+    <article v-else-if="article">
+      <header class="article-hero container-nf">
+        <div class="breadcrumb">
+          <RouterLink to="/journal">Journal</RouterLink>
+          <span>/</span>
+          <span v-if="article.categoryName">{{ article.categoryName }}</span>
+        </div>
+
+        <h1 class="article-title">{{ article.title }}</h1>
+        <p v-if="article.subtitle" class="article-subtitle">{{ article.subtitle }}</p>
+
+        <div class="article-meta">
+          <div class="author">
+            <span class="author-avatar">
+              <img v-if="article.authorAvatar" :src="article.authorAvatar" alt="" />
+              <template v-else>{{ (article.authorNickname || 'N').slice(0, 1) }}</template>
+            </span>
+            <span>{{ article.authorNickname || 'NOFRAME' }}</span>
+          </div>
+          <span class="divider" />
+          <time>{{ formatDate(article.publishTime || article.createTime) }}</time>
+          <span class="divider" />
+          <span>{{ formatNumber(article.viewCount) }} 阅读</span>
+          <span class="divider" />
+          <span>{{ readingTime }} 分钟</span>
+        </div>
+
+        <div v-if="article.tags?.length" class="article-tags">
+          <span v-for="tag in article.tags" :key="tag.id"># {{ tag.name }}</span>
+        </div>
+      </header>
+
+      <div v-if="article.cover" class="article-cover container-nf">
+        <img :src="article.cover" :alt="article.title" />
+      </div>
+
+      <div class="article-layout container-nf">
+        <div class="article-content prose-noframe" v-html="html" />
+
+        <aside v-if="toc.length" class="article-toc">
+          <p class="toc-title">CONTENTS</p>
+          <nav>
+            <a
+              v-for="item in toc"
+              :key="item.id"
+              :href="`#${item.id}`"
+              :class="{ sub: item.level === 3 }"
+            >
+              {{ item.text }}
+            </a>
+          </nav>
+          <div class="toc-footer">
+            <span>{{ article.viewCount }} VIEWS</span>
+            <span>{{ formatDate(article.updateTime) }}</span>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="article-footer container-nf">
+        <div class="article-stats">
+          <div><strong>{{ formatNumber(article.likeCount) }}</strong><span>点赞</span></div>
+          <div><strong>{{ formatNumber(article.favoriteCount) }}</strong><span>收藏</span></div>
+          <div><strong>{{ formatNumber(article.commentCount) }}</strong><span>评论</span></div>
+        </div>
+        <div class="article-actions">
+          <button class="action-btn" @click="copyLink">
+            <Link2 :size="15" />
+            {{ copied ? '已复制链接' : '复制链接' }}
+          </button>
+          <RouterLink to="/journal" class="action-btn">
+            <ArrowLeft :size="15" />
+            返回列表
+          </RouterLink>
+        </div>
+      </footer>
+
+      <section v-if="related.length" class="related container-nf">
+        <div class="related-head">
+          <span class="eyebrow">KEEP READING</span>
+          <h2 class="display-title text-3xl md:text-5xl">继续阅读</h2>
+        </div>
+        <div class="related-grid">
+          <RouterLink v-for="item in related" :key="item.id" :to="`/journal/${item.slug}`" class="related-card group">
+            <span class="related-meta">{{ item.categoryName || 'JOURNAL' }} · {{ formatDate(item.publishTime || item.createTime) }}</span>
+            <h3>{{ item.title }}</h3>
+            <span class="related-link">阅读 <ArrowUpRight :size="14" /></span>
+          </RouterLink>
+        </div>
+      </section>
+    </article>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { ArrowLeft, ArrowUpRight, Link2 } from 'lucide-vue-next'
+import ReadingProgress from '@/components/ReadingProgress.vue'
+import { getArticleBySlug, pageArticles, type ArticleVO } from '@/api/content'
+import { useMarkdown } from '@/composables/useMarkdown'
+import { useSeo } from '@/composables/useSeo'
+import { formatDate, formatNumber } from '@/lib/utils'
+
+const route = useRoute()
+const article = ref<ArticleVO | null>(null)
+const related = ref<ArticleVO[]>([])
+const loading = ref(true)
+const error = ref('')
+const copied = ref(false)
+
+const contentRef = computed(() => article.value?.content)
+const { html, toc } = useMarkdown(contentRef)
+
+const readingTime = computed(() => {
+  const length = article.value?.content?.length ?? 0
+  return Math.max(1, Math.ceil(length / 420))
+})
+
+useSeo(() => {
+  const data = article.value
+  return {
+    title: data ? (data.seoTitle || data.title) : '文章',
+    description: data?.seoDescription || data?.summary,
+    keywords: data?.seoKeywords || data?.tags?.map((tag) => tag.name).join(',') || '',
+    image: data?.cover,
+    type: 'article',
+    canonical: data ? `/journal/${data.slug}` : undefined,
+    publishedTime: data?.publishTime,
+    modifiedTime: data?.updateTime,
+    author: data?.authorNickname,
+    jsonLd: data
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: data.title,
+          description: data.summary,
+          image: data.cover,
+          datePublished: data.publishTime,
+          dateModified: data.updateTime,
+          author: { '@type': 'Person', name: data.authorNickname || 'NOFRAME' },
+          publisher: { '@type': 'Organization', name: 'NOFRAME' },
+          mainEntityOfPage: { '@type': 'WebPage', '@id': `${window.location.origin}/journal/${data.slug}` },
+        }
+      : undefined,
+  }
+})
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const slug = String(route.params.slug)
+    const data = await getArticleBySlug(slug)
+    article.value = data
+    if (data.categoryId) {
+      const result = await pageArticles({ page: 1, pageSize: 3, categoryId: data.categoryId }).catch(() => null)
+      related.value = (result?.records ?? []).filter((item) => item.id !== data.id).slice(0, 2)
+    }
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1800)
+  } catch {
+    // 忽略复制失败
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.detail-loading {
+  padding-top: 80px;
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+  border-radius: 2px;
+}
+.skeleton-title {
+  height: 120px;
+  width: 70%;
+}
+.skeleton-meta {
+  height: 20px;
+  width: 40%;
+  margin-top: 24px;
+}
+.skeleton-cover {
+  height: 380px;
+  margin: 48px 0;
+}
+.skeleton-line {
+  height: 16px;
+  margin-bottom: 14px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.detail-error {
+  padding: 120px 20px;
+  min-height: 60vh;
+}
+.article-hero {
+  padding-top: 64px;
+  padding-bottom: 48px;
+  max-width: 1100px;
+}
+.breadcrumb {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.3);
+}
+.breadcrumb a {
+  color: rgba(242, 239, 233, 0.5);
+  transition: color 0.2s;
+}
+.breadcrumb a:hover {
+  color: #c8ff2e;
+}
+.article-title {
+  margin: 0;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(38px, 5.8vw, 82px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.article-subtitle {
+  margin: 24px 0 0;
+  max-width: 720px;
+  font-size: clamp(16px, 1.8vw, 21px);
+  line-height: 1.6;
+  color: rgba(242, 239, 233, 0.45);
+}
+.article-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 40px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(242, 239, 233, 0.4);
+}
+.author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(242, 239, 233, 0.65);
+}
+.author-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(200, 255, 46, 0.12);
+  border: 1px solid rgba(200, 255, 46, 0.3);
+  color: #c8ff2e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.divider {
+  width: 1px;
+  height: 12px;
+  background: rgba(242, 239, 233, 0.15);
+}
+.article-tags {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: rgba(200, 255, 46, 0.6);
+}
+.article-cover {
+  margin-bottom: 64px;
+}
+.article-cover img {
+  width: 100%;
+  max-height: 620px;
+  object-fit: cover;
+  border: 1px solid rgba(242, 239, 233, 0.1);
+}
+.article-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 72px;
+  align-items: start;
+}
+.article-content {
+  max-width: 760px;
+  font-size: 16.5px;
+}
+.article-toc {
+  position: sticky;
+  top: 108px;
+  padding-top: 8px;
+}
+.toc-title {
+  margin: 0 0 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: rgba(242, 239, 233, 0.3);
+}
+.article-toc nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 1px solid rgba(242, 239, 233, 0.1);
+}
+.article-toc a {
+  padding: 7px 0 7px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(242, 239, 233, 0.4);
+  border-left: 1px solid transparent;
+  margin-left: -1px;
+  transition: color 0.2s, border-color 0.2s;
+}
+.article-toc a.sub {
+  padding-left: 30px;
+  font-size: 11px;
+}
+.article-toc a:hover {
+  color: #c8ff2e;
+  border-left-color: #c8ff2e;
+}
+.toc-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  color: rgba(242, 239, 233, 0.25);
+}
+.article-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 80px;
+  padding-top: 32px;
+  padding-bottom: 32px;
+  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+}
+.article-stats {
+  display: flex;
+  gap: 40px;
+}
+.article-stats div {
+  display: flex;
+  flex-direction: column;
+}
+.article-stats strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+.article-stats span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 239, 233, 0.35);
+}
+.article-actions {
+  display: flex;
+  gap: 10px;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: 1px solid rgba(242, 239, 233, 0.14);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.55);
+  transition: all 0.2s;
+}
+.action-btn:hover {
+  border-color: #c8ff2e;
+  color: #c8ff2e;
+}
+.related {
+  margin-top: 80px;
+}
+.related-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.related-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border: 1px solid rgba(242, 239, 233, 0.1);
+  transition: border-color 0.25s, background 0.25s;
+}
+.related-card:hover {
+  border-color: rgba(200, 255, 46, 0.4);
+  background: rgba(242, 239, 233, 0.02);
+}
+.related-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.3);
+}
+.related-card h3 {
+  margin: 14px 0 22px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+.related-card:hover h3 {
+  color: #c8ff2e;
+}
+.related-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(242, 239, 233, 0.4);
+}
+@media (max-width: 1024px) {
+  .article-layout {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+  .article-toc {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .article-hero {
+    padding-top: 36px;
+  }
+  .article-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .related-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

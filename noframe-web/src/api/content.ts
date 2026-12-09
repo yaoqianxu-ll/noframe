@@ -1,0 +1,158 @@
+import { request, type PageResult } from './http'
+
+export interface TagVO {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface CategoryVO {
+  id: number
+  name: string
+  slug: string
+  description: string
+  type: 'ARTICLE' | 'NOTE'
+  sort: number
+  status: number
+}
+
+export interface ArticleVO {
+  id: number
+  title: string
+  subtitle: string
+  slug: string
+  cover: string
+  summary: string
+  content?: string
+  categoryId?: number
+  categoryName?: string
+  categorySlug?: string
+  tags: TagVO[]
+  authorId?: number
+  authorNickname?: string
+  authorAvatar?: string
+  status: number
+  isTop: number
+  isRecommend: number
+  viewCount: number
+  likeCount: number
+  favoriteCount: number
+  commentCount: number
+  seoTitle: string
+  seoDescription: string
+  seoKeywords: string
+  publishTime?: string
+  createTime: string
+  updateTime: string
+}
+
+export interface ProjectVO {
+  id: number
+  title: string
+  slug: string
+  summary: string
+  cover: string
+  content?: string
+  techStack: string[]
+  tags: TagVO[]
+  githubUrl: string
+  demoUrl: string
+  status: number
+  isFeatured: number
+  sort: number
+  viewCount: number
+  createTime: string
+  updateTime: string
+}
+
+export interface LabVO {
+  id: number
+  title: string
+  slug: string
+  summary: string
+  cover: string
+  content?: string
+  category: string
+  techStack: string[]
+  demoUrl: string
+  status: number
+  sort: number
+  viewCount: number
+  createTime: string
+  updateTime: string
+}
+
+export interface NoteVO {
+  id: number
+  title: string
+  slug: string
+  summary: string
+  content?: string
+  categoryId?: number
+  categoryName?: string
+  categorySlug?: string
+  tags: TagVO[]
+  status: number
+  viewCount: number
+  seoTitle: string
+  seoDescription: string
+  seoKeywords: string
+  publishTime?: string
+  createTime: string
+  updateTime: string
+}
+
+export function pageArticles(params: {
+  page?: number
+  pageSize?: number
+  categoryId?: number
+  tagId?: number
+  keyword?: string
+  recommend?: boolean
+}) {
+  return request<PageResult<ArticleVO>>({ url: '/articles', params })
+}
+
+export function searchArticles(keyword: string, page = 1, pageSize = 10) {
+  return request<PageResult<ArticleVO>>({ url: '/articles/search', params: { keyword, page, pageSize } })
+}
+
+export function getArticleBySlug(slug: string) {
+  return request<ArticleVO>({ url: `/articles/slug/${slug}` })
+}
+
+export function listCategories(type?: string) {
+  return request<CategoryVO[]>({ url: '/categories', params: { type } })
+}
+
+export function listTags() {
+  return request<TagVO[]>({ url: '/tags' })
+}
+
+export function pageProjects(params: { page?: number; pageSize?: number; featured?: boolean } = {}) {
+  return request<PageResult<ProjectVO>>({ url: '/projects', params })
+}
+
+export function getFeaturedProjects() {
+  return request<ProjectVO[]>({ url: '/projects/featured' })
+}
+
+export function getProjectBySlug(slug: string) {
+  return request<ProjectVO>({ url: `/projects/slug/${slug}` })
+}
+
+export function pageLabs(params: { page?: number; pageSize?: number; category?: string } = {}) {
+  return request<PageResult<LabVO>>({ url: '/labs', params })
+}
+
+export function getLabBySlug(slug: string) {
+  return request<LabVO>({ url: `/labs/slug/${slug}` })
+}
+
+export function pageNotes(params: { page?: number; pageSize?: number; categoryId?: number; keyword?: string } = {}) {
+  return request<PageResult<NoteVO>>({ url: '/notes', params })
+}
+
+export function getNoteBySlug(slug: string) {
+  return request<NoteVO>({ url: `/notes/slug/${slug}` })
+}

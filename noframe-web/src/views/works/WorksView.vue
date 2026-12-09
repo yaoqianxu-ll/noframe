@@ -1,9 +1,289 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
-    <div class="text-center">
-      <p class="eyebrow mb-4">NOFRAME / BUILDING</p>
-      <h1 class="display-title text-4xl">Works 作品</h1>
-      <p class="mt-5 text-fog">该页面将在后续阶段实现。</p>
-    </div>
-  </main>
+  <div>
+    <section class="container-nf page-hero">
+      <p class="eyebrow mb-6">PROJECTS / PRODUCTS / PLAYGROUND</p>
+      <div class="hero-row">
+        <h1 class="display-title text-[clamp(64px,11vw,160px)]">WORKS<span class="text-acid">.</span></h1>
+        <div class="hero-side">
+          <p>{{ site.siteDescription || '把想法变成可以触摸的东西。' }}</p>
+          <span class="count">{{ total }} PROJECTS</span>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="featured" class="container-nf featured-wrap">
+      <RouterLink :to="`/works/${featured.slug}`" class="featured-project group">
+        <div class="featured-cover">
+          <img v-if="featured.cover" :src="featured.cover" :alt="featured.title" />
+          <div v-else class="featured-fallback"><span>FEATURED</span></div>
+          <span class="featured-label">FEATURED PROJECT</span>
+        </div>
+        <div class="featured-content">
+          <div class="meta">
+            <span>SORT 01</span>
+            <span>{{ featured.viewCount }} VIEWS</span>
+          </div>
+          <h2>{{ featured.title }}</h2>
+          <p>{{ featured.summary }}</p>
+          <div class="tech">
+            <span v-for="tech in featured.techStack" :key="tech">{{ tech }}</span>
+          </div>
+          <div class="featured-links">
+            <span v-if="featured.demoUrl" class="ext">DEMO ↗</span>
+            <span v-if="featured.githubUrl" class="ext">GITHUB ↗</span>
+            <span class="view">查看项目 <ArrowUpRight :size="16" /></span>
+          </div>
+        </div>
+      </RouterLink>
+    </section>
+
+    <section class="container-nf all-works">
+      <div class="list-head">
+        <span class="eyebrow">ALL PROJECTS</span>
+        <span class="eyebrow">{{ projects.length }} ITEMS</span>
+      </div>
+      <div v-if="loading" class="loading-grid">
+        <div v-for="i in 4" :key="i" class="skeleton-card" />
+      </div>
+      <div v-else-if="projects.length" class="works-grid">
+        <ProjectCard v-for="(project, index) in projects" :key="project.id" :project="project" :index="index" />
+      </div>
+      <div v-else class="empty">
+        <p class="eyebrow mb-4">WORK IN PROGRESS</p>
+        <h2 class="display-title text-4xl">作品正在路上</h2>
+      </div>
+    </section>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { ArrowUpRight } from 'lucide-vue-next'
+import ProjectCard from '@/components/ProjectCard.vue'
+import { pageProjects, type ProjectVO } from '@/api/content'
+import { useSiteStore } from '@/stores/site'
+import { useSeo } from '@/composables/useSeo'
+
+const site = useSiteStore()
+const loading = ref(true)
+const projects = ref<ProjectVO[]>([])
+const total = ref(0)
+
+const featured = computed(() => projects.value.find((project) => project.isFeatured === 1) || projects.value[0])
+
+useSeo(() => ({
+  title: 'Works · 作品',
+  description: 'NOFRAME 的个人项目与作品。',
+  keywords: site.siteKeywords,
+  canonical: '/works',
+}))
+
+onMounted(async () => {
+  try {
+    const data = await pageProjects({ page: 1, pageSize: 50 })
+    projects.value = data.records
+    total.value = data.total
+  } catch {
+    // 保持空状态
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<style scoped>
+.page-hero {
+  padding-top: 72px;
+  padding-bottom: 40px;
+}
+.hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+.hero-row h1 {
+  margin: 0;
+}
+.hero-side {
+  max-width: 280px;
+  padding-bottom: 14px;
+}
+.hero-side p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgba(242, 239, 233, 0.45);
+}
+.count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: #c8ff2e;
+}
+.featured-wrap {
+  margin-bottom: 80px;
+}
+.featured-project {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  border: 1px solid rgba(242, 239, 233, 0.12);
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+.featured-project:hover {
+  border-color: rgba(200, 255, 46, 0.4);
+}
+.featured-cover {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #131315;
+}
+.featured-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.25);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s;
+}
+.featured-project:hover .featured-cover img {
+  transform: scale(1.04);
+  filter: grayscale(0);
+}
+.featured-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: radial-gradient(circle at 30% 70%, rgba(200, 255, 46, 0.16), transparent 55%), #131315;
+}
+.featured-fallback span {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 40px;
+  letter-spacing: 0.2em;
+  color: rgba(242, 239, 233, 0.1);
+}
+.featured-label {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 5px 10px;
+  background: #c8ff2e;
+  color: #0b0b0c;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+}
+.featured-content {
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(242, 239, 233, 0.3);
+}
+.featured-content h2 {
+  margin: 20px 0 14px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  transition: color 0.2s;
+}
+.featured-project:hover h2 {
+  color: #c8ff2e;
+}
+.featured-content p {
+  margin: 0 0 22px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgba(242, 239, 233, 0.45);
+}
+.tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 32px;
+}
+.tech span {
+  padding: 4px 9px;
+  border: 1px solid rgba(242, 239, 233, 0.12);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: rgba(242, 239, 233, 0.5);
+}
+.featured-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+.ext {
+  color: rgba(242, 239, 233, 0.35);
+}
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: #c8ff2e;
+}
+.list-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  margin-bottom: 28px;
+}
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.loading-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.skeleton-card {
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.empty {
+  padding: 100px 0;
+  text-align: center;
+  border-top: 1px solid rgba(242, 239, 233, 0.1);
+}
+@media (max-width: 960px) {
+  .featured-project {
+    grid-template-columns: 1fr;
+  }
+  .works-grid,
+  .loading-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .page-hero {
+    padding-top: 40px;
+  }
+}
+</style>

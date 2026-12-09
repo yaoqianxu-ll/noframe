@@ -10,7 +10,15 @@
 
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import { darkTheme, dateZhCN, zhCN, type GlobalThemeOverrides } from 'naive-ui'
+import {
+  NConfigProvider,
+  NDialogProvider,
+  NMessageProvider,
+  darkTheme,
+  dateZhCN,
+  zhCN,
+  type GlobalThemeOverrides,
+} from 'naive-ui'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {

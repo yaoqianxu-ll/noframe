@@ -1,9 +1,254 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center">
-    <div class="text-center">
-      <p class="eyebrow mb-4">NOFRAME / BUILDING</p>
-      <h1 class="display-title text-4xl">笔记详情</h1>
-      <p class="mt-5 text-fog">该页面将在后续阶段实现。</p>
+  <div>
+    <ReadingProgress />
+    <div v-if="loading" class="container-nf loading">
+      <div class="skeleton skeleton-title" />
+      <div class="skeleton skeleton-line" v-for="i in 6" :key="i" />
     </div>
-  </main>
+
+    <div v-else-if="error" class="container-nf error-state">
+      <p class="eyebrow mb-5">NOTE NOT FOUND</p>
+      <h1 class="display-title text-5xl">笔记不存在</h1>
+      <p class="mt-5 text-fog">{{ error }}</p>
+      <RouterLink to="/notes" class="mt-10 inline-block border border-paper/20 px-6 py-3 font-mono text-[10px] uppercase tracking-[0.2em] hover:border-acid hover:text-acid">
+        返回 Notes
+      </RouterLink>
+    </div>
+
+    <article v-else-if="note" class="note-article">
+      <header class="container-nf note-hero">
+        <div class="breadcrumb">
+          <RouterLink to="/notes">Notes</RouterLink>
+          <span>/</span>
+          <span>{{ note.categoryName || '笔记' }}</span>
+        </div>
+        <h1>{{ note.title }}</h1>
+        <p v-if="note.summary" class="summary">{{ note.summary }}</p>
+        <div class="meta">
+          <span>{{ formatDate(note.publishTime || note.createTime) }}</span>
+          <span class="divider" />
+          <span>{{ note.viewCount }} 阅读</span>
+          <span v-if="note.categoryName" class="divider" />
+          <span v-if="note.categoryName">{{ note.categoryName }}</span>
+        </div>
+        <div v-if="note.tags?.length" class="tags">
+          <span v-for="tag in note.tags" :key="tag.id"># {{ tag.name }}</span>
+        </div>
+      </header>
+
+      <div class="container-nf note-layout">
+        <div class="note-content prose-noframe" v-html="html" />
+        <aside v-if="toc.length" class="note-toc">
+          <p class="toc-title">ON THIS PAGE</p>
+          <a v-for="item in toc" :key="item.id" :href="`#${item.id}`" :class="{ sub: item.level === 3 }">{{ item.text }}</a>
+          <RouterLink to="/notes" class="back-link"><ArrowLeft :size="13" /> 所有笔记</RouterLink>
+        </aside>
+      </div>
+    </article>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { ArrowLeft } from 'lucide-vue-next'
+import ReadingProgress from '@/components/ReadingProgress.vue'
+import { getNoteBySlug, type NoteVO } from '@/api/content'
+import { useMarkdown } from '@/composables/useMarkdown'
+import { useSeo } from '@/composables/useSeo'
+import { formatDate } from '@/lib/utils'
+
+const route = useRoute()
+const note = ref<NoteVO | null>(null)
+const loading = ref(true)
+const error = ref('')
+
+const contentRef = computed(() => note.value?.content)
+const { html, toc } = useMarkdown(contentRef)
+
+useSeo(() => {
+  const data = note.value
+  return {
+    title: data ? (data.seoTitle || data.title) : '笔记',
+    description: data?.seoDescription || data?.summary,
+    keywords: data?.seoKeywords || data?.tags?.map((tag) => tag.name).join(',') || '',
+    type: 'article',
+    canonical: data ? `/notes/${data.slug}` : undefined,
+    publishedTime: data?.publishTime,
+    modifiedTime: data?.updateTime,
+    author: 'NOFRAME',
+    jsonLd: data
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'TechArticle',
+          headline: data.title,
+          description: data.summary,
+          datePublished: data.publishTime,
+          dateModified: data.updateTime,
+          author: { '@type': 'Person', name: 'NOFRAME' },
+        }
+      : undefined,
+  }
+})
+
+onMounted(async () => {
+  try {
+    note.value = await getNoteBySlug(String(route.params.slug))
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<style scoped>
+.loading {
+  padding-top: 80px;
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(242, 239, 233, 0.04), rgba(242, 239, 233, 0.08), rgba(242, 239, 233, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+.skeleton-title {
+  height: 100px;
+  width: 60%;
+  margin-bottom: 24px;
+}
+.skeleton-line {
+  height: 15px;
+  margin-bottom: 14px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.error-state {
+  padding: 120px 20px;
+  min-height: 60vh;
+}
+.note-hero {
+  padding-top: 64px;
+  padding-bottom: 40px;
+  max-width: 1000px;
+}
+.breadcrumb {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.3);
+}
+.breadcrumb a {
+  color: rgba(242, 239, 233, 0.5);
+}
+.breadcrumb a:hover {
+  color: #c8ff2e;
+}
+.note-hero h1 {
+  margin: 0;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(36px, 5vw, 68px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.summary {
+  margin: 22px 0 0;
+  max-width: 680px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: rgba(242, 239, 233, 0.45);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(242, 239, 233, 0.35);
+}
+.divider {
+  width: 1px;
+  height: 11px;
+  background: rgba(242, 239, 233, 0.15);
+}
+.tags {
+  display: flex;
+  gap: 16px;
+  margin-top: 22px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgba(200, 255, 46, 0.55);
+}
+.note-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 72px;
+  align-items: start;
+  padding-top: 32px;
+  border-top: 1px solid rgba(242, 239, 233, 0.1);
+}
+.note-content {
+  max-width: 760px;
+  padding-bottom: 80px;
+}
+.note-toc {
+  position: sticky;
+  top: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.toc-title {
+  margin: 0 0 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgba(242, 239, 233, 0.3);
+}
+.note-toc a {
+  padding: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(242, 239, 233, 0.4);
+  transition: color 0.2s;
+}
+.note-toc a.sub {
+  padding-left: 14px;
+  font-size: 11px;
+}
+.note-toc a:hover {
+  color: #c8ff2e;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 239, 233, 0.4);
+}
+.back-link:hover {
+  color: #c8ff2e;
+}
+@media (max-width: 960px) {
+  .note-layout {
+    grid-template-columns: 1fr;
+  }
+  .note-toc {
+    display: none;
+  }
+}
+</style>

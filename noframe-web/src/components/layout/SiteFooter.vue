@@ -1,0 +1,194 @@
+<template>
+  <footer class="site-footer">
+    <div class="container-nf">
+      <div class="footer-top">
+        <div>
+          <p class="eyebrow mb-5">LET'S BUILD SOMETHING</p>
+          <a v-if="site.contactEmail" :href="`mailto:${site.contactEmail}`" class="contact-link">
+            {{ site.contactEmail }}
+            <ArrowUpRight :size="22" />
+          </a>
+        </div>
+        <div class="footer-columns">
+          <div>
+            <p class="column-title">Sitemap</p>
+            <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="footer-link">{{ item.label }}</RouterLink>
+            <RouterLink to="/search" class="footer-link">Search</RouterLink>
+          </div>
+          <div>
+            <p class="column-title">Social</p>
+            <a
+              v-for="link in site.socialLinks"
+              :key="link.name"
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-link"
+            >
+              {{ link.name }}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-brand">
+        <span>{{ site.siteName.toUpperCase() }}</span>
+        <span class="footer-brand-mark">®</span>
+      </div>
+
+      <div class="footer-bottom">
+        <p v-if="site.footer?.showCopyright">
+          © {{ site.footer?.copyrightYear }} {{ site.footer?.copyrightOwner }}
+          <span v-if="site.footer?.copyrightStatement"> · {{ site.footer.copyrightStatement }}</span>
+        </p>
+        <p class="powered">{{ site.footer?.poweredBy }}</p>
+        <div class="filing">
+          <a
+            v-if="site.footer?.showIcp && site.footer?.icpNumber"
+            :href="site.footer.icpLink || 'https://beian.miit.gov.cn/'"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ site.footer.icpNumber }}
+          </a>
+          <a
+            v-if="site.footer?.showPolice && site.footer?.policeNumber"
+            :href="site.footer.policeLink || 'https://www.beian.gov.cn/'"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ site.footer.policeNumber }}
+          </a>
+        </div>
+      </div>
+      <p v-if="site.footer?.footerExtra" class="footer-extra">{{ site.footer.footerExtra }}</p>
+    </div>
+  </footer>
+</template>
+
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import { ArrowUpRight } from 'lucide-vue-next'
+import { useSiteStore } from '@/stores/site'
+
+const site = useSiteStore()
+const navItems = [
+  { label: 'Journal', to: '/journal' },
+  { label: 'Works', to: '/works' },
+  { label: 'Lab', to: '/lab' },
+  { label: 'Notes', to: '/notes' },
+  { label: 'About', to: '/about' },
+]
+</script>
+
+<style scoped>
+.site-footer {
+  position: relative;
+  margin-top: 120px;
+  border-top: 1px solid rgba(242, 239, 233, 0.1);
+  padding-top: 72px;
+  overflow: hidden;
+}
+.footer-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 48px;
+  flex-wrap: wrap;
+  padding-bottom: 64px;
+  border-bottom: 1px solid rgba(242, 239, 233, 0.08);
+}
+.contact-link {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 10px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(24px, 3.2vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #f2efe9;
+  transition: color 0.25s;
+  word-break: break-all;
+}
+.contact-link:hover {
+  color: #c8ff2e;
+}
+.footer-columns {
+  display: flex;
+  gap: 80px;
+}
+.column-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 233, 0.35);
+  margin-bottom: 18px;
+}
+.footer-link {
+  display: block;
+  margin-bottom: 10px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: rgba(242, 239, 233, 0.6);
+  transition: color 0.2s, transform 0.2s;
+}
+.footer-link:hover {
+  color: #c8ff2e;
+  transform: translateX(3px);
+}
+.footer-brand {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 40px 0 8px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(64px, 17vw, 280px);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+  color: rgba(242, 239, 233, 0.07);
+  user-select: none;
+}
+.footer-brand-mark {
+  font-size: clamp(14px, 2vw, 28px);
+  color: rgba(200, 255, 46, 0.5);
+}
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 28px 0;
+  border-top: 1px solid rgba(242, 239, 233, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(242, 239, 233, 0.35);
+}
+.filing {
+  display: flex;
+  gap: 18px;
+}
+.filing a {
+  color: rgba(242, 239, 233, 0.4);
+  transition: color 0.2s;
+}
+.filing a:hover {
+  color: #c8ff2e;
+}
+.footer-extra {
+  padding: 0 0 24px;
+  font-size: 11px;
+  color: rgba(242, 239, 233, 0.3);
+  white-space: pre-wrap;
+}
+@media (max-width: 768px) {
+  .footer-columns {
+    gap: 48px;
+  }
+  .footer-brand {
+    padding-top: 24px;
+  }
+}
+</style>

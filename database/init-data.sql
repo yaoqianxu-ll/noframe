@@ -159,7 +159,7 @@ INSERT INTO `blog_project` (`id`, `title`, `slug`, `summary`, `cover`, `content`
  'Spring Boot,Aliyun OSS,Vue 3', '', '', 1, 1, 2, 210),
 (3, '可视化数据面板', 'data-dashboard', '基于 ECharts 的运营数据可视化面板，展示访问趋势、内容与用户增长。', 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&q=80',
  '## 功能\n\n- 访问趋势折线图\n- 内容分布饼图\n- 用户增长柱状图\n- 热门文章排行\n\n## 设计\n\n深色主题，强调数据本身，弱化装饰元素。',
- 'Vue 3,ECharts,TypeScript', '', '', 1, 0, 3, 160);
+ 'Vue 3,ECharts,TypeScript', '', '', 1, 1, 3, 160);
 
 INSERT INTO `blog_project_tag` (`project_id`, `tag_id`) VALUES (1, 1), (1, 2), (1, 3), (2, 2), (3, 1), (3, 8);
 

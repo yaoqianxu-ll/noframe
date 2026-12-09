@@ -1,0 +1,129 @@
+<template>
+  <div class="grain flex min-h-screen flex-col bg-ink">
+    <div v-if="announcementVisible" class="announcement">
+      <div class="container-nf announcement-inner">
+        <span class="announcement-dot" />
+        <p>{{ site.announcement }}</p>
+        <button aria-label="关闭公告" @click="dismissAnnouncement">
+          <X :size="13" />
+        </button>
+      </div>
+    </div>
+
+    <SiteHeader />
+
+    <main class="flex-1">
+      <div v-if="site.maintenanceMode" class="maintenance">
+        <p class="eyebrow mb-6">SYSTEM MAINTENANCE</p>
+        <h1 class="display-title text-6xl md:text-8xl">维护中</h1>
+        <p class="mt-8 max-w-md text-center text-sm leading-relaxed text-fog">
+          {{ site.maintenanceTip || '站点正在进行维护，请稍后访问。' }}
+        </p>
+        <a v-if="site.contactEmail" :href="`mailto:${site.contactEmail}`" class="mt-10 border border-paper/20 px-6 py-3 font-mono text-xs uppercase tracking-widest hover:border-acid hover:text-acid">
+          {{ site.contactEmail }}
+        </a>
+      </div>
+      <RouterView v-else v-slot="{ Component }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="route.fullPath" />
+        </Transition>
+      </RouterView>
+    </main>
+
+    <SiteFooter />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
+import { X } from 'lucide-vue-next'
+import SiteHeader from './SiteHeader.vue'
+import SiteFooter from './SiteFooter.vue'
+import { useSiteStore } from '@/stores/site'
+import { useAuthStore } from '@/stores/auth'
+
+const site = useSiteStore()
+const auth = useAuthStore()
+const route = useRoute()
+const dismissed = ref(sessionStorage.getItem('noframe_announcement_dismissed') === '1')
+
+const announcementVisible = computed(() => !!site.announcement && !dismissed.value)
+
+function dismissAnnouncement() {
+  dismissed.value = true
+  sessionStorage.setItem('noframe_announcement_dismissed', '1')
+}
+
+onMounted(async () => {
+  await site.ensureLoaded()
+  if (auth.isLoggedIn) {
+    await auth.fetchMe()
+  }
+})
+</script>
+
+<style scoped>
+.announcement {
+  border-bottom: 1px solid rgba(200, 255, 46, 0.18);
+  background: rgba(200, 255, 46, 0.06);
+}
+.announcement-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.announcement-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: #c8ff2e;
+  box-shadow: 0 0 10px rgba(200, 255, 46, 0.8);
+}
+.announcement-inner p {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: rgba(242, 239, 233, 0.7);
+}
+.announcement-inner button {
+  color: rgba(242, 239, 233, 0.4);
+  transition: color 0.2s;
+}
+.announcement-inner button:hover {
+  color: #c8ff2e;
+}
+.maintenance {
+  display: flex;
+  min-height: 70vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 24px;
+}
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+}
+</style>

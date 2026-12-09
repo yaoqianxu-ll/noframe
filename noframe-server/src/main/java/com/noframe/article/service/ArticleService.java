@@ -175,9 +175,7 @@ public class ArticleService {
     }
 
     private void increaseViewCount(Long id) {
-        articleMapper.update(null, new LambdaUpdateWrapper<BlogArticle>()
-                .eq(BlogArticle::getId, id)
-                .setSql("view_count = view_count + 1"));
+        articleMapper.incrementViewCount(id);
     }
 
     private void validateCategory(Long categoryId) {
