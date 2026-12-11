@@ -1,0 +1,343 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import {
+  acceptChatInvite,
+  createChatRoom,
+  getChatRoom,
+  inviteToRoom,
+  listChatRooms,
+  markChatRead,
+  openPrivateChat,
+  pageChatMessages,
+  sendChatMessage,
+  shareArticleToChat,
+  type ChatMemberVO,
+  type ChatMessageVO,
+  type ChatReadEvent,
+  type ChatRoomVO,
+} from '@/api/chat'
+import { useAuthStore } from '@/stores/auth'
+import { useRealtimeStore } from '@/stores/realtime'
+
+function previewOf(message: ChatMessageVO) {
+  if (message.msgType === 'IMAGE') return '[图片]'
+  if (message.msgType === 'ARTICLE') return `[文章] ${message.articleTitle || ''}`.trim()
+  return message.content || ''
+}
+
+export const useChatStore = defineStore('chat', () => {
+  const auth = useAuthStore()
+  const realtime = useRealtimeStore()
+
+  const rooms = ref<ChatRoomVO[]>([])
+  const roomsLoading = ref(false)
+  const activeRoomId = ref<number | null>(null)
+  const messagesByRoom = ref<Record<number, ChatMessageVO[]>>({})
+  const membersByRoom = ref<Record<number, ChatMemberVO[]>>({})
+  const loadingMessages = ref(false)
+  const hasMoreByRoom = ref<Record<number, boolean>>({})
+  const initialized = ref(false)
+
+  let offMessage: (() => void) | undefined
+  let offRead: (() => void) | undefined
+  let offJoined: (() => void) | undefined
+  let offRoomUpdated: (() => void) | undefined
+  let offConnected: (() => void) | undefined
+  let lastSentRead: Record<number, number> = {}
+
+  const activeRoom = computed(() => rooms.value.find((room) => room.id === activeRoomId.value) || null)
+  const activeMessages = computed(() => {
+    if (!activeRoomId.value) return []
+    return messagesByRoom.value[activeRoomId.value] || []
+  })
+  const activeMembers = computed(() => {
+    if (!activeRoomId.value) return []
+    return membersByRoom.value[activeRoomId.value] || activeRoom.value?.members || []
+  })
+  const unreadTotal = computed(() => rooms.value.reduce((sum, room) => sum + (room.unreadCount || 0), 0))
+
+  function roomPreview(room: ChatRoomVO) {
+    return room.lastMessagePreview || '还没有消息'
+  }
+
+  function sortRooms() {
+    rooms.value = [...rooms.value].sort((a, b) => {
+      const at = a.lastMessageTime ? new Date(a.lastMessageTime.replace(' ', 'T')).getTime() : 0
+      const bt = b.lastMessageTime ? new Date(b.lastMessageTime.replace(' ', 'T')).getTime() : 0
+      return bt - at
+    })
+  }
+
+  function upsertRoom(room: ChatRoomVO) {
+    const index = rooms.value.findIndex((item) => item.id === room.id)
+    if (index >= 0) {
+      rooms.value[index] = { ...rooms.value[index], ...room }
+    } else {
+      rooms.value = [room, ...rooms.value]
+    }
+    sortRooms()
+  }
+
+  function setMembers(roomId: number, members: ChatMemberVO[]) {
+    membersByRoom.value = { ...membersByRoom.value, [roomId]: members }
+    const room = rooms.value.find((item) => item.id === roomId)
+    if (room) room.members = members
+  }
+
+  function updateReadCursor(event: ChatReadEvent) {
+    const members = membersByRoom.value[event.roomId]
+    if (members) {
+      membersByRoom.value = {
+        ...membersByRoom.value,
+        [event.roomId]: members.map((member) =>
+          member.userId === event.userId
+            ? { ...member, lastReadMessageId: Math.max(member.lastReadMessageId || 0, event.lastReadMessageId) }
+            : member,
+        ),
+      }
+    }
+    const room = rooms.value.find((item) => item.id === event.roomId)
+    if (room?.members) {
+      room.members = room.members.map((member) =>
+        member.userId === event.userId
+          ? { ...member, lastReadMessageId: Math.max(member.lastReadMessageId || 0, event.lastReadMessageId) }
+          : member,
+      )
+    }
+  }
+
+  function applyIncomingMessage(message: ChatMessageVO) {
+    const list = messagesByRoom.value[message.roomId] || []
+    if (!list.some((item) => item.id === message.id || (message.clientMsgId && item.clientMsgId === message.clientMsgId))) {
+      messagesByRoom.value = {
+        ...messagesByRoom.value,
+        [message.roomId]: [...list, message].sort((a, b) => a.id - b.id),
+      }
+    }
+    const room = rooms.value.find((item) => item.id === message.roomId)
+    if (room) {
+      room.lastMessageId = message.id
+      room.lastMessagePreview = previewOf(message)
+      room.lastMessageTime = message.createTime
+      if (message.senderId !== auth.user?.id) {
+        room.unreadCount = (room.unreadCount || 0) + 1
+      }
+      sortRooms()
+    } else if (message.senderId !== auth.user?.id) {
+      void loadRooms()
+    }
+  }
+
+  async function loadRooms() {
+    if (!auth.isLoggedIn) return
+    roomsLoading.value = true
+    try {
+      const data = await listChatRooms()
+      rooms.value = data
+    } finally {
+      roomsLoading.value = false
+    }
+  }
+
+  async function loadMessages(roomId: number, beforeId?: number) {
+    if (loadingMessages.value) return
+    loadingMessages.value = true
+    try {
+      const page = await pageChatMessages(roomId, { beforeId, pageSize: 30 })
+      const existing = messagesByRoom.value[roomId] || []
+      const merged = [...page, ...existing.filter((item) => !page.some((next) => next.id === item.id))]
+        .sort((a, b) => a.id - b.id)
+      messagesByRoom.value = { ...messagesByRoom.value, [roomId]: merged }
+      hasMoreByRoom.value = { ...hasMoreByRoom.value, [roomId]: page.length >= 30 }
+    } finally {
+      loadingMessages.value = false
+    }
+  }
+
+  async function openRoom(roomId: number) {
+    activeRoomId.value = roomId
+    const room = rooms.value.find((item) => item.id === roomId)
+    if (room) room.unreadCount = 0
+    const detail = await getChatRoom(roomId)
+    upsertRoom(detail)
+    if (detail.members) setMembers(roomId, detail.members)
+    if (!messagesByRoom.value[roomId]) {
+      await loadMessages(roomId)
+    }
+    const list = messagesByRoom.value[roomId] || []
+    if (list.length) await markRead(list[list.length - 1].id)
+  }
+
+  async function loadOlder() {
+    if (!activeRoomId.value) return
+    const list = messagesByRoom.value[activeRoomId.value] || []
+    if (!list.length) return
+    await loadMessages(activeRoomId.value, list[0].id)
+  }
+
+  async function markRead(messageId: number) {
+    const roomId = activeRoomId.value
+    if (!roomId || !messageId) return
+    if ((lastSentRead[roomId] || 0) >= messageId) return
+    lastSentRead = { ...lastSentRead, [roomId]: messageId }
+    const room = rooms.value.find((item) => item.id === roomId)
+    if (room) room.unreadCount = 0
+    if (!realtime.send('CHAT_READ', { roomId, messageId })) {
+      try {
+        await markChatRead(roomId, messageId)
+      } catch {
+        // 网络恢复后重试
+      }
+    }
+  }
+
+  function buildClientId() {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  }
+
+  async function sendMessage(payload: {
+    msgType: ChatMessageVO['msgType']
+    content: string
+    articleId?: number
+  }): Promise<'ws' | 'rest'> {
+    const roomId = activeRoomId.value
+    if (!roomId) return 'rest'
+    const clientMsgId = buildClientId()
+    const sent = realtime.send('CHAT_SEND', {
+      roomId,
+      msgType: payload.msgType,
+      content: payload.content,
+      articleId: payload.articleId,
+      clientMsgId,
+    })
+    if (sent) return 'ws'
+    const message = await sendChatMessage(roomId, { ...payload, clientMsgId })
+    applyIncomingMessage(message)
+    return 'rest'
+  }
+
+  async function shareArticle(articleId: number, target: { roomId?: number; userId?: number }) {
+    const message = await shareArticleToChat({ articleId, ...target })
+    if (target.roomId) {
+      if (target.roomId !== activeRoomId.value) {
+        await openRoom(target.roomId)
+      }
+      applyIncomingMessage(message)
+    }
+    return message
+  }
+
+  async function createGroup(name: string, memberIds: number[]) {
+    const room = await createChatRoom({ name, memberIds })
+    upsertRoom(room)
+    await openRoom(room.id)
+    return room
+  }
+
+  async function startPrivate(userId: number) {
+    const room = await openPrivateChat(userId)
+    upsertRoom(room)
+    await openRoom(room.id)
+    return room
+  }
+
+  async function invite(roomId: number, userIds: number[]) {
+    await inviteToRoom(roomId, userIds)
+  }
+
+  async function acceptInvite(notificationId: number) {
+    const room = await acceptChatInvite(notificationId)
+    upsertRoom(room)
+    await openRoom(room.id)
+    return room
+  }
+
+  function readCount(message: ChatMessageVO) {
+    return activeMembers.value.filter(
+      (member) => member.userId !== message.senderId && (member.lastReadMessageId || 0) >= message.id,
+    ).length
+  }
+
+  function readMembers(message: ChatMessageVO) {
+    return activeMembers.value.filter(
+      (member) => member.userId !== message.senderId && (member.lastReadMessageId || 0) >= message.id,
+    )
+  }
+
+  function init() {
+    if (initialized.value || !auth.isLoggedIn) return
+    initialized.value = true
+    offMessage = realtime.on('CHAT_MESSAGE', (data) => applyIncomingMessage(data as ChatMessageVO))
+    offRead = realtime.on('CHAT_READ', (data) => updateReadCursor(data as ChatReadEvent))
+    offJoined = realtime.on('ROOM_JOINED', () => {
+      void loadRooms()
+    })
+    offConnected = realtime.on('CONNECTED', async () => {
+      await loadRooms()
+      if (activeRoomId.value) {
+        await loadMessages(activeRoomId.value)
+        const detail = await getChatRoom(activeRoomId.value)
+        upsertRoom(detail)
+        if (detail.members) setMembers(activeRoomId.value, detail.members)
+      }
+    })
+    offRoomUpdated = realtime.on('ROOM_UPDATED', async (data) => {
+      const roomId = (data as { roomId?: number } | null)?.roomId
+      await loadRooms()
+      if (roomId && roomId === activeRoomId.value) {
+        const detail = await getChatRoom(roomId)
+        upsertRoom(detail)
+        if (detail.members) setMembers(roomId, detail.members)
+      }
+    })
+    void loadRooms()
+  }
+
+  function reset() {
+    offMessage?.()
+    offRead?.()
+    offJoined?.()
+    offRoomUpdated?.()
+    offConnected?.()
+    offMessage = undefined
+    offRead = undefined
+    offJoined = undefined
+    offRoomUpdated = undefined
+    offConnected = undefined
+    initialized.value = false
+    rooms.value = []
+    activeRoomId.value = null
+    messagesByRoom.value = {}
+    membersByRoom.value = {}
+    lastSentRead = {}
+  }
+
+  return {
+    rooms,
+    roomsLoading,
+    activeRoomId,
+    activeRoom,
+    activeMessages,
+    activeMembers,
+    loadingMessages,
+    hasMoreByRoom,
+    unreadTotal,
+    roomPreview,
+    loadRooms,
+    loadMessages,
+    openRoom,
+    loadOlder,
+    markRead,
+    sendMessage,
+    shareArticle,
+    createGroup,
+    startPrivate,
+    invite,
+    acceptInvite,
+    readCount,
+    readMembers,
+    init,
+    reset,
+  }
+})

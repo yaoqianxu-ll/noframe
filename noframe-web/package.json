@@ -19,6 +19,7 @@
     "highlight.js": "^11.11.0",
     "lucide-vue-next": "^0.468.0",
     "marked": "^15.0.4",
+    "md-editor-v3": "^7.1.2",
     "pinia": "^2.3.0",
     "radix-vue": "^1.9.12",
     "tailwind-merge": "^2.6.0",

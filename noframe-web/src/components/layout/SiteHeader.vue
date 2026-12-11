@@ -41,6 +41,11 @@
         <RouterLink to="/search" class="icon-btn" aria-label="搜索">
           <Search :size="17" />
         </RouterLink>
+        <RouterLink v-if="auth.isLoggedIn" to="/chat" class="icon-btn chat-btn" aria-label="消息中心">
+          <MessageSquare :size="17" />
+          <span v-if="chat.unreadTotal > 0" class="chat-badge">{{ chat.unreadTotal > 99 ? '99+' : chat.unreadTotal }}</span>
+        </RouterLink>
+        <NotificationBell v-if="auth.isLoggedIn" />
         <RouterLink v-if="!auth.isLoggedIn" to="/login" class="login-link">登录</RouterLink>
         <RouterLink v-else to="/profile" class="avatar" :title="auth.displayName">
           <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
@@ -79,6 +84,14 @@
             <span>{{ formatIndex(navItems.length + 1) }}</span>
             搜索
           </RouterLink>
+          <RouterLink v-if="auth.isLoggedIn" to="/studio" class="mobile-link" @click="menuOpen = false">
+            <span>{{ formatIndex(navItems.length + 2) }}</span>
+            创作中心
+          </RouterLink>
+          <RouterLink v-if="auth.isLoggedIn" to="/chat" class="mobile-link" @click="menuOpen = false">
+            <span>{{ formatIndex(navItems.length + 3) }}</span>
+            消息
+          </RouterLink>
         </nav>
         <div class="mobile-bottom">
           <RouterLink v-if="!auth.isLoggedIn" to="/login" @click="menuOpen = false">登录 / 注册 →</RouterLink>
@@ -92,14 +105,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Menu, Search, X } from 'lucide-vue-next'
+import { Menu, MessageSquare, Search, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
+import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
 
 const site = useSiteStore()
 const auth = useAuthStore()
+const chat = useChatStore()
 const route = useRoute()
 const scrolled = ref(false)
 const menuOpen = ref(false)
@@ -256,6 +272,26 @@ onBeforeUnmount(() => {
   color: rgb(var(--acid-rgb));
   border-color: rgb(var(--acid-rgb) / 0.5);
   transform: translateY(-1px);
+}
+.chat-btn {
+  position: relative;
+}
+.chat-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  line-height: 1;
+  border: 2px solid rgb(var(--ink-rgb));
 }
 .login-link {
   font-family: 'JetBrains Mono', monospace;

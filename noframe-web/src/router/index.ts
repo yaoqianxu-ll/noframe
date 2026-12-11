@@ -26,6 +26,28 @@ const router = createRouter({
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
       ],
     },
+    {
+      path: '/studio',
+      component: () => import('@/components/layout/WorkspaceShell.vue'),
+      children: [
+        { path: '', name: 'studio', component: () => import('@/views/studio/StudioView.vue'), meta: { requiresAuth: true } },
+        { path: 'edit/:id?', name: 'studio-edit', component: () => import('@/views/studio/StudioEditView.vue'), meta: { requiresAuth: true } },
+      ],
+    },
+    {
+      path: '/chat',
+      component: () => import('@/components/layout/WorkspaceShell.vue'),
+      children: [
+        { path: '', name: 'chat', component: () => import('@/views/chat/ChatView.vue'), meta: { requiresAuth: true } },
+      ],
+    },
+    {
+      path: '/notifications',
+      component: () => import('@/components/layout/WorkspaceShell.vue'),
+      children: [
+        { path: '', name: 'notifications', component: () => import('@/views/notification/NotificationView.vue'), meta: { requiresAuth: true } },
+      ],
+    },
     { path: '/login', name: 'login', component: () => import('@/views/auth/LoginView.vue') },
     { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue') },
     { path: '/profile', name: 'profile', component: () => import('@/views/auth/ProfileView.vue') },
@@ -35,7 +57,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const token = localStorage.getItem('noframe_token')
-  if (to.name === 'profile' && !token) {
+  if ((to.name === 'profile' || to.meta.requiresAuth) && !token) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   return true
@@ -69,6 +91,10 @@ router.afterEach((to) => {
     notes: 'Notes · 笔记',
     about: 'About · 关于',
     search: 'Search · 搜索',
+    studio: 'Studio · 创作中心',
+    'studio-edit': 'Studio · 写文章',
+    chat: 'Chat · 消息',
+    notifications: '通知中心',
     login: '登录',
     register: '注册',
     profile: '个人中心',

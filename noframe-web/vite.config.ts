@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const apiTarget = process.env.VITE_API_TARGET || 'http://localhost:8080'
+const wsTarget = process.env.VITE_WS_TARGET || 'http://localhost:8090'
 
 export default defineConfig({
   plugins: [vue()],
@@ -22,6 +23,11 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
       },
+      '/ws': {
+        target: wsTarget,
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
   preview: {
@@ -34,6 +40,11 @@ export default defineConfig({
       '/uploads': {
         target: apiTarget,
         changeOrigin: true,
+      },
+      '/ws': {
+        target: wsTarget,
+        changeOrigin: true,
+        ws: true,
       },
     },
   },

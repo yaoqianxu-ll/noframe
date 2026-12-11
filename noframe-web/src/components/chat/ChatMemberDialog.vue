@@ -1,0 +1,192 @@
+<template>
+  <Teleport to="body">
+    <Transition name="fade">
+      <div v-if="open" class="mask" @click.self="emit('close')">
+        <div class="dialog">
+          <header>
+            <p class="eyebrow">MEMBER</p>
+            <button aria-label="关闭" @click="emit('close')">✕</button>
+          </header>
+          <div class="profile">
+            <ChatAvatar :src="member?.avatar" :name="member?.nickname || member?.username" :size="76" :online="member?.online" />
+            <h3>{{ member?.nickname || member?.username }}</h3>
+            <p class="username">@{{ member?.username || 'member' }}</p>
+            <div class="tags">
+              <span>{{ roleLabel }}</span>
+              <span :class="{ online: member?.online }">{{ member?.online ? '在线' : '离线' }}</span>
+            </div>
+          </div>
+          <div class="meta">
+            <div>
+              <span>加入时间</span>
+              <strong>{{ member?.joinTime ? formatDateTime(member.joinTime) : '—' }}</strong>
+            </div>
+            <div>
+              <span>最后已读</span>
+              <strong>#{{ member?.lastReadMessageId || 0 }}</strong>
+            </div>
+          </div>
+          <BaseButton v-if="member && member.userId !== auth.user?.id" class="msg-btn" @click="message">
+            发私信
+          </BaseButton>
+          <p v-if="error" class="msg-error">{{ error }}</p>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import ChatAvatar from './ChatAvatar.vue'
+import type { ChatMemberVO } from '@/api/chat'
+import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
+import { formatDateTime } from '@/lib/utils'
+
+const props = defineProps<{
+  open: boolean
+  member?: ChatMemberVO | null
+}>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+
+const auth = useAuthStore()
+const chat = useChatStore()
+const router = useRouter()
+const error = ref('')
+
+const roleLabel = computed(() => {
+  if (props.member?.role === 'OWNER') return '群主'
+  if (props.member?.role === 'ADMIN') return '管理员'
+  return '成员'
+})
+
+async function message() {
+  if (!props.member) return
+  error.value = ''
+  try {
+    await chat.startPrivate(props.member.userId)
+    emit('close')
+    await router.push('/chat')
+  } catch (err) {
+    error.value = (err as Error).message
+  }
+}
+</script>
+
+<style scoped>
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+}
+.dialog {
+  width: min(380px, 100%);
+  background: rgb(var(--ink-rgb));
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  box-shadow: 0 30px 100px rgb(0 0 0 / 0.5);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+header button {
+  color: rgb(var(--paper-rgb) / 0.4);
+  font-size: 14px;
+}
+header button:hover {
+  color: rgb(var(--acid-rgb));
+}
+.profile {
+  padding: 30px 20px 22px;
+  text-align: center;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.profile :deep(.chat-avatar) {
+  margin: 0 auto 14px;
+}
+.profile h3 {
+  margin: 0;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+.username {
+  margin: 5px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.tags {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tags span {
+  padding: 3px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  color: rgb(var(--paper-rgb) / 0.5);
+}
+.tags span.online {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.4);
+}
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: rgb(var(--paper-rgb) / 0.08);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
+}
+.meta div {
+  padding: 14px 20px;
+  background: rgb(var(--ink-rgb));
+}
+.meta span {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgb(var(--paper-rgb) / 0.3);
+}
+.meta strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--paper-rgb) / 0.7);
+}
+.msg-btn {
+  width: calc(100% - 40px);
+  margin: 18px 20px 20px;
+}
+.msg-error {
+  margin: 0 20px 16px;
+  font-size: 11px;
+  color: rgb(var(--ember-rgb));
+  text-align: center;
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

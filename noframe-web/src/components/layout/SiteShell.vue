@@ -36,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import SiteHeader from './SiteHeader.vue'
@@ -44,9 +44,13 @@ import SiteFooter from './SiteFooter.vue'
 import ClickSpark from '@/components/bits/ClickSpark.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
+import { useRealtimeStore } from '@/stores/realtime'
+import { useChatStore } from '@/stores/chat'
 
 const site = useSiteStore()
 const auth = useAuthStore()
+const realtime = useRealtimeStore()
+const chat = useChatStore()
 const route = useRoute()
 const dismissed = ref(sessionStorage.getItem('noframe_announcement_dismissed') === '1')
 
@@ -57,10 +61,29 @@ function dismissAnnouncement() {
   sessionStorage.setItem('noframe_announcement_dismissed', '1')
 }
 
+function startRealtime() {
+  if (!auth.isLoggedIn) return
+  realtime.connect()
+  chat.init()
+}
+
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) {
+      startRealtime()
+    } else {
+      realtime.disconnect()
+      chat.reset()
+    }
+  },
+)
+
 onMounted(async () => {
   await site.ensureLoaded()
   if (auth.isLoggedIn) {
     await auth.fetchMe()
+    startRealtime()
   }
 })
 </script>

@@ -95,6 +95,10 @@
           </a>
         </div>
         <div class="article-actions">
+          <button class="action-btn" @click="openShare">
+            <Share2 :size="15" />
+            分享到聊天
+          </button>
           <button class="action-btn" @click="copyLink">
             <Link2 :size="15" />
             {{ copied ? '已复制链接' : '复制链接' }}
@@ -108,6 +112,12 @@
       <p v-if="interactionFeedback" class="interaction-feedback container-nf">{{ interactionFeedback }}</p>
 
       <CommentSection :article-id="article.id" :initial-count="article.commentCount" class="container-nf" />
+
+      <ShareArticleDialog
+        :open="shareOpen"
+        :article="article"
+        @close="shareOpen = false"
+      />
 
       <section v-if="related.length" class="related container-nf">
         <div class="related-head">
@@ -129,9 +139,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle, Share2 } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import CommentSection from '@/components/CommentSection.vue'
+import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import { getArticleBySlug, pageArticles, type ArticleVO } from '@/api/content'
 import {
   favoriteArticle,
@@ -154,11 +165,20 @@ const related = ref<ArticleVO[]>([])
 const loading = ref(true)
 const error = ref('')
 const copied = ref(false)
+const shareOpen = ref(false)
 const interaction = ref<InteractionVO | null>(null)
 const interactionFeedback = ref('')
 
 const contentRef = computed(() => article.value?.content)
 const { html, toc } = useMarkdown(contentRef)
+
+function openShare() {
+  if (!auth.isLoggedIn) {
+    void router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  shareOpen.value = true
+}
 
 const readingTime = computed(() => {
   const length = article.value?.content?.length ?? 0
