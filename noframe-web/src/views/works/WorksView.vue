@@ -174,7 +174,7 @@ onMounted(async () => {
   left: 18px;
   padding: 5px 10px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;

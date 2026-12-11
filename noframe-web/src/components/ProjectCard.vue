@@ -112,7 +112,7 @@ defineProps<{ project: ProjectVO; index: number }>()
   left: 14px;
   padding: 4px 8px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;

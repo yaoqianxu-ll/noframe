@@ -211,7 +211,7 @@ onMounted(async () => {
   gap: 8px;
   padding: 12px 24px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -220,6 +220,7 @@ onMounted(async () => {
 }
 .demo-link:hover {
   background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .no-demo {
   font-family: 'JetBrains Mono', monospace;

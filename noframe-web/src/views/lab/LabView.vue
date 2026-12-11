@@ -160,7 +160,7 @@ onMounted(async () => {
 .chip.active {
   background: rgb(var(--acid-rgb));
   border-color: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
 }
 .lab-list {
   margin-top: 36px;

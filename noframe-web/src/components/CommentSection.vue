@@ -225,7 +225,7 @@ onMounted(load)
 .form-actions button {
   padding: 11px 24px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -234,6 +234,7 @@ onMounted(load)
 }
 .form-actions button:hover:not(:disabled) {
   background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .form-actions button:disabled {
   opacity: 0.35;

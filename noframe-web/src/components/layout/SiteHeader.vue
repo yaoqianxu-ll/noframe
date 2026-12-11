@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   width: 38px;
   height: 38px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
   font-size: 20px;

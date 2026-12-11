@@ -1,5 +1,10 @@
 <template>
-  <canvas ref="canvasRef" class="hyperspeed" aria-hidden="true" />
+  <canvas
+    ref="canvasRef"
+    class="hyperspeed"
+    :style="{ opacity: theme.isDark ? 0.72 : 0.16 }"
+    aria-hidden="true"
+  />
 </template>
 
 <script setup lang="ts">
@@ -54,7 +59,7 @@ function resize() {
 function starColor(alpha: number): string {
   return theme.isDark
     ? `rgba(200, 255, 46, ${alpha})`
-    : `rgba(23, 22, 20, ${alpha})`
+    : `rgba(90, 94, 102, ${alpha})`
 }
 
 function draw() {
@@ -143,6 +148,5 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.7;
 }
 </style>

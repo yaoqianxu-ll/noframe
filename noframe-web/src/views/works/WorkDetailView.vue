@@ -226,10 +226,11 @@ onMounted(async () => {
 }
 .link-primary {
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
 }
 .link-primary:hover {
   background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .link-ghost {
   border: 1px solid rgb(var(--paper-rgb) / 0.16);

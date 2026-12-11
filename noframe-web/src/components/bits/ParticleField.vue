@@ -12,15 +12,18 @@ interface Particle {
   vy: number
   r: number
   alpha: number
+  phase: number
 }
 
 const props = withDefaults(defineProps<{
   density?: number
   color?: string
+  opacity?: number
   interactive?: boolean
 }>(), {
   density: 64,
   color: '200, 255, 46',
+  opacity: 1,
   interactive: true,
 })
 
@@ -56,16 +59,19 @@ function createParticles() {
   particles = Array.from({ length: count }, () => ({
     x: Math.random() * width,
     y: Math.random() * height,
-    vx: (Math.random() - 0.5) * 0.32,
-    vy: (Math.random() - 0.5) * 0.32,
-    r: Math.random() * 1.8 + 0.6,
-    alpha: Math.random() * 0.55 + 0.2,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    r: Math.random() * 1.5 + 0.5,
+    alpha: Math.random() * 0.45 + 0.18,
+    phase: Math.random() * Math.PI * 2,
   }))
 }
 
-function step() {
+function step(time: number) {
   if (!ctx) return
   ctx.clearRect(0, 0, width, height)
+  const linkEnabled = width >= 768
+  const t = time / 1000
 
   for (const p of particles) {
     p.x += p.vx
@@ -84,24 +90,27 @@ function step() {
       }
     }
 
+    const twinkle = 0.72 + 0.28 * Math.sin(t * 0.9 + p.phase)
     ctx.beginPath()
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(${props.color}, ${p.alpha})`
+    ctx.fillStyle = `rgba(${props.color}, ${p.alpha * twinkle * props.opacity})`
     ctx.fill()
   }
 
-  for (let i = 0; i < particles.length; i++) {
-    for (let j = i + 1; j < particles.length; j++) {
-      const a = particles[i]
-      const b = particles[j]
-      const distance = Math.hypot(a.x - b.x, a.y - b.y)
-      if (distance < 118) {
-        ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        ctx.lineTo(b.x, b.y)
-        ctx.strokeStyle = `rgba(${props.color}, ${0.09 * (1 - distance / 118)})`
-        ctx.lineWidth = 0.6
-        ctx.stroke()
+  if (linkEnabled) {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const a = particles[i]
+        const b = particles[j]
+        const distance = Math.hypot(a.x - b.x, a.y - b.y)
+        if (distance < 104) {
+          ctx.beginPath()
+          ctx.moveTo(a.x, a.y)
+          ctx.lineTo(b.x, b.y)
+          ctx.strokeStyle = `rgba(${props.color}, ${0.07 * (1 - distance / 104) * props.opacity})`
+          ctx.lineWidth = 0.6
+          ctx.stroke()
+        }
       }
     }
   }
@@ -115,7 +124,7 @@ function drawStatic() {
   for (const p of particles) {
     ctx.beginPath()
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(${props.color}, ${p.alpha * 0.6})`
+    ctx.fillStyle = `rgba(${props.color}, ${p.alpha * 0.6 * props.opacity})`
     ctx.fill()
   }
 }

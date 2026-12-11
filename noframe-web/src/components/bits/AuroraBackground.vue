@@ -2,8 +2,8 @@
   <div class="aurora" aria-hidden="true">
     <div class="blob blob-a" />
     <div class="blob blob-b" />
-    <div class="blob blob-c" />
     <div class="grid-overlay" />
+    <div class="vignette" />
   </div>
 </template>
 
@@ -17,60 +17,54 @@
 .blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.5;
+  filter: blur(var(--fx-aura-blur, 80px));
   will-change: transform;
 }
 .blob-a {
-  width: 52vw;
-  height: 52vw;
-  left: -12vw;
-  top: -18vw;
-  background: radial-gradient(circle at 30% 30%, rgb(var(--acid-rgb) / 0.28), transparent 65%);
-  animation: drift-a 22s ease-in-out infinite alternate;
+  width: 46vw;
+  height: 46vw;
+  left: -14vw;
+  top: -20vw;
+  background: radial-gradient(circle at 40% 40%, var(--fx-aura-1), transparent 68%);
+  animation: drift-a 26s ease-in-out infinite alternate;
 }
 .blob-b {
-  width: 42vw;
-  height: 42vw;
-  right: -10vw;
-  bottom: -16vw;
-  background: radial-gradient(circle at 60% 40%, rgb(var(--ember-rgb) / 0.2), transparent 66%);
-  animation: drift-b 26s ease-in-out infinite alternate;
-}
-.blob-c {
-  width: 30vw;
-  height: 30vw;
-  left: 38%;
-  top: 24%;
-  background: radial-gradient(circle at 50% 50%, rgba(120, 120, 255, 0.14), transparent 70%);
-  animation: drift-c 30s ease-in-out infinite alternate;
+  width: 36vw;
+  height: 36vw;
+  right: -12vw;
+  top: 8%;
+  background: radial-gradient(circle at 50% 50%, var(--fx-aura-2), transparent 70%);
+  animation: drift-b 34s ease-in-out infinite alternate;
 }
 .grid-overlay {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(circle at 50% 35%, black 0%, transparent 78%);
-  -webkit-mask-image: radial-gradient(circle at 50% 35%, black 0%, transparent 78%);
+  background-image: radial-gradient(rgb(var(--paper-rgb) / var(--fx-grid-alpha, 0.06)) 1px, transparent 1px);
+  background-size: var(--fx-grid-size, 28px) var(--fx-grid-size, 28px);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, black 10%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, black 10%, transparent 78%);
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 120% 90% at 50% 20%, transparent 45%, rgb(var(--ink-rgb) / 0.55) 100%);
+}
+[data-theme='light'] .vignette {
+  background: radial-gradient(ellipse 120% 90% at 50% 20%, transparent 55%, rgb(var(--ink-rgb) / 0.85) 100%);
 }
 @keyframes drift-a {
   from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(8vw, 6vw, 0) scale(1.15); }
+  to { transform: translate3d(6vw, 4vw, 0) scale(1.12); }
 }
 @keyframes drift-b {
-  from { transform: translate3d(0, 0, 0) scale(1.05); }
-  to { transform: translate3d(-6vw, -5vw, 0) scale(0.95); }
-}
-@keyframes drift-c {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-4vw, 6vw, 0); }
+  from { transform: translate3d(0, 0, 0) scale(1.06); }
+  to { transform: translate3d(-5vw, 5vw, 0) scale(0.94); }
 }
 @media (prefers-reduced-motion: reduce) {
   .blob { animation: none; }
 }
 @media (max-width: 768px) {
-  .blob { filter: blur(60px); opacity: 0.38; }
+  .blob { filter: blur(48px); }
+  .blob-b { display: none; }
 }
 </style>

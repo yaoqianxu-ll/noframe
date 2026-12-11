@@ -1,9 +1,11 @@
 <template>
   <div>
     <section class="hero">
-      <LightRays />
-      <AuroraBackground />
-      <ParticleField :density="70" :color="particleColor" />
+      <div class="hero-bg" aria-hidden="true">
+        <AuroraBackground />
+        <LightRays />
+        <ParticleField :density="58" :color="particleColor" :opacity="theme.isDark ? 1 : 0.55" />
+      </div>
       <div class="container-nf hero-inner">
         <div class="hero-copy">
           <p class="eyebrow hero-eyebrow">NOFRAME / PERSONAL DIGITAL LAB</p>
@@ -211,7 +213,7 @@ import { formatDate } from '@/lib/utils'
 const site = useSiteStore()
 const theme = useThemeStore()
 const router = useRouter()
-const particleColor = computed(() => (theme.isDark ? '200, 255, 46' : '95, 122, 0'))
+const particleColor = computed(() => (theme.isDark ? '200, 255, 46' : '52, 56, 62'))
 
 const loading = ref(true)
 const banners = ref<BannerVO[]>([])
@@ -308,6 +310,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   justify-content: space-between;
   padding-top: 48px;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent 0, black 110px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 110px);
 }
 .hero-inner {
   position: relative;
@@ -408,10 +419,11 @@ onBeforeUnmount(() => {
 }
 .hero-btn--acid {
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
 }
 .hero-btn--acid:hover {
   background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
   transform: translateY(-2px);
 }
 .hero-btn--ghost {

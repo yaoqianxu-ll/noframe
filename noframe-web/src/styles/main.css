@@ -20,31 +20,53 @@
   --scrim-rgb: 11 11 12;
   --scrim-text-rgb: 242 239 233;
   --accent-on-dark-rgb: 200 255 46;
+  --on-acid-rgb: 11 11 12;
   --code-bg-rgb: 13 13 16;
   --code-text-rgb: 218 215 209;
+
+  /* 背景动效（VueBits 组件）取色与强度，随主题切换 */
+  --fx-grid-alpha: 0.06;
+  --fx-grid-size: 28px;
+  --fx-aura-1: rgb(200 255 46 / 0.17);
+  --fx-aura-2: rgb(96 132 255 / 0.14);
+  --fx-aura-blur: clamp(70px, 6vw, 110px);
+  --fx-beam: rgb(200 255 46 / 0.15);
+  --fx-beam-alt: rgb(226 240 255 / 0.08);
+  --fx-glow: rgb(200 255 46 / 0.1);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --ink-rgb: 244 241 234;
-  --paper-rgb: 23 22 20;
+  --ink-rgb: 255 255 255;
+  --paper-rgb: 17 17 19;
   --acid-rgb: 95 122 0;
   --ember-rgb: 184 67 31;
-  --fog-rgb: 107 104 98;
-  --surface-rgb: 255 253 248;
-  --surface-2-rgb: 250 247 240;
-  --surface-3-rgb: 240 236 227;
-  --surface-4-rgb: 235 230 220;
+  --fog-rgb: 108 108 112;
+  --surface-rgb: 255 255 255;
+  --surface-2-rgb: 250 250 251;
+  --surface-3-rgb: 245 245 246;
+  --surface-4-rgb: 240 240 242;
   --scrim-rgb: 11 11 12;
   --scrim-text-rgb: 242 239 233;
   --accent-on-dark-rgb: 200 255 46;
+  --on-acid-rgb: 255 255 255;
   --code-bg-rgb: 13 13 16;
   --code-text-rgb: 218 215 209;
+
+  --fx-grid-alpha: 0.05;
+  --fx-aura-1: rgb(95 122 0 / 0.055);
+  --fx-aura-2: rgb(72 108 235 / 0.04);
+  --fx-aura-blur: 64px;
+  --fx-beam: rgb(17 17 19 / 0.032);
+  --fx-beam-alt: rgb(17 17 19 / 0.022);
+  --fx-glow: rgb(95 122 0 / 0.04);
 }
 
 html {
   scroll-behavior: smooth;
   background: rgb(var(--ink-rgb));
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fog-rgb) / 0.45) transparent;
 }
 
 body {
@@ -54,7 +76,7 @@ body {
 
 ::selection {
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
 }
 
 /* 主题切换时的过渡，仅在切换瞬间启用，避免影响常规交互 */
@@ -66,21 +88,29 @@ html.theme-transition *::after {
     border-color 0.35s ease, fill 0.35s ease, stroke 0.35s ease !important;
 }
 
-/* 自定义滚动条 */
+/* 自定义滚动条：透明底 + 胶囊滑块，随主题一起变 */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-::-webkit-scrollbar-track {
-  background: rgb(var(--surface-3-rgb));
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: rgb(var(--fog-rgb) / 0.4);
+  background-clip: content-box;
+  border: 3px solid transparent;
   border-radius: 999px;
-  border: 2px solid rgb(var(--surface-3-rgb));
+  transition: background 0.2s;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--fog-rgb) / 0.65);
+  background: rgb(var(--fog-rgb) / 0.7);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: rgb(var(--acid-rgb) / 0.55);
+  background-clip: content-box;
 }
 
 /* 滚动入场动画（v-reveal） */

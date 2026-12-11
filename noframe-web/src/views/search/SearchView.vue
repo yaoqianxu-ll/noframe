@@ -144,7 +144,7 @@ onMounted(async () => {
 .search-form button {
   padding: 10px 24px;
   background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
+  color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -153,6 +153,7 @@ onMounted(async () => {
 }
 .search-form button:hover {
   background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
 }
 .suggestions {
   display: flex;
