@@ -44,6 +44,7 @@ export const useChatStore = defineStore('chat', () => {
   let offRoomUpdated: (() => void) | undefined
   let offConnected: (() => void) | undefined
   let lastSentRead: Record<number, number> = {}
+  let optimisticSeq = 0
 
   const activeRoom = computed(() => rooms.value.find((room) => room.id === activeRoomId.value) || null)
   const activeMessages = computed(() => {
@@ -108,7 +109,15 @@ export const useChatStore = defineStore('chat', () => {
 
   function applyIncomingMessage(message: ChatMessageVO) {
     const list = messagesByRoom.value[message.roomId] || []
-    if (!list.some((item) => item.id === message.id || (message.clientMsgId && item.clientMsgId === message.clientMsgId))) {
+    const existingIndex = list.findIndex(
+      (item) => item.id === message.id || (message.clientMsgId && item.clientMsgId === message.clientMsgId),
+    )
+    if (existingIndex >= 0) {
+      // 用服务端消息替换本地乐观消息，避免重复，同时拿到真实 id
+      const next = [...list]
+      next[existingIndex] = message
+      messagesByRoom.value = { ...messagesByRoom.value, [message.roomId]: next.sort((a, b) => a.id - b.id) }
+    } else {
       messagesByRoom.value = {
         ...messagesByRoom.value,
         [message.roomId]: [...list, message].sort((a, b) => a.id - b.id),
@@ -196,14 +205,47 @@ export const useChatStore = defineStore('chat', () => {
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`
   }
 
+  function buildOptimisticMessage(roomId: number, payload: {
+    msgType: ChatMessageVO['msgType']
+    content: string
+    articleId?: number
+  }, clientMsgId: string): ChatMessageVO {
+    const user = auth.user
+    const now = new Date()
+    const pad = (value: number) => String(value).padStart(2, '0')
+    const createTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+    optimisticSeq += 1
+    return {
+      id: -optimisticSeq,
+      roomId,
+      senderId: user?.id || 0,
+      senderNickname: user?.nickname || user?.username || '我',
+      senderAvatar: user?.avatar || '',
+      msgType: payload.msgType,
+      content: payload.content,
+      articleId: payload.articleId,
+      clientMsgId,
+      createTime,
+    }
+  }
+
+  function removeMessage(roomId: number, clientMsgId: string) {
+    const list = messagesByRoom.value[roomId]
+    if (!list) return
+    const next = list.filter((item) => item.clientMsgId !== clientMsgId)
+    messagesByRoom.value = { ...messagesByRoom.value, [roomId]: next }
+  }
+
   async function sendMessage(payload: {
     msgType: ChatMessageVO['msgType']
     content: string
     articleId?: number
-  }): Promise<'ws' | 'rest'> {
+  }): Promise<{ mode: 'ws' | 'rest'; clientMsgId: string; roomId: number }> {
     const roomId = activeRoomId.value
-    if (!roomId) return 'rest'
+    if (!roomId) throw new Error('请先选择聊天室')
     const clientMsgId = buildClientId()
+    // 先本地乐观展示，网络/消息队列延迟时也能立刻看到自己的消息
+    applyIncomingMessage(buildOptimisticMessage(roomId, payload, clientMsgId))
     const sent = realtime.send('CHAT_SEND', {
       roomId,
       msgType: payload.msgType,
@@ -211,10 +253,15 @@ export const useChatStore = defineStore('chat', () => {
       articleId: payload.articleId,
       clientMsgId,
     })
-    if (sent) return 'ws'
-    const message = await sendChatMessage(roomId, { ...payload, clientMsgId })
-    applyIncomingMessage(message)
-    return 'rest'
+    if (sent) return { mode: 'ws', clientMsgId, roomId }
+    try {
+      const message = await sendChatMessage(roomId, { ...payload, clientMsgId })
+      applyIncomingMessage(message)
+      return { mode: 'rest', clientMsgId, roomId }
+    } catch (error) {
+      removeMessage(roomId, clientMsgId)
+      throw error
+    }
   }
 
   async function shareArticle(articleId: number, target: { roomId?: number; userId?: number }) {
@@ -330,6 +377,7 @@ export const useChatStore = defineStore('chat', () => {
     loadOlder,
     markRead,
     sendMessage,
+    removeMessage,
     shareArticle,
     createGroup,
     startPrivate,

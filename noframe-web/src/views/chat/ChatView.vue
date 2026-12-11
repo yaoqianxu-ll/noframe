@@ -380,6 +380,8 @@ const uploadingImage = ref(false)
 const composerError = ref('')
 const brokenImageIds = ref<Set<number>>(new Set())
 const pendingDraft = ref('')
+const pendingClientMsgId = ref('')
+const pendingRoomId = ref(0)
 let pendingTimer: number | undefined
 let offRealtimeError: (() => void) | undefined
 let offAck: (() => void) | undefined
@@ -566,16 +568,19 @@ async function send() {
   composerError.value = ''
   pendingDraft.value = content
   try {
-    const mode = await chat.sendMessage({ msgType: 'TEXT', content })
-    if (mode === 'rest') {
+    const result = await chat.sendMessage({ msgType: 'TEXT', content })
+    pendingClientMsgId.value = result.clientMsgId
+    pendingRoomId.value = result.roomId
+    if (result.mode === 'rest') {
       pendingDraft.value = ''
+      pendingClientMsgId.value = ''
     } else {
       if (pendingTimer) window.clearTimeout(pendingTimer)
       pendingTimer = window.setTimeout(() => {
         if (pendingDraft.value) {
-          composerError.value = '消息发送超时，请检查网络后重试'
-          draft.value = pendingDraft.value
+          composerError.value = '消息发送超时，请刷新后确认是否已送达'
           pendingDraft.value = ''
+          pendingClientMsgId.value = ''
         }
       }, 10000)
     }
@@ -583,6 +588,7 @@ async function send() {
   } catch (error) {
     draft.value = content
     pendingDraft.value = ''
+    pendingClientMsgId.value = ''
     composerError.value = (error as Error).message
   }
 }
@@ -686,6 +692,10 @@ onMounted(async () => {
   offRealtimeError = realtime.on('ERROR', (data) => {
     const payload = data as { message?: string } | null
     composerError.value = payload?.message || '消息发送失败'
+    if (pendingClientMsgId.value) {
+      chat.removeMessage(pendingRoomId.value, pendingClientMsgId.value)
+      pendingClientMsgId.value = ''
+    }
     if (pendingDraft.value) {
       draft.value = pendingDraft.value
       pendingDraft.value = ''
@@ -696,9 +706,8 @@ onMounted(async () => {
     }
   })
   offAck = realtime.on('CHAT_ACK', () => {
-    if (pendingDraft.value) {
-      pendingDraft.value = ''
-    }
+    pendingDraft.value = ''
+    pendingClientMsgId.value = ''
     if (pendingTimer) {
       window.clearTimeout(pendingTimer)
       pendingTimer = undefined
