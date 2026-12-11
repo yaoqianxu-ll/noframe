@@ -150,14 +150,13 @@
                 <div v-if="message.msgType === 'SYSTEM'" class="system-msg">
                   <span>{{ message.content }}</span>
                 </div>
-                <div v-else class="message-row" :class="{ own: isOwn(message) }">
+                <div v-else class="message-row" :class="{ own: isOwn(message), 'has-meta': showSenderMeta(message) }">
                   <button class="msg-avatar" type="button" :title="isOwn(message) ? '我' : message.senderNickname" @click="openMemberByUser(message)">
                     <ChatAvatar :src="message.senderAvatar" :name="message.senderNickname" :size="34" />
                   </button>
                   <div class="msg-body">
-                    <div v-if="!isOwn(message)" class="msg-meta">
+                    <div v-if="showSenderMeta(message)" class="msg-meta">
                       <strong>{{ message.senderNickname }}</strong>
-                      <time>{{ clock(message.createTime) }}</time>
                     </div>
                     <div v-if="message.msgType === 'IMAGE'" class="bubble image-bubble">
                       <button
@@ -188,9 +187,16 @@
                     </RouterLink>
                     <div v-else class="bubble">
                       <p>{{ message.content }}</p>
-                      <time v-if="isOwn(message)">{{ clock(message.createTime) }}</time>
+                      <time>{{ clock(message.createTime) }}</time>
+                    </div>
+                    <div v-if="isMediaMessage(message) && !isOwn(message)" class="media-meta">
+                      <time>{{ clock(message.createTime) }}</time>
                     </div>
                     <div v-if="isOwn(message)" class="own-meta">
+                      <template v-if="isMediaMessage(message)">
+                        <time>{{ clock(message.createTime) }}</time>
+                        <span class="meta-dot">·</span>
+                      </template>
                       <button
                         v-if="chat.readCount(message) > 0"
                         type="button"
@@ -419,6 +425,14 @@ const roomSubtitle = computed(() => {
 
 function isOwn(message: ChatMessageVO) {
   return message.senderId === auth.user?.id
+}
+
+function showSenderMeta(message: ChatMessageVO) {
+  return !isOwn(message) && chat.activeRoom?.type === 'GROUP'
+}
+
+function isMediaMessage(message: ChatMessageVO) {
+  return message.msgType === 'IMAGE' || message.msgType === 'ARTICLE'
 }
 
 function safeImageUrl(value: string) {
@@ -1108,8 +1122,6 @@ onBeforeUnmount(() => {
   scroll-behavior: smooth;
 }
 .messages-inner {
-  max-width: 900px;
-  margin: 0 auto;
   padding: 22px clamp(16px, 4vw, 40px) 30px;
 }
 .load-more {
@@ -1169,14 +1181,20 @@ onBeforeUnmount(() => {
 }
 .msg-avatar {
   flex: none;
-  margin-top: 18px;
-}
-.message-row.own .msg-avatar {
   margin-top: 2px;
 }
+.message-row.has-meta .msg-avatar {
+  margin-top: 18px;
+}
 .msg-body {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
   max-width: min(72%, 620px);
+}
+.message-row.own .msg-body {
+  align-items: flex-end;
 }
 .msg-meta {
   display: flex;
@@ -1189,11 +1207,6 @@ onBeforeUnmount(() => {
   font-size: 11px;
   font-weight: 600;
   color: rgb(var(--paper-rgb) / 0.65);
-}
-.msg-meta time {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  color: rgb(var(--paper-rgb) / 0.22);
 }
 .bubble {
   position: relative;
@@ -1298,13 +1311,25 @@ onBeforeUnmount(() => {
   flex: none;
   color: rgb(var(--paper-rgb) / 0.3);
 }
+.media-meta {
+  display: flex;
+  margin-top: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  color: rgb(var(--paper-rgb) / 0.25);
+}
 .own-meta {
   display: flex;
+  align-items: center;
+  gap: 5px;
   justify-content: flex-end;
   margin-top: 3px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   color: rgb(var(--paper-rgb) / 0.25);
+}
+.meta-dot {
+  color: rgb(var(--paper-rgb) / 0.18);
 }
 .own-meta button {
   display: inline-flex;
