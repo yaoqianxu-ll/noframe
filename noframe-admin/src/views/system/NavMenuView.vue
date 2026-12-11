@@ -2,8 +2,8 @@
   <div>
     <div class="head-row">
       <div>
-        <h1 class="page-title">菜单管理</h1>
-        <p class="page-desc">管理前台顶部导航：名称、跳转地址、图标、排序与显隐。保存后前台刷新即可生效。</p>
+        <h1 class="page-title">前台导航</h1>
+        <p class="page-desc">管理前台顶部导航：名称、跳转地址、图标、排序与显隐。本页只影响前台站点，后台侧边栏请前往「后台菜单」。</p>
       </div>
       <n-button type="primary" @click="openCreate">新建菜单</n-button>
     </div>

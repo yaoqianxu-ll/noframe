@@ -223,6 +223,22 @@ CREATE TABLE `sys_nav_menu` (
     KEY `idx_sys_nav_menu_status_sort` (`status`, `sort`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '前台导航菜单表';
 
+DROP TABLE IF EXISTS `sys_admin_menu`;
+CREATE TABLE `sys_admin_menu` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `parent_id`   BIGINT       DEFAULT NULL COMMENT '父级菜单 ID（顶级为空）',
+    `label`       VARCHAR(32)  NOT NULL COMMENT '菜单名称',
+    `route_name`  VARCHAR(64)  DEFAULT NULL COMMENT '前端路由 name（分组菜单为空）',
+    `icon`        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '图标标识（Iconify 图标名）',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1展示 0隐藏',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_admin_menu_route` (`route_name`),
+    KEY `idx_sys_admin_menu_parent_sort` (`parent_id`, `sort`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '管理端菜单表';
+
 -- ------------------------------------------------------------
 -- 文件管理
 -- ------------------------------------------------------------

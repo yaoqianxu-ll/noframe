@@ -144,6 +144,32 @@ INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
     ('About', '/about', 'user', 6, 1);
 
 -- ------------------------------------------------------------
+-- 管理端（后台）菜单，与前台导航完全独立
+-- ------------------------------------------------------------
+INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, `sort`, `status`) VALUES
+    (1, NULL, '仪表盘', 'dashboard', 'carbon:dashboard', 1, 1),
+    (2, NULL, '内容管理', NULL, 'carbon:document', 2, 1),
+    (3, NULL, '运营管理', NULL, 'carbon:bullhorn', 3, 1),
+    (4, NULL, '用户管理', 'users', 'carbon:user-multiple', 4, 1),
+    (5, NULL, '头像审核', 'avatar-reviews', 'carbon:user-avatar', 5, 1),
+    (6, NULL, '文件管理', 'files', 'carbon:folder', 6, 1),
+    (7, NULL, '系统设置', NULL, 'carbon:settings', 7, 1),
+    (8, 2, '文章管理', 'articles', 'carbon:blog', 1, 1),
+    (9, 2, '文章审核', 'article-reviews', 'carbon:document-check', 2, 1),
+    (10, 2, '分类管理', 'categories', 'carbon:category', 3, 1),
+    (11, 2, '标签管理', 'tags', 'carbon:tag', 4, 1),
+    (12, 2, '作品管理', 'projects', 'carbon:portfolio', 5, 1),
+    (13, 2, '实验室管理', 'labs', 'carbon:chemistry', 6, 1),
+    (14, 2, '笔记管理', 'notes', 'carbon:notebook', 7, 1),
+    (15, 3, 'Banner 管理', 'banners', 'carbon:image', 1, 1),
+    (16, 3, '评论管理', 'comments', 'carbon:chat', 2, 1),
+    (17, 3, '通知管理', 'notices', 'carbon:notification', 3, 1),
+    (18, 7, '前台导航', 'nav-menus', 'carbon:menu', 1, 1),
+    (19, 7, '后台菜单', 'admin-menus', 'carbon:grid', 2, 1),
+    (20, 7, '站点配置', 'site-config', 'carbon:settings-adjust', 3, 1),
+    (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1);
+
+-- ------------------------------------------------------------
 -- 分类与标签
 -- ------------------------------------------------------------
 INSERT INTO `blog_category` (`id`, `name`, `slug`, `description`, `type`, `sort`, `status`) VALUES

@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   NAvatar,
@@ -72,60 +72,43 @@ import {
 } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import type { AdminMenuVO } from '@/api/adminMenus'
+import { useAdminMenuStore } from '@/stores/adminMenu'
 
 const router = useRouter()
 const route = useRoute()
 const collapsed = ref(false)
+const adminMenu = useAdminMenuStore()
 
-const icon = (name: string) => () => h(NIcon, null, { default: () => h(Icon, { icon: name }) })
+const icon = (name?: string) => () => h(NIcon, null, { default: () => h(Icon, { icon: name || 'carbon:circle-dash' }) })
 
-const menuOptions: MenuOption[] = [
-  { label: '仪表盘', key: 'dashboard', icon: icon('carbon:dashboard') },
-  {
-    label: '内容管理',
-    key: 'content',
-    icon: icon('carbon:document'),
-    children: [
-      { label: '文章管理', key: 'articles', icon: icon('carbon:blog') },
-      { label: '文章审核', key: 'article-reviews', icon: icon('carbon:document-check') },
-      { label: '分类管理', key: 'categories', icon: icon('carbon:category') },
-      { label: '标签管理', key: 'tags', icon: icon('carbon:tag') },
-      { label: '作品管理', key: 'projects', icon: icon('carbon:portfolio') },
-      { label: '实验室管理', key: 'labs', icon: icon('carbon:chemistry') },
-      { label: '笔记管理', key: 'notes', icon: icon('carbon:notebook') },
-    ],
-  },
-  {
-    label: '运营管理',
-    key: 'operations',
-    icon: icon('carbon:bullhorn'),
-    children: [
-      { label: 'Banner 管理', key: 'banners', icon: icon('carbon:image') },
-      { label: '评论管理', key: 'comments', icon: icon('carbon:chat') },
-      { label: '通知管理', key: 'notices', icon: icon('carbon:notification') },
-    ],
-  },
-  { label: '用户管理', key: 'users', icon: icon('carbon:user-multiple') },
-  { label: '头像审核', key: 'avatar-reviews', icon: icon('carbon:user-avatar') },
-  { label: '文件管理', key: 'files', icon: icon('carbon:folder') },
-  {
-    label: '系统设置',
-    key: 'system',
-    icon: icon('carbon:settings'),
-    children: [
-      { label: '菜单管理', key: 'nav-menus', icon: icon('carbon:menu') },
-      { label: '站点配置', key: 'site-config', icon: icon('carbon:settings-adjust') },
-      { label: '系统日志', key: 'logs', icon: icon('carbon:list') },
-    ],
-  },
-]
+function toMenuOption(node: AdminMenuVO): MenuOption | null {
+  if (node.routeName) {
+    // 数据中存在但当前版本未注册的路由不展示，避免死链
+    if (!router.hasRoute(node.routeName)) return null
+    return { label: node.label, key: node.routeName, icon: icon(node.icon) }
+  }
+  const children = node.children
+    .map(toMenuOption)
+    .filter((option): option is MenuOption => option !== null)
+  if (!children.length) return null
+  return { label: node.label, key: `group-${node.id}`, icon: icon(node.icon), children }
+}
+
+const menuOptions = computed<MenuOption[]>(() =>
+  adminMenu.menuTree.map(toMenuOption).filter((option): option is MenuOption => option !== null),
+)
 
 const activeKey = computed(() => String(route.name ?? ''))
 
 function handleMenu(key: string) {
-  if (key === 'content' || key === 'operations' || key === 'system') return
+  if (key.startsWith('group-') || !router.hasRoute(key)) return
   router.push({ name: key })
 }
+
+onMounted(() => {
+  adminMenu.load()
+})
 
 const userInfo = computed(() => {
   try {

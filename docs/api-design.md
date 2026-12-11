@@ -145,6 +145,11 @@
 | PUT / DELETE | `/api/v1/admin/nav-menus/{id}` | 编辑 / 删除导航菜单 |
 | PATCH | `/api/v1/admin/nav-menus/{id}/status` | 展示 / 隐藏导航菜单 |
 | PUT | `/api/v1/admin/nav-menus/sort` | 按 ids 顺序重新排序 |
+| GET / POST | `/api/v1/admin/admin-menus` | 后台菜单树 / 新增（与前台导航隔离） |
+| GET | `/api/v1/admin/admin-menus/tree` | 启用的后台菜单树（侧边栏使用） |
+| PUT / DELETE | `/api/v1/admin/admin-menus/{id}` | 编辑 / 删除后台菜单 |
+| PATCH | `/api/v1/admin/admin-menus/{id}/status` | 展示 / 隐藏后台菜单 |
+| PUT | `/api/v1/admin/admin-menus/sort` | 按 ids 顺序重新排序 |
 | POST | `/api/v1/admin/mail/test` | 发送测试邮件（需先保存 SMTP 配置） |
 
 > 站点配置分组：`basic/copyright/filing/seo/security/mail/storage/other`。`security` 用于设置登录有效期（天）与无操作超时（分钟，0 表示不启用）；`mail`、`storage`、`security` 不会下发到前台公开配置。

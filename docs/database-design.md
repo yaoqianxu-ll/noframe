@@ -37,6 +37,7 @@
 | --- | --- | --- |
 | `sys_site_config` | 配置中心（basic/copyright/filing/seo/other） | `uk_sys_site_config_key`、`idx_group` |
 | `sys_nav_menu` | 前台导航菜单（名称、地址、图标、排序、显隐） | `idx_status_sort` |
+| `sys_admin_menu` | 管理端（后台）菜单（分组、路由、图标、排序、显隐） | `uk_route_name`、`idx_parent_sort` |
 | `sys_banner` | Banner 运营位 | `idx_position_status_sort` |
 | `sys_file` | OSS / 本地文件记录 | `uk_object_key`、`idx_category`、`idx_business` |
 
