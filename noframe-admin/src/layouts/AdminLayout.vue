@@ -11,7 +11,7 @@
       @expand="collapsed = false"
     >
       <div class="brand" @click="router.push('/dashboard')">
-        <span class="brand-mark">N</span>
+        <img src="/brand-mark.svg" alt="NOFRAME" class="brand-mark" />
         <span v-if="!collapsed" class="brand-text">
           NOFRAME
           <small>ADMIN</small>
@@ -154,16 +154,13 @@ function handleUserAction(key: string) {
   overflow: hidden;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
   width: 34px;
   height: 34px;
   flex: none;
-  background: var(--a-primary);
-  color: var(--a-bg);
-  font-weight: 800;
-  font-size: 18px;
   border-radius: 8px;
+  box-shadow:
+    0 0 0 1px var(--a-border),
+    0 4px 12px rgb(0 0 0 / 0.2);
 }
 .brand-text {
   display: flex;

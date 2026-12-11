@@ -3,7 +3,7 @@
     <div class="container-nf header-inner">
       <RouterLink to="/" class="logo" @click="menuOpen = false">
         <img v-if="site.siteLogo" :src="site.siteLogo" alt="logo" class="logo-image" />
-        <span v-else class="logo-mark">N</span>
+        <img v-else src="/brand-mark.svg" alt="NOFRAME" class="logo-mark-image" />
         <span class="logo-text">
           <strong>{{ site.siteName }}</strong>
           <small>{{ site.siteSubtitle || 'PERSONAL DIGITAL LAB' }}</small>
@@ -175,22 +175,21 @@ onBeforeUnmount(() => {
   gap: 12px;
   flex: none;
 }
-.logo-mark {
-  display: grid;
-  place-items: center;
+.logo-mark-image {
   width: 38px;
   height: 38px;
-  background: rgb(var(--acid-rgb));
-  color: rgb(var(--on-acid-rgb));
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: 20px;
-  border-radius: 4px;
-  transform: rotate(-4deg);
-  transition: transform 0.3s;
+  flex: none;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.12),
+    0 6px 18px rgb(0 0 0 / 0.28);
+  transition: transform 0.3s, box-shadow 0.3s;
 }
-.logo:hover .logo-mark {
-  transform: rotate(4deg) scale(1.04);
+.logo:hover .logo-mark-image {
+  transform: rotate(3deg) scale(1.04);
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.18),
+    0 8px 22px rgb(0 0 0 / 0.34);
 }
 .logo-image {
   width: 38px;

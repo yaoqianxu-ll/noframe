@@ -66,7 +66,7 @@
       <div class="auth-glow" />
       <div class="relative z-10 flex h-full flex-col justify-between p-8 md:p-14">
         <RouterLink to="/" class="auth-brand flex items-center gap-3">
-          <span class="grid h-10 w-10 place-items-center bg-acid font-display text-xl font-bold text-ink">N</span>
+          <img src="/brand-mark.svg" alt="NOFRAME" class="auth-brand-mark" />
           <span class="font-display text-sm font-semibold tracking-[0.3em]">NOFRAME</span>
         </RouterLink>
         <div class="auth-copy">
@@ -219,6 +219,15 @@ const particleColors = computed(() =>
 }
 .auth-brand {
   animation: auth-fade 0.9s ease 0.1s both;
+}
+.auth-brand-mark {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.12),
+    0 6px 18px rgb(0 0 0 / 0.28);
 }
 .auth-eyebrow {
   animation: auth-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;

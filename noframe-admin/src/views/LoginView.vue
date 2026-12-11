@@ -6,7 +6,7 @@
     <div class="login-grid">
       <div class="login-brand-panel">
         <div class="brand-top">
-          <span class="mark">N</span>
+          <img src="/brand-mark.svg" alt="NOFRAME" class="mark" />
           <span class="brand-name">NOFRAME<span>ADMIN</span></span>
         </div>
         <div>
@@ -134,13 +134,12 @@ async function submit() {
 .mark {
   width: 42px;
   height: 42px;
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: none;
   border-radius: 10px;
-  background: var(--a-primary);
-  color: var(--a-bg);
-  font-weight: 800;
-  font-size: 20px;
+  box-shadow:
+    0 0 0 1px var(--a-border),
+    0 6px 18px rgb(0 0 0 / 0.22);
 }
 .brand-name {
   display: flex;
