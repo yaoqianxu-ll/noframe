@@ -87,6 +87,7 @@ const menuOptions: MenuOption[] = [
     icon: icon('carbon:document'),
     children: [
       { label: '文章管理', key: 'articles', icon: icon('carbon:blog') },
+      { label: '文章审核', key: 'article-reviews', icon: icon('carbon:document-check') },
       { label: '分类管理', key: 'categories', icon: icon('carbon:category') },
       { label: '标签管理', key: 'tags', icon: icon('carbon:tag') },
       { label: '作品管理', key: 'projects', icon: icon('carbon:portfolio') },
@@ -101,6 +102,7 @@ const menuOptions: MenuOption[] = [
     children: [
       { label: 'Banner 管理', key: 'banners', icon: icon('carbon:image') },
       { label: '评论管理', key: 'comments', icon: icon('carbon:chat') },
+      { label: '通知管理', key: 'notices', icon: icon('carbon:notification') },
     ],
   },
   { label: '用户管理', key: 'users', icon: icon('carbon:user-multiple') },

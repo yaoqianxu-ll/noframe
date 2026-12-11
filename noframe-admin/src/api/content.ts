@@ -31,6 +31,10 @@ export interface ArticleVO {
   authorId?: number
   authorNickname?: string
   status: number
+  reviewStatus?: number
+  reviewRemark?: string
+  collaboratorCount?: number
+  myRole?: 'OWNER' | 'EDITOR'
   isTop: number
   isRecommend: number
   viewCount: number

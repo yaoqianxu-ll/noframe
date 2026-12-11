@@ -197,6 +197,8 @@ const columns: DataTableColumns<ArticleVO> = [
       h('div', {}, [
         h('div', { style: 'font-size:13px;color:var(--a-text);display:flex;align-items:center;gap:6px' }, [
           row.title,
+          row.reviewStatus === 1 ? h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, { default: () => '待审核' }) : null,
+          row.reviewStatus === 3 ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '审核拒绝' }) : null,
           row.isTop ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '置顶' }) : null,
           row.isRecommend ? h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, { default: () => '推荐' }) : null,
         ].filter(Boolean)),
