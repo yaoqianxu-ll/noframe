@@ -12,7 +12,18 @@
         <div class="footer-columns">
           <div>
             <p class="column-title">Sitemap</p>
-            <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="footer-link">{{ item.label }}</RouterLink>
+            <template v-for="item in navItems" :key="item.path">
+              <a
+                v-if="!item.path.startsWith('/')"
+                :href="item.path"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="footer-link"
+              >
+                {{ item.label }}
+              </a>
+              <RouterLink v-else :to="item.path" class="footer-link">{{ item.label }}</RouterLink>
+            </template>
             <RouterLink to="/search" class="footer-link">Search</RouterLink>
           </div>
           <div>
@@ -68,19 +79,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import SocialIcon from '@/components/SocialIcon.vue'
 import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
-const navItems = [
-  { label: 'Journal', to: '/journal' },
-  { label: 'Works', to: '/works' },
-  { label: 'Lab', to: '/lab' },
-  { label: 'Notes', to: '/notes' },
-  { label: 'About', to: '/about' },
-]
+const navItems = computed(() => site.navItems)
 </script>
 
 <style scoped>

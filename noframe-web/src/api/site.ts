@@ -31,12 +31,25 @@ export interface BannerVO {
   clickCount: number
 }
 
+export interface NavMenuVO {
+  id: number
+  label: string
+  path: string
+  icon: string
+  sort: number
+  status: number
+}
+
 export function getSiteConfig() {
   return request<Record<string, Record<string, string>>>({ url: '/site/config' })
 }
 
 export function getFooter() {
   return request<FooterVO>({ url: '/site/footer' })
+}
+
+export function getNavMenus() {
+  return request<NavMenuVO[]>({ url: '/site/nav-menus' })
 }
 
 export function getBanners(position = 'home') {

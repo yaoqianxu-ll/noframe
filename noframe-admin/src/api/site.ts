@@ -27,6 +27,47 @@ export interface FooterVO {
   footerExtra: string
 }
 
+export interface NavMenuVO {
+  id: number
+  label: string
+  path: string
+  icon: string
+  sort: number
+  status: number
+}
+
+export interface NavMenuPayload {
+  label: string
+  path: string
+  icon?: string
+  sort?: number
+  status?: number
+}
+
+export function listNavMenus() {
+  return request<NavMenuVO[]>({ url: '/admin/nav-menus' })
+}
+
+export function createNavMenu(data: NavMenuPayload) {
+  return request<NavMenuVO>({ url: '/admin/nav-menus', method: 'POST', data })
+}
+
+export function updateNavMenu(id: number, data: NavMenuPayload) {
+  return request<NavMenuVO>({ url: `/admin/nav-menus/${id}`, method: 'PUT', data })
+}
+
+export function deleteNavMenu(id: number) {
+  return request<void>({ url: `/admin/nav-menus/${id}`, method: 'DELETE' })
+}
+
+export function updateNavMenuStatus(id: number, status: number) {
+  return request<void>({ url: `/admin/nav-menus/${id}/status`, method: 'PATCH', data: { status } })
+}
+
+export function sortNavMenus(ids: number[]) {
+  return request<void>({ url: '/admin/nav-menus/sort', method: 'PUT', data: { ids } })
+}
+
 export interface BannerVO {
   id: number
   title: string

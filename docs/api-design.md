@@ -47,6 +47,7 @@
 | --- | --- | --- | --- |
 | GET | `/api/v1/site/config` | 公开 | 分组站点配置（basic/copyright/filing/seo/other） |
 | GET | `/api/v1/site/footer` | 公开 | Footer 动态信息（版权、备案、社交链接） |
+| GET | `/api/v1/site/nav-menus` | 公开 | 启用中的前台导航菜单（含图标与排序） |
 | GET | `/api/v1/site/banners?position=home` | 公开 | 时间窗口内启用的 Banner |
 | POST | `/api/v1/site/banners/{id}/click` | 公开 | Banner 点击统计 |
 | POST | `/api/v1/site/visit` | 公开 | 访问上报（60 秒去重） |
@@ -140,6 +141,10 @@
 | GET | `/api/v1/admin/files` | 文件分页 |
 | DELETE | `/api/v1/admin/files/{id}` | 删除（引用检查） |
 | GET / PUT | `/api/v1/admin/site/configs` | 读取 / 批量更新站点配置 |
+| GET / POST | `/api/v1/admin/nav-menus` | 导航菜单列表 / 新增 |
+| PUT / DELETE | `/api/v1/admin/nav-menus/{id}` | 编辑 / 删除导航菜单 |
+| PATCH | `/api/v1/admin/nav-menus/{id}/status` | 展示 / 隐藏导航菜单 |
+| PUT | `/api/v1/admin/nav-menus/sort` | 按 ids 顺序重新排序 |
 | POST | `/api/v1/admin/mail/test` | 发送测试邮件（需先保存 SMTP 配置） |
 
 > 站点配置分组：`basic/copyright/filing/seo/security/mail/storage/other`。`security` 用于设置登录有效期（天）与无操作超时（分钟，0 表示不启用）；`mail`、`storage`、`security` 不会下发到前台公开配置。

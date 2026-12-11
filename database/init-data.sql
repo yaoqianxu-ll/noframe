@@ -123,6 +123,17 @@ INSERT INTO `sys_banner` (`id`, `title`, `subtitle`, `image_url`, `mobile_image_
     (2, '代码 · 设计 · 实验', '在秩序与混沌之间构建数字世界', 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1920&q=80', 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80', '/works', '_self', 'home', NULL, NULL, 2, 1, 0);
 
 -- ------------------------------------------------------------
+-- 前台导航菜单
+-- ------------------------------------------------------------
+INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
+    ('Journal', '/journal', 'book-open', 1, 1),
+    ('Works', '/works', 'briefcase', 2, 1),
+    ('Lab', '/lab', 'flask', 3, 1),
+    ('Notes', '/notes', 'notebook', 4, 1),
+    ('Studio', '/studio', 'sparkles', 5, 1),
+    ('About', '/about', 'user', 6, 1);
+
+-- ------------------------------------------------------------
 -- 分类与标签
 -- ------------------------------------------------------------
 INSERT INTO `blog_category` (`id`, `name`, `slug`, `description`, `type`, `sort`, `status`) VALUES

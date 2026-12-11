@@ -11,16 +11,29 @@
       </RouterLink>
 
       <nav class="desktop-nav" aria-label="主导航">
-        <RouterLink
-          v-for="(item, index) in navItems"
-          :key="item.to"
-          :to="item.to"
-          class="nav-link"
-          :class="{ active: isActive(item.to) }"
-        >
-          <span class="nav-index">0{{ index + 1 }}</span>
-          {{ item.label }}
-        </RouterLink>
+        <template v-for="(item, index) in navItems" :key="item.path">
+          <a
+            v-if="isExternal(item.path)"
+            :href="item.path"
+            class="nav-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <NavIcon v-if="item.icon" :name="item.icon" class="nav-icon" />
+            <span v-else class="nav-index">{{ formatIndex(index + 1) }}</span>
+            {{ item.label }}
+          </a>
+          <RouterLink
+            v-else
+            :to="item.path"
+            class="nav-link"
+            :class="{ active: isActive(item.path) }"
+          >
+            <NavIcon v-if="item.icon" :name="item.icon" class="nav-icon" />
+            <span v-else class="nav-index">{{ formatIndex(index + 1) }}</span>
+            {{ item.label }}
+          </RouterLink>
+        </template>
       </nav>
 
       <div class="header-actions">
@@ -43,18 +56,27 @@
     <Transition name="menu">
       <div v-if="menuOpen" class="mobile-menu">
         <nav class="mobile-nav">
-          <RouterLink
-            v-for="(item, index) in navItems"
-            :key="item.to"
-            :to="item.to"
-            class="mobile-link"
-            @click="menuOpen = false"
-          >
-            <span>0{{ index + 1 }}</span>
-            {{ item.label }}
-          </RouterLink>
+          <template v-for="(item, index) in navItems" :key="item.path">
+            <a
+              v-if="isExternal(item.path)"
+              :href="item.path"
+              class="mobile-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="menuOpen = false"
+            >
+              <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
+              <span v-else>{{ formatIndex(index + 1) }}</span>
+              {{ item.label }}
+            </a>
+            <RouterLink v-else :to="item.path" class="mobile-link" @click="menuOpen = false">
+              <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
+              <span v-else>{{ formatIndex(index + 1) }}</span>
+              {{ item.label }}
+            </RouterLink>
+          </template>
           <RouterLink to="/search" class="mobile-link" @click="menuOpen = false">
-            <span>06</span>
+            <span>{{ formatIndex(navItems.length + 1) }}</span>
             搜索
           </RouterLink>
         </nav>
@@ -68,10 +90,11 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Menu, Search, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import NavIcon from '@/components/layout/NavIcon.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
 
@@ -81,13 +104,15 @@ const route = useRoute()
 const scrolled = ref(false)
 const menuOpen = ref(false)
 
-const navItems = [
-  { label: 'Journal', to: '/journal' },
-  { label: 'Works', to: '/works' },
-  { label: 'Lab', to: '/lab' },
-  { label: 'Notes', to: '/notes' },
-  { label: 'About', to: '/about' },
-]
+const navItems = computed(() => site.navItems)
+
+function isExternal(path: string) {
+  return !path.startsWith('/')
+}
+
+function formatIndex(value: number) {
+  return String(value).padStart(2, '0')
+}
 
 function isActive(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`)
@@ -181,7 +206,7 @@ onBeforeUnmount(() => {
 .nav-link {
   position: relative;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
   font-size: 12px;
@@ -207,6 +232,10 @@ onBeforeUnmount(() => {
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   color: rgb(var(--acid-rgb) / 0.55);
+}
+.nav-icon {
+  flex: none;
+  color: rgb(var(--acid-rgb) / 0.75);
 }
 .header-actions {
   display: flex;
@@ -291,6 +320,11 @@ onBeforeUnmount(() => {
 .mobile-link span {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
+  color: rgb(var(--acid-rgb));
+}
+.mobile-icon {
+  flex: none;
+  align-self: center;
   color: rgb(var(--acid-rgb));
 }
 .mobile-bottom {

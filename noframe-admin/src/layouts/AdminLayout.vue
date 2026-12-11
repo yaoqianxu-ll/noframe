@@ -111,6 +111,7 @@ const menuOptions: MenuOption[] = [
     key: 'system',
     icon: icon('carbon:settings'),
     children: [
+      { label: '菜单管理', key: 'nav-menus', icon: icon('carbon:menu') },
       { label: '站点配置', key: 'site-config', icon: icon('carbon:settings-adjust') },
       { label: '系统日志', key: 'logs', icon: icon('carbon:list') },
     ],
