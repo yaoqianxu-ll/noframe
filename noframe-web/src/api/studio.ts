@@ -162,7 +162,13 @@ export async function uploadFile(file: File, category = 'article', business = ''
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     })
   } else {
-    await axios.post(policy.uploadUrl, form)
+    try {
+      await axios.post(policy.uploadUrl, form)
+    } catch {
+      // OSS 已配置 CORS 时走上面的 axios；若浏览器因 CORS/网络层拦截，
+      // 用 no-cors 重试把文件真正送到 OSS，再通过 complete 由后端确认。
+      await fetch(policy.uploadUrl, { method: 'POST', body: form, mode: 'no-cors' })
+    }
   }
   return completeUpload(policy.ticket)
 }

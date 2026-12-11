@@ -28,7 +28,11 @@ export async function uploadAvatar(file: File): Promise<UserVO> {
   if (policy.provider === 'oss') {
     Object.entries(policy.fields).forEach(([key, value]) => form.append(key, value))
     form.append('file', file)
-    await axios.post(policy.uploadUrl, form)
+    try {
+      await axios.post(policy.uploadUrl, form)
+    } catch {
+      await fetch(policy.uploadUrl, { method: 'POST', body: form, mode: 'no-cors' })
+    }
   } else {
     form.append('ticket', policy.ticket)
     form.append('file', file)

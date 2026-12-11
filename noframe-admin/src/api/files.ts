@@ -68,10 +68,19 @@ export async function uploadFile(file: File, category = 'attachments', business 
   if (policy.provider === 'oss') {
     Object.entries(policy.fields).forEach(([key, value]) => form.append(key, value))
     form.append('file', file)
+    try {
+      await axios.post(policy.uploadUrl, form)
+    } catch {
+      // 浏览器 CORS/网络层拦截时，no-cors 仍能把表单送到 OSS；最终由 complete 校验
+      await fetch(policy.uploadUrl, { method: 'POST', body: form, mode: 'no-cors' })
+    }
   } else {
     form.append('ticket', policy.ticket)
     form.append('file', file)
+    const token = localStorage.getItem('noframe_admin_token')
+    await axios.post(policy.uploadUrl, form, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
   }
-  await axios.post(policy.uploadUrl, form)
   return completeUpload(policy.ticket)
 }
