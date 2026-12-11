@@ -2,17 +2,18 @@
   <div>
     <section class="hero">
       <div class="hero-bg" aria-hidden="true">
+        <div class="hero-sun" />
         <Aurora
           class="hero-layer"
           :color-stops="auroraStops"
           :speed="0.35"
-          :height="0.44"
+          :height="theme.isDark ? 0.44 : 0.52"
           :amplitude="0.95"
           :blend="0.6"
           :layers="2"
-          :glow="0.5"
-          :brightness="theme.isDark ? 0.95 : 0.85"
-          :opacity="theme.isDark ? 0.14 : 0.06"
+          :glow="theme.isDark ? 0.5 : 0.64"
+          :brightness="theme.isDark ? 0.95 : 1"
+          :opacity="theme.isDark ? 0.14 : 0.18"
           :light-mode="!theme.isDark"
           direction="top"
           :mouse-interaction="false"
@@ -23,17 +24,17 @@
           rays-origin="top-center"
           :rays-color="raysColor"
           :rays-speed="0.32"
-          :light-spread="theme.isDark ? 0.45 : 0.6"
+          :light-spread="theme.isDark ? 0.45 : 0.62"
           :ray-length="2.2"
           :ray-density="1.35"
-          :ray-sharpness="theme.isDark ? 0.65 : 0.55"
-          :glow="theme.isDark ? 0.35 : 0.5"
-          :haze="theme.isDark ? 0.08 : 0.04"
-          :atmosphere="theme.isDark ? 0.7 : 0.25"
-          :intensity="theme.isDark ? 0.9 : 1.2"
-          :saturation="theme.isDark ? 0.3 : 0.15"
+          :ray-sharpness="theme.isDark ? 0.65 : 0.5"
+          :glow="theme.isDark ? 0.35 : 0.55"
+          :haze="theme.isDark ? 0.08 : 0.02"
+          :atmosphere="theme.isDark ? 0.7 : 0.32"
+          :intensity="theme.isDark ? 0.9 : 0.95"
+          :saturation="theme.isDark ? 0.3 : 0.6"
           :fade-distance="1.25"
-          :opacity="theme.isDark ? 0.8 : 1"
+          :opacity="theme.isDark ? 0.8 : 0.62"
           :light-mode="!theme.isDark"
           :follow-mouse="false"
           :cursor-shadow="false"
@@ -41,23 +42,29 @@
         />
         <Particles
           class="hero-layer"
-          :particle-count="theme.isDark ? 200 : 150"
+          :particle-count="theme.isDark ? 200 : 180"
           :particle-spread="13"
-          :speed="0.05"
+          :speed="theme.isDark ? 0.05 : 0.055"
           :particle-colors="particleColors"
-          :particle-base-size="theme.isDark ? 58 : 52"
+          :particle-base-size="theme.isDark ? 58 : 46"
           :size-randomness="1.1"
-          :glow="theme.isDark ? 0.6 : 0.15"
-          :twinkle="0.4"
-          :opacity="theme.isDark ? 0.9 : 0.7"
+          :glow="theme.isDark ? 0.6 : 0.25"
+          :twinkle="theme.isDark ? 0.4 : 0.65"
+          :opacity="theme.isDark ? 0.9 : 0.8"
           :light-mode="!theme.isDark"
           :move-particles-on-hover="theme.isDark"
           :connections="false"
           :click-burst="false"
-          :depth-of-field="0.35"
+          :depth-of-field="theme.isDark ? 0.35 : 0.28"
           :camera-distance="18"
           :intro="true"
         />
+        <div class="hero-rings">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div class="hero-halftone" />
         <div class="hero-grid" />
         <div class="hero-vignette" />
       </div>
@@ -235,11 +242,11 @@
           :ray-length="2"
           :ray-density="0.9"
           :ray-sharpness="0.28"
-          :glow="0.4"
-          :haze="0.2"
-          :intensity="0.7"
-          :saturation="0.4"
-          :opacity="theme.isDark ? 0.55 : 0.35"
+          :glow="theme.isDark ? 0.4 : 0.5"
+          :haze="theme.isDark ? 0.2 : 0.06"
+          :intensity="theme.isDark ? 0.7 : 0.75"
+          :saturation="theme.isDark ? 0.4 : 0.5"
+          :opacity="theme.isDark ? 0.55 : 0.5"
           :light-mode="!theme.isDark"
           :follow-mouse="false"
           :cursor-shadow="false"
@@ -287,11 +294,11 @@ const site = useSiteStore()
 const theme = useThemeStore()
 const router = useRouter()
 const auroraStops = computed(() =>
-  theme.isDark ? ['#c8ff2e', '#1fbf9a', '#c8ff2e'] : ['#7d9a00', '#9fd400', '#7d9a00'],
+  theme.isDark ? ['#c8ff2e', '#1fbf9a', '#c8ff2e'] : ['#b8ef3a', '#2dd4bf', '#fde047'],
 )
-const raysColor = computed(() => (theme.isDark ? '#f2ffd8' : '#ffffff'))
+const raysColor = computed(() => (theme.isDark ? '#f2ffd8' : '#9ad612'))
 const particleColors = computed(() =>
-  theme.isDark ? ['#c8ff2e', '#e9ffbe'] : ['#141418', '#5c6068'],
+  theme.isDark ? ['#c8ff2e', '#e9ffbe'] : ['#5c7a00', '#0f766e', '#b45309'],
 )
 
 const loading = ref(true)
@@ -416,10 +423,107 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
 }
-/* 纯白背景下光柱会变成灰色污渍，亮色只保留极光、网格与尘埃 */
-[data-theme='light'] .hero-rays,
-[data-theme='light'] .cta-rays {
+/* 日间模式的日光装饰：太阳、轨道环与半调纹理，只在亮色下出现 */
+.hero-sun,
+.hero-rings,
+.hero-halftone {
   display: none;
+}
+[data-theme='light'] .hero-sun {
+  display: block;
+  position: absolute;
+  top: -24%;
+  right: -10%;
+  width: 58vw;
+  height: 58vw;
+  max-width: 980px;
+  max-height: 980px;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      circle at 48% 48%,
+      rgb(var(--fx-amber-rgb) / 0.52) 0%,
+      rgb(var(--fx-acid-rgb) / 0.2) 32%,
+      transparent 66%
+    );
+  filter: blur(34px);
+  animation: hero-sun-breathe 14s ease-in-out infinite;
+}
+[data-theme='light'] .hero-rings {
+  display: block;
+  position: absolute;
+  top: 50%;
+  right: 5.5%;
+  width: min(46vw, 680px);
+  height: min(46vw, 680px);
+  transform: translateY(-50%);
+}
+[data-theme='light'] .hero-rings span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(var(--paper-rgb) / 0.09);
+  border-radius: 999px;
+}
+[data-theme='light'] .hero-rings span:nth-child(2) {
+  inset: 11%;
+  border-color: rgb(var(--fx-acid-rgb) / 0.42);
+  border-style: dashed;
+  animation: hero-ring-spin 54s linear infinite;
+}
+[data-theme='light'] .hero-rings span:nth-child(3) {
+  inset: 24%;
+  border-color: rgb(var(--fx-teal-rgb) / 0.3);
+  animation: hero-ring-spin 72s linear infinite reverse;
+}
+[data-theme='light'] .hero-rings span:nth-child(2)::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--fx-acid-rgb));
+  box-shadow: 0 0 18px rgb(var(--fx-acid-rgb) / 0.9);
+  transform: translateX(-50%);
+}
+[data-theme='light'] .hero-halftone {
+  display: block;
+  position: absolute;
+  left: -6%;
+  bottom: -14%;
+  width: 42vw;
+  height: 42vw;
+  background-image: radial-gradient(rgb(var(--paper-rgb) / 0.26) 1.1px, transparent 1.1px);
+  background-size: 9px 9px;
+  mask-image: radial-gradient(circle at 34% 70%, black 0%, rgb(0 0 0 / 0.55) 34%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle at 34% 70%, black 0%, rgb(0 0 0 / 0.55) 34%, transparent 68%);
+  opacity: 0.5;
+  animation: hero-halftone-drift 16s ease-in-out infinite alternate;
+}
+@keyframes hero-sun-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes hero-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hero-halftone-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(1.6vw, -1.2vw, 0);
+  }
 }
 .hero-grid {
   position: absolute;
@@ -501,6 +605,15 @@ onBeforeUnmount(() => {
   -webkit-text-stroke: 0;
   color: rgb(var(--acid-rgb));
 }
+[data-theme='light'] .hero-title .block:first-child {
+  text-shadow: 0.032em 0.04em 0 rgb(var(--fx-acid-rgb) / 0.5);
+}
+[data-theme='light'] .hero-outline {
+  -webkit-text-stroke-color: rgb(var(--acid-rgb) / 0.55);
+}
+[data-theme='light'] .hero-outline .text-acid {
+  color: rgb(var(--fx-acid-rgb));
+}
 .hero-sub {
   display: flex;
   flex-wrap: wrap;
@@ -514,6 +627,15 @@ onBeforeUnmount(() => {
   font-size: 15px;
   line-height: 1.9;
   color: rgb(var(--paper-rgb) / 0.5);
+}
+[data-theme='light'] .hero-desc {
+  color: rgb(var(--paper-rgb) / 0.64);
+}
+[data-theme='light'] .hero-stats span {
+  color: rgb(var(--paper-rgb) / 0.48);
+}
+[data-theme='light'] .hero-coord {
+  color: rgb(var(--paper-rgb) / 0.42);
 }
 .hero-type {
   margin: 0;
@@ -606,6 +728,21 @@ onBeforeUnmount(() => {
 }
 .banner-card:hover img {
   transform: scale(1.04);
+}
+/* 亮色下给 Banner 一张“相纸白边 + 酸绿硬阴影”，让它从暖纸底上浮起来 */
+[data-theme='light'] .banner-card {
+  border: 7px solid rgb(var(--surface-rgb));
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.12),
+    14px 14px 0 rgb(var(--fx-acid-rgb) / 0.34),
+    0 36px 70px -42px rgb(52 43 24 / 0.45);
+}
+[data-theme='light'] .banner-card:hover {
+  border-color: rgb(var(--surface-rgb));
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.12),
+    8px 8px 0 rgb(var(--fx-acid-rgb) / 0.4),
+    0 36px 70px -40px rgb(52 43 24 / 0.42);
 }
 .banner-overlay {
   position: absolute;
@@ -948,6 +1085,58 @@ onBeforeUnmount(() => {
   color: rgb(var(--paper-rgb) / 0.35);
   font-size: 13px;
 }
+
+/* ===== 日间模式：版面层次与卡片阴影 ===== */
+[data-theme='light'] .featured-cover {
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  box-shadow: var(--fx-card-shadow);
+  transition: box-shadow 0.35s;
+}
+[data-theme='light'] .featured-article:hover .featured-cover {
+  box-shadow:
+    var(--fx-card-shadow),
+    10px 10px 0 rgb(var(--fx-acid-rgb) / 0.3);
+}
+[data-theme='light'] .side-article:hover {
+  background: rgb(var(--fx-acid-rgb) / 0.07);
+  box-shadow: inset 3px 0 0 rgb(var(--acid-rgb) / 0.55);
+}
+[data-theme='light'] .lab-band {
+  background:
+    radial-gradient(circle at 85% 8%, rgb(var(--fx-acid-rgb) / 0.17), transparent 44%),
+    radial-gradient(circle at 8% 88%, rgb(var(--fx-teal-rgb) / 0.1), transparent 48%),
+    rgb(var(--surface-3-rgb));
+}
+[data-theme='light'] .lab-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--paper-rgb) / 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+}
+[data-theme='light'] .cta-panel {
+  padding: 72px 48px 32px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
+  background:
+    radial-gradient(circle at 84% 16%, rgb(var(--fx-amber-rgb) / 0.2), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgb(var(--fx-teal-rgb) / 0.1), transparent 46%),
+    rgb(var(--surface-rgb));
+  box-shadow: var(--fx-card-shadow);
+}
+[data-theme='light'] .skeleton-grid .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--paper-rgb) / 0.05),
+    rgb(var(--paper-rgb) / 0.1),
+    rgb(var(--paper-rgb) / 0.05)
+  );
+  background-size: 200% 100%;
+}
 .skeleton-grid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
@@ -1016,6 +1205,9 @@ onBeforeUnmount(() => {
   .lab-band {
     margin-top: 80px;
     padding-bottom: 64px;
+  }
+  [data-theme='light'] .cta-panel {
+    padding: 48px 24px 24px;
   }
 }
 </style>

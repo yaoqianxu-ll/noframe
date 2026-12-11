@@ -69,6 +69,20 @@ onBeforeUnmount(() => observer?.disconnect())
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
+[data-theme='light'] .marquee-band {
+  border-color: rgb(var(--paper-rgb) / 0.14);
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--fx-acid-rgb) / 0.12),
+      rgb(var(--surface-rgb) / 0.5) 38%,
+      rgb(var(--surface-rgb) / 0.5) 62%,
+      rgb(var(--fx-teal-rgb) / 0.07)
+    );
+}
+[data-theme='light'] .marquee-item {
+  color: rgb(var(--paper-rgb) / 0.62);
+}
 .marquee {
   position: relative;
   overflow: hidden;

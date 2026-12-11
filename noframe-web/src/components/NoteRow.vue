@@ -52,6 +52,16 @@ function monthDay(value?: string) {
 .note-row:hover {
   background: rgb(var(--paper-rgb) / 0.025);
 }
+[data-theme='light'] .note-row {
+  transition: background 0.25s, box-shadow 0.25s;
+}
+[data-theme='light'] .note-row:hover {
+  background: rgb(var(--fx-acid-rgb) / 0.08);
+  box-shadow: inset 3px 0 0 rgb(var(--acid-rgb) / 0.5);
+}
+[data-theme='light'] .note-main p {
+  color: rgb(var(--paper-rgb) / 0.52);
+}
 .note-date {
   display: flex;
   flex-direction: column;

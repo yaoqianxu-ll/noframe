@@ -33,19 +33,26 @@
   --fx-beam: rgb(200 255 46 / 0.15);
   --fx-beam-alt: rgb(226 240 255 / 0.08);
   --fx-glow: rgb(200 255 46 / 0.1);
+  /* 装饰用的高饱和色，只用于光效、阴影与纹理，不承担文字对比度 */
+  --fx-acid-rgb: 200 255 46;
+  --fx-teal-rgb: 31 191 154;
+  --fx-amber-rgb: 255 190 40;
+  --fx-card-shadow: 0 30px 70px -44px rgb(0 0 0 / 0.85);
+  --fx-hard-shadow: 14px 14px 0 rgb(200 255 46 / 0.16);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --ink-rgb: 255 255 255;
-  --paper-rgb: 17 17 19;
-  --acid-rgb: 95 122 0;
-  --ember-rgb: 184 67 31;
-  --fog-rgb: 108 108 112;
-  --surface-rgb: 255 255 255;
-  --surface-2-rgb: 250 250 251;
-  --surface-3-rgb: 245 245 246;
-  --surface-4-rgb: 240 240 242;
+  /* 暖纸色画布 + 奶白表面，避免纯白带来的“空白感” */
+  --ink-rgb: 247 244 236;
+  --paper-rgb: 18 17 15;
+  --acid-rgb: 92 118 0;
+  --ember-rgb: 190 62 22;
+  --fog-rgb: 108 104 95;
+  --surface-rgb: 255 253 248;
+  --surface-2-rgb: 252 249 243;
+  --surface-3-rgb: 245 241 233;
+  --surface-4-rgb: 239 234 225;
   --scrim-rgb: 11 11 12;
   --scrim-text-rgb: 242 239 233;
   --accent-on-dark-rgb: 200 255 46;
@@ -53,13 +60,19 @@
   --code-bg-rgb: 13 13 16;
   --code-text-rgb: 218 215 209;
 
-  --fx-grid-alpha: 0.05;
-  --fx-aura-1: rgb(95 122 0 / 0.055);
-  --fx-aura-2: rgb(72 108 235 / 0.04);
-  --fx-aura-blur: 64px;
-  --fx-beam: rgb(17 17 19 / 0.032);
-  --fx-beam-alt: rgb(17 17 19 / 0.022);
-  --fx-glow: rgb(95 122 0 / 0.04);
+  --fx-grid-alpha: 0.085;
+  --fx-aura-1: rgb(154 214 18 / 0.13);
+  --fx-aura-2: rgb(20 178 153 / 0.09);
+  --fx-aura-blur: 82px;
+  --fx-beam: rgb(154 214 18 / 0.13);
+  --fx-beam-alt: rgb(20 178 153 / 0.07);
+  --fx-glow: rgb(154 214 18 / 0.12);
+  /* 日间模式的“日光”装饰色：比文字用的 acid 更亮更饱和 */
+  --fx-acid-rgb: 154 214 18;
+  --fx-teal-rgb: 20 178 153;
+  --fx-amber-rgb: 255 178 26;
+  --fx-card-shadow: 0 28px 64px -36px rgb(52 43 24 / 0.38);
+  --fx-hard-shadow: 14px 14px 0 rgb(154 214 18 / 0.32);
 }
 
 html {

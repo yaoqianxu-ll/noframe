@@ -1,10 +1,19 @@
 <template>
   <div class="login-wrap">
+    <div class="login-ambient" aria-hidden="true">
+      <span class="ambient-orb ambient-orb--acid" />
+      <span class="ambient-orb ambient-orb--ember" />
+      <span class="ambient-grid" />
+      <span class="ambient-grain" />
+    </div>
     <div class="login-theme">
       <ThemeToggle />
     </div>
     <div class="login-grid">
       <div class="login-brand-panel">
+        <div class="brand-orbit brand-orbit--one" aria-hidden="true" />
+        <div class="brand-orbit brand-orbit--two" aria-hidden="true" />
+        <div class="brand-halftone" aria-hidden="true" />
         <div class="brand-top">
           <img src="/brand-mark.svg" alt="NOFRAME" class="mark" />
           <span class="brand-name">NOFRAME<span>ADMIN</span></span>
@@ -92,11 +101,78 @@ async function submit() {
 <style scoped>
 .login-wrap {
   position: relative;
+  overflow: hidden;
   min-height: 100vh;
   background: var(--a-bg);
   display: grid;
   place-items: center;
   padding: 24px;
+}
+.login-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.ambient-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: 0.6;
+}
+.ambient-orb--acid {
+  width: 46vw;
+  height: 46vw;
+  left: -14vw;
+  bottom: -20vw;
+  background: rgb(var(--a-primary-rgb) / 0.24);
+  animation: admin-orb-drift 16s ease-in-out infinite alternate;
+}
+.ambient-orb--ember {
+  width: 34vw;
+  height: 34vw;
+  right: -10vw;
+  top: -18vw;
+  background: rgb(var(--a-ember-rgb) / 0.2);
+  animation: admin-orb-drift 21s ease-in-out infinite alternate-reverse;
+}
+.ambient-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(var(--a-text-rgb) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--a-text-rgb) / 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 82% 74% at 50% 42%, black 4%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 82% 74% at 50% 42%, black 4%, transparent 78%);
+}
+.ambient-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme='light'] .ambient-orb {
+  opacity: 0.8;
+}
+[data-theme='light'] .ambient-orb--acid {
+  background: rgb(var(--a-primary-bright-rgb) / 0.2);
+}
+[data-theme='light'] .ambient-orb--ember {
+  background: rgb(var(--a-ember-rgb) / 0.13);
+}
+[data-theme='light'] .ambient-grid {
+  background-image:
+    linear-gradient(rgb(var(--a-text-rgb) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--a-text-rgb) / 0.055) 1px, transparent 1px);
+}
+@keyframes admin-orb-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3vw, -2.4vw, 0) scale(1.08);
+  }
 }
 .login-theme {
   position: absolute;
@@ -105,14 +181,22 @@ async function submit() {
   z-index: 10;
 }
 .login-grid {
+  position: relative;
+  z-index: 1;
   width: min(1080px, 100%);
-  min-height: 620px;
+  min-height: clamp(540px, 80vh, 620px);
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   border: 1px solid var(--a-border);
   border-radius: 18px;
   overflow: hidden;
   background: var(--a-header);
+}
+[data-theme='light'] .login-grid {
+  border-color: #e3dccd;
+  box-shadow:
+    0 40px 90px -52px rgb(52 43 24 / 0.5),
+    0 1px 0 rgb(255 255 255 / 0.7) inset;
 }
 .login-brand-panel {
   position: relative;
@@ -125,6 +209,68 @@ async function submit() {
     radial-gradient(circle at 90% 10%, rgb(var(--a-ember-rgb) / 0.1), transparent 40%),
     var(--a-header);
   border-right: 1px solid var(--a-border);
+  overflow: hidden;
+}
+[data-theme='light'] .login-brand-panel {
+  background:
+    radial-gradient(circle at 14% 86%, rgb(var(--a-primary-bright-rgb) / 0.34), transparent 46%),
+    radial-gradient(circle at 92% 6%, rgb(var(--a-ember-rgb) / 0.2), transparent 44%),
+    linear-gradient(160deg, #fdfaf2, #f2ede1);
+}
+.brand-orbit {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.brand-orbit--one {
+  width: 74%;
+  aspect-ratio: 1;
+  right: -24%;
+  top: 12%;
+  border: 1px dashed rgb(var(--a-primary-bright-rgb) / 0.4);
+  animation: admin-ring-spin 58s linear infinite;
+}
+.brand-orbit--one::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--a-primary-bright-rgb));
+  box-shadow: 0 0 16px rgb(var(--a-primary-bright-rgb) / 0.85);
+  transform: translateX(-50%);
+}
+.brand-orbit--two {
+  width: 46%;
+  aspect-ratio: 1;
+  left: -16%;
+  bottom: -10%;
+  border: 1px solid rgb(var(--a-ember-rgb) / 0.22);
+  animation: admin-ring-spin 76s linear infinite reverse;
+}
+.brand-halftone {
+  position: absolute;
+  left: -10%;
+  bottom: -14%;
+  width: 58%;
+  aspect-ratio: 1;
+  background-image: radial-gradient(rgb(var(--a-text-rgb) / 0.14) 1.1px, transparent 1.1px);
+  background-size: 10px 10px;
+  mask-image: radial-gradient(circle at 36% 64%, black 0%, rgb(0 0 0 / 0.45) 38%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle at 36% 64%, black 0%, rgb(0 0 0 / 0.45) 38%, transparent 68%);
+  opacity: 0.65;
+  pointer-events: none;
+}
+@keyframes admin-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.login-brand-panel > *:not(.brand-orbit):not(.brand-halftone) {
+  position: relative;
+  z-index: 1;
 }
 .brand-top {
   display: flex;
@@ -186,12 +332,28 @@ async function submit() {
   color: var(--a-muted-3);
 }
 .login-form-panel {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 48px 40px;
 }
+[data-theme='light'] .login-form-panel {
+  background:
+    radial-gradient(circle at 88% 6%, rgb(var(--a-primary-rgb) / 0.07), transparent 44%),
+    var(--a-header);
+}
 .form-box {
   width: min(360px, 100%);
+}
+[data-theme='light'] .form-box {
+  padding: 30px;
+  border: 1px solid var(--a-border-soft);
+  border-radius: 14px;
+  background: rgb(255 253 248 / 0.72);
+  box-shadow: 0 24px 54px -42px rgb(52 43 24 / 0.45);
+}
+[data-theme='light'] .login-brand-panel h1 {
+  text-shadow: 0.035em 0.045em 0 rgb(var(--a-primary-bright-rgb) / 0.22);
 }
 .form-box h2 {
   margin: 0 0 6px;
@@ -229,6 +391,18 @@ async function submit() {
   }
   .login-brand-panel {
     display: none;
+  }
+  .login-form-panel {
+    padding: 32px 18px;
+  }
+  [data-theme='light'] .form-box {
+    padding: 24px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .brand-orbit {
+    animation: none;
   }
 }
 </style>

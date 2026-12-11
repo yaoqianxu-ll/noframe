@@ -19,6 +19,7 @@
   --a-primary-hover: #d6ff5c;
   --a-primary-pressed: #b3e623;
   --a-primary-rgb: 200 255 46;
+  --a-primary-bright-rgb: 200 255 46;
   --a-text-rgb: 242 239 233;
   --a-on-primary: #0b0b0c;
   --a-ember: #ff5c28;
@@ -50,6 +51,7 @@
   --a-primary-hover: #6f8f00;
   --a-primary-pressed: #4f6500;
   --a-primary-rgb: 95 122 0;
+  --a-primary-bright-rgb: 154 214 18;
   --a-text-rgb: 23 22 20;
   --a-on-primary: #f7f4ed;
   --a-ember: #b8431f;

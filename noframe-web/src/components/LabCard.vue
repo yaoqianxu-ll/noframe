@@ -40,6 +40,22 @@ defineProps<{ lab: LabVO; index: number }>()
 .lab-card:hover {
   border-color: rgb(var(--acid-rgb) / 0.45);
 }
+[data-theme='light'] .lab-card {
+  border-color: rgb(var(--paper-rgb) / 0.12);
+  background: rgb(var(--surface-2-rgb));
+  box-shadow: 0 20px 44px -36px rgb(52 43 24 / 0.32);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+[data-theme='light'] .lab-card:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  box-shadow:
+    9px 9px 0 rgb(var(--fx-acid-rgb) / 0.3),
+    var(--fx-card-shadow);
+}
+[data-theme='light'] .lab-cover img {
+  opacity: 0.92;
+  filter: grayscale(0.15) contrast(1.02);
+}
 .lab-cover {
   position: relative;
   aspect-ratio: 4 / 3;

@@ -1,5 +1,5 @@
 <template>
-  <div class="grain flex min-h-screen flex-col bg-ink">
+  <div class="site-shell grain flex min-h-screen flex-col bg-ink">
     <ClickSpark />
     <div v-if="announcementVisible" class="announcement">
       <div class="container-nf announcement-inner">
@@ -89,6 +89,14 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* 日间模式：暖纸底上铺一层固定的日光/海雾渐变，让长页面不再是一条白带 */
+[data-theme='light'] .site-shell {
+  background-image:
+    radial-gradient(82rem 46rem at 88% -10%, rgb(var(--fx-acid-rgb) / 0.13), transparent 62%),
+    radial-gradient(54rem 42rem at -10% 24%, rgb(var(--fx-teal-rgb) / 0.06), transparent 64%),
+    linear-gradient(180deg, rgb(var(--fx-amber-rgb) / 0.05), transparent 22%);
+  background-attachment: fixed;
+}
 .announcement {
   border-bottom: 1px solid rgb(var(--acid-rgb) / 0.18);
   background: rgb(var(--acid-rgb) / 0.06);

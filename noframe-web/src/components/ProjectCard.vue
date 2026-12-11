@@ -45,6 +45,21 @@ defineProps<{ project: ProjectVO; index: number }>()
   border-color: rgb(var(--acid-rgb) / 0.4);
   transform: translateY(-4px);
 }
+[data-theme='light'] .project-card {
+  background: rgb(var(--surface-rgb));
+  border-color: rgb(var(--paper-rgb) / 0.12);
+  box-shadow: 0 20px 44px -36px rgb(52 43 24 / 0.35);
+  transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+[data-theme='light'] .project-card:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  box-shadow:
+    9px 9px 0 rgb(var(--fx-acid-rgb) / 0.32),
+    var(--fx-card-shadow);
+}
+[data-theme='light'] .cover img {
+  filter: grayscale(0.15) contrast(1.02);
+}
 .cover {
   position: relative;
   aspect-ratio: 16 / 10;
