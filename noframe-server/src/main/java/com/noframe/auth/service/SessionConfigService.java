@@ -72,8 +72,9 @@ public class SessionConfigService {
         }
 
         config.setTimeout(tokenSeconds);
-        config.setActiveTimeout(activeSeconds);
-        log.info("会话配置已应用: tokenTimeout={}秒, activeTimeout={}秒", tokenSeconds, activeSeconds);
+        // Sa-Token 中 -1 才表示关闭活跃超时；0 会被解释为“立即过期”
+        config.setActiveTimeout(activeSeconds > 0 ? activeSeconds : -1);
+        log.info("会话配置已应用: tokenTimeout={}秒, activeTimeout={}", tokenSeconds, activeSeconds > 0 ? activeSeconds + "秒" : "关闭");
     }
 
     private long parseLong(String value, String name) {
