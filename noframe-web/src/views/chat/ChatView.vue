@@ -144,8 +144,8 @@
                 {{ chat.loadingMessages ? '加载中…' : '加载更早的消息' }}
               </button>
               <template v-for="(message, index) in chat.activeMessages" :key="message.id">
-                <div v-if="showDay(index)" class="day-sep">
-                  <span>{{ dayLabel(message.createTime) }}</span>
+                <div v-if="showTimeSep(index)" class="time-sep">
+                  <span>{{ timeLabel(message.createTime) }}</span>
                 </div>
                 <div v-if="message.msgType === 'SYSTEM'" class="system-msg">
                   <span>{{ message.content }}</span>
@@ -187,16 +187,8 @@
                     </RouterLink>
                     <div v-else class="bubble">
                       <p>{{ message.content }}</p>
-                      <time>{{ clock(message.createTime) }}</time>
-                    </div>
-                    <div v-if="isMediaMessage(message) && !isOwn(message)" class="media-meta">
-                      <time>{{ clock(message.createTime) }}</time>
                     </div>
                     <div v-if="isOwn(message)" class="own-meta">
-                      <template v-if="isMediaMessage(message)">
-                        <time>{{ clock(message.createTime) }}</time>
-                        <span class="meta-dot">·</span>
-                      </template>
                       <button
                         v-if="chat.readCount(message) > 0"
                         type="button"
@@ -431,10 +423,6 @@ function showSenderMeta(message: ChatMessageVO) {
   return !isOwn(message) && chat.activeRoom?.type === 'GROUP'
 }
 
-function isMediaMessage(message: ChatMessageVO) {
-  return message.msgType === 'IMAGE' || message.msgType === 'ARTICLE'
-}
-
 function safeImageUrl(value: string) {
   return /^(https?:\/\/|\/uploads\/)/i.test(value || '') ? value : ''
 }
@@ -460,22 +448,29 @@ function shortTime(value?: string) {
   return `${date.getMonth() + 1}/${date.getDate()}`
 }
 
-function dayLabel(value: string) {
+function timeLabel(value: string) {
   const date = new Date(value.replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) return value
   const now = new Date()
-  if (date.toDateString() === now.toDateString()) return '今天'
+  const time = clock(value)
+  if (date.toDateString() === now.toDateString()) return time
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) return '昨天'
-  return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(date)
+  if (date.toDateString() === yesterday.toDateString()) return `昨天 ${time}`
+  if (date.getFullYear() === now.getFullYear()) return `${date.getMonth() + 1}月${date.getDate()}日 ${time}`
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${time}`
 }
 
-function showDay(index: number) {
+const TIME_SEP_GAP = 2 * 60 * 1000
+
+function showTimeSep(index: number) {
   const list = chat.activeMessages
   if (index === 0) return true
-  const current = new Date(list[index].createTime.replace(' ', 'T')).toDateString()
-  const previous = new Date(list[index - 1].createTime.replace(' ', 'T')).toDateString()
-  return current !== previous
+  const current = new Date(list[index].createTime.replace(' ', 'T'))
+  const previous = new Date(list[index - 1].createTime.replace(' ', 'T'))
+  if (Number.isNaN(current.getTime())) return true
+  if (current.toDateString() !== previous.toDateString()) return true
+  return current.getTime() - previous.getTime() > TIME_SEP_GAP
 }
 
 async function scrollToBottom(smooth = false) {
@@ -1138,22 +1133,14 @@ onBeforeUnmount(() => {
   color: rgb(var(--acid-rgb));
   border-color: rgb(var(--acid-rgb) / 0.35);
 }
-.day-sep {
+.time-sep {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 24px 0 16px;
+  justify-content: center;
+  margin: 18px 0 10px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  color: rgb(var(--paper-rgb) / 0.25);
-}
-.day-sep::before,
-.day-sep::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgb(var(--paper-rgb) / 0.07);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .system-msg {
   display: flex;
@@ -1221,14 +1208,6 @@ onBeforeUnmount(() => {
   word-break: break-word;
   font-size: 13px;
   line-height: 1.7;
-}
-.bubble time {
-  display: block;
-  margin-top: 3px;
-  text-align: right;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  color: rgb(var(--paper-rgb) / 0.25);
 }
 .message-row.own .bubble {
   background: rgb(var(--acid-rgb) / 0.09);
@@ -1311,25 +1290,13 @@ onBeforeUnmount(() => {
   flex: none;
   color: rgb(var(--paper-rgb) / 0.3);
 }
-.media-meta {
-  display: flex;
-  margin-top: 3px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  color: rgb(var(--paper-rgb) / 0.25);
-}
 .own-meta {
   display: flex;
-  align-items: center;
-  gap: 5px;
   justify-content: flex-end;
   margin-top: 3px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   color: rgb(var(--paper-rgb) / 0.25);
-}
-.meta-dot {
-  color: rgb(var(--paper-rgb) / 0.18);
 }
 .own-meta button {
   display: inline-flex;
