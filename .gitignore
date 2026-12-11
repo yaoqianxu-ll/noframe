@@ -15,6 +15,9 @@ dist-ssr/
 .pnpm-store/
 .eslintcache
 
+# ---------- Design tooling ----------
+.design-tools/
+
 # ---------- IDE ----------
 .idea/
 .openidea/

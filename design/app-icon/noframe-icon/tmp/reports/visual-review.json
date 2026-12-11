@@ -1,0 +1,16 @@
+{
+  "decision": "accepted",
+  "reviewer": "main-agent",
+  "reviewer_type": "author",
+  "evidence": [
+    "noframe-icon.preview.png",
+    "noframe-icon.png",
+    "noframe-icon.preview.svg",
+    "noframe-icon.svg",
+    "layers/01-background.svg",
+    "layers/02-frame-corners.svg",
+    "layers/03-broken-corner.svg",
+    "layers/04-n-monogram.svg"
+  ],
+  "notes": "Inspected the rounded preview at 1024 px, the unrounded app canvas, 256/128/64/32/16 px reductions, and the isolated layer SVGs. The N remains legible at 16 px; the three paper crop marks stay secondary; the tilted ember corner reads as the severed fourth corner. Flat colour only, no material effects."
+}

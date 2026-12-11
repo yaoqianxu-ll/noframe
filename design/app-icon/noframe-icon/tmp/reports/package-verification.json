@@ -1,0 +1,89 @@
+{
+  "status": "ok",
+  "out": "/Users/liyue/code/noframe/design/app-icon/noframe-icon",
+  "style_report": "tmp/reports/style-report.json",
+  "reports_dir": "tmp/reports",
+  "target_platforms": [],
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "preview_svg": "noframe-icon.preview.svg",
+  "preview_png": {
+    "width": 1024,
+    "height": 1024,
+    "visible_pixels": 1006147,
+    "visible_bounds": {
+      "min_x": 0,
+      "min_y": 0,
+      "max_x": 1023,
+      "max_y": 1023
+    }
+  },
+  "app_svg": "noframe-icon.svg",
+  "app_png": {
+    "width": 1024,
+    "height": 1024,
+    "visible_pixels": 1048576,
+    "visible_bounds": {
+      "min_x": 0,
+      "min_y": 0,
+      "max_x": 1023,
+      "max_y": 1023
+    }
+  },
+  "generic_assets": {
+    "layers": [
+      "layers/01-background.svg",
+      "layers/02-frame-corners.svg",
+      "layers/03-broken-corner.svg",
+      "layers/04-n-monogram.svg"
+    ]
+  },
+  "apple_adapter": null,
+  "generated_files_manifest_validation": {
+    "status": "valid",
+    "files": [
+      "noframe-icon.preview.svg",
+      "noframe-icon.preview.png",
+      "noframe-icon.svg",
+      "noframe-icon.png",
+      "layers/01-background.svg",
+      "layers/02-frame-corners.svg",
+      "layers/03-broken-corner.svg",
+      "layers/04-n-monogram.svg",
+      "tmp/README.md",
+      "tmp/reports/style-report.json",
+      "tmp/reports/package-verification.json",
+      "tmp/reports/reference-diff.png",
+      "tmp/reports/reference-overlay.png",
+      "tmp/reports/reference-side-by-side.png",
+      "tmp/reports/visual-review.json"
+    ],
+    "problems": []
+  },
+  "visual_review": {
+    "decision": "accepted",
+    "reviewer": "main-agent",
+    "reviewer_type": "author",
+    "evidence": [
+      "noframe-icon.preview.png",
+      "noframe-icon.png",
+      "noframe-icon.preview.svg",
+      "noframe-icon.svg",
+      "layers/01-background.svg",
+      "layers/02-frame-corners.svg",
+      "layers/03-broken-corner.svg",
+      "layers/04-n-monogram.svg"
+    ],
+    "notes": "Inspected the rounded preview at 1024 px, the unrounded app canvas, 256/128/64/32/16 px reductions, and the isolated layer SVGs. The N remains legible at 16 px; the three paper crop marks stay secondary; the tilted ember corner reads as the severed fourth corner. Flat colour only, no material effects."
+  },
+  "outcome": {
+    "pixel_status": "not_required",
+    "route_status": "generic_assets_ready",
+    "review_required": false
+  },
+  "reference_comparison": null,
+  "warnings": [],
+  "failures": []
+}

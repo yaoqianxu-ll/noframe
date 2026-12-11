@@ -1,0 +1,69 @@
+{
+  "mode": "icon-spec-authoring",
+  "layout": "delivery",
+  "spec": "/Users/liyue/code/noframe/design/app-icon/noframe-icon/tmp/work/spec.json",
+  "work_spec": "tmp/work/spec.json",
+  "name": "NoframeIcon",
+  "canvas": 1024,
+  "target_platforms": [],
+  "deliverable_type": null,
+  "source_reference": "Original NOFRAME brand brief; no external source artwork",
+  "brief": "A premium black-stage icon for NOFRAME, a personal digital lab. A bold acid-lime Space Grotesk N sits inside an implied editorial frame drawn by three paper-white crop-mark corners; the fourth corner breaks away as a tilted ember-orange bracket. The mark reads as 'the N that refuses the frame'.",
+  "renderer": "@resvg/resvg-js",
+  "generated_files": [
+    "noframe-icon.preview.svg",
+    "noframe-icon.preview.png",
+    "noframe-icon.svg",
+    "noframe-icon.png",
+    "layers/01-background.svg",
+    "layers/02-frame-corners.svg",
+    "layers/03-broken-corner.svg",
+    "layers/04-n-monogram.svg",
+    "tmp/README.md",
+    "tmp/reports/style-report.json",
+    "tmp/reports/package-verification.json",
+    "tmp/reports/reference-diff.png",
+    "tmp/reports/reference-overlay.png",
+    "tmp/reports/reference-side-by-side.png",
+    "tmp/reports/visual-review.json"
+  ],
+  "generated_directories": [
+    "tmp/reports",
+    "layers",
+    "tmp"
+  ],
+  "preview_svg": "noframe-icon.preview.svg",
+  "preview_png": "noframe-icon.preview.png",
+  "app_svg": "noframe-icon.svg",
+  "app_png": "noframe-icon.png",
+  "layers": [
+    "layers/01-background.svg",
+    "layers/02-frame-corners.svg",
+    "layers/03-broken-corner.svg",
+    "layers/04-n-monogram.svg"
+  ],
+  "apple_adapter": null,
+  "preview_background_layers": [
+    {
+      "layer": "background",
+      "source_layer": "layers/01-background.svg",
+      "role": "preview-only-simple-fill"
+    }
+  ],
+  "icon_composer_layer_decisions": [],
+  "background_mode": "spec",
+  "semantic_review": {
+    "status": "exact-enough",
+    "identity_risk": "low",
+    "basis": "Original monogram concept authored in-task from NOFRAME's own brand palette and Space Grotesk wordmark; no third-party mark is reproduced.",
+    "route": "semantic-svg",
+    "notes": "The letterform is the project's own display-face N outlined as a single closed path; the frame-corner set is deliberately incomplete and the ember corner is the break gesture."
+  },
+  "warnings": [],
+  "claims": [
+    "spec-driven reusable cross-platform icon source package",
+    "semantic source layers retained",
+    "rounded preview PNG rendered by @resvg/resvg-js",
+    "unrounded app/source canvas outputs retained separately from preview masking"
+  ]
+}

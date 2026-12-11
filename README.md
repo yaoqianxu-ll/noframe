@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="design/app-icon/noframe-icon/noframe-icon.preview.png" width="96" alt="NOFRAME 应用图标" />
+
 # NOFRAME
 
 **个人数字实验室 · 不止于博客**

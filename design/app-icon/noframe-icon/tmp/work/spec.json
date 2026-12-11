@@ -1,0 +1,50 @@
+{
+  "name": "NoframeIcon",
+  "canvas": 1024,
+  "radius": 224,
+  "source_reference": "Original NOFRAME brand brief; no external source artwork",
+  "brief": "A premium black-stage icon for NOFRAME, a personal digital lab. A bold acid-lime Space Grotesk N sits inside an implied editorial frame drawn by three paper-white crop-mark corners; the fourth corner breaks away as a tilted ember-orange bracket. The mark reads as 'the N that refuses the frame'.",
+  "semantic_review": {
+    "status": "exact-enough",
+    "identity_risk": "low",
+    "basis": "Original monogram concept authored in-task from NOFRAME's own brand palette and Space Grotesk wordmark; no third-party mark is reproduced.",
+    "route": "semantic-svg",
+    "notes": "The letterform is the project's own display-face N outlined as a single closed path; the frame-corner set is deliberately incomplete and the ember corner is the break gesture."
+  },
+  "fill": {
+    "solid": "extended-srgb:0.04314,0.04314,0.04706,1.00000"
+  },
+  "layers": [
+    {
+      "name": "background",
+      "svg": "<rect width=\"1024\" height=\"1024\" fill=\"#0B0B0C\"/>",
+      "composer": {
+        "include": false
+      }
+    },
+    {
+      "name": "frame corners",
+      "svg": "<path d=\"M160 330V160H330V196H196V330Z\" fill=\"#F2EFE9\"/><path d=\"M160 694V864H330V828H196V694Z\" fill=\"#F2EFE9\"/><path d=\"M864 694V864H694V828H828V694Z\" fill=\"#F2EFE9\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "simple flat editorial crop-mark geometry stays editable as one SVG layer"
+      }
+    },
+    {
+      "name": "broken corner",
+      "svg": "<path d=\"M843.282 328.733L864 160L695.267 139.282L690.392 178.984L819.423 194.827L803.580 323.858Z\" fill=\"#FF5C28\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "the single accent bracket is a filled geometric shape, no PNG fallback needed"
+      }
+    },
+    {
+      "name": "N monogram",
+      "svg": "<path d=\"M327.54285714285714 752.0V272.0H499.65714285714284L594.9714285714285 690.2857142857143H607.3142857142857V272.0H696.4571428571428V752.0H524.3428571428572L429.0285714285714 333.7142857142857H416.6857142857143V752.0Z\" fill=\"#C8FF2E\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "the Space Grotesk N outline is a single clean closed path and must remain editable"
+      }
+    }
+  ]
+}
