@@ -72,16 +72,41 @@
         </n-tab-pane>
       </n-tabs>
     </n-card>
+
+    <n-modal v-model:show="detailVisible" preset="card" title="操作日志详情" style="width: 720px">
+      <n-descriptions v-if="detailLog" :column="2" label-placement="left" bordered size="small">
+        <n-descriptions-item label="操作人">{{ detailLog.username || '—' }}</n-descriptions-item>
+        <n-descriptions-item label="时间">{{ detailLog.createTime }}</n-descriptions-item>
+        <n-descriptions-item label="方法">{{ detailLog.method }}</n-descriptions-item>
+        <n-descriptions-item label="IP">{{ detailLog.ip }}</n-descriptions-item>
+        <n-descriptions-item label="操作" :span="2">{{ detailLog.operation }}</n-descriptions-item>
+        <n-descriptions-item label="路径" :span="2">
+          <code>{{ detailLog.path }}</code>
+        </n-descriptions-item>
+      </n-descriptions>
+      <div class="params-block">
+        <p class="params-title">请求参数</p>
+        <pre class="params-pre">{{ prettyParams }}</pre>
+      </div>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="detailVisible = false">关闭</n-button>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import {
   NButton,
   NCard,
   NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
   NInput,
+  NModal,
   NSelect,
   NTabPane,
   NTabs,
@@ -193,8 +218,34 @@ const operationColumns: DataTableColumns<OperationLogVO> = [
   { title: '路径', key: 'path', ellipsis: { tooltip: true } },
   { title: 'IP', key: 'ip', width: 130 },
   { title: '时间', key: 'createTime', width: 170 },
-  { title: '参数', key: 'params', width: 90, ellipsis: { tooltip: true }, render: (row) => row.params ? '查看' : '—' },
+  {
+    title: '参数',
+    key: 'params',
+    width: 90,
+    render: (row) =>
+      row.params
+        ? h(NButton, { size: 'tiny', quaternary: true, onClick: () => openDetail(row) }, { default: () => '查看' })
+        : '—',
+  },
 ]
+
+const detailVisible = ref(false)
+const detailLog = ref<OperationLogVO | null>(null)
+
+const prettyParams = computed(() => {
+  const params = detailLog.value?.params
+  if (!params) return '无参数'
+  try {
+    return JSON.stringify(JSON.parse(params), null, 2)
+  } catch {
+    return params
+  }
+})
+
+function openDetail(row: OperationLogVO) {
+  detailLog.value = row
+  detailVisible.value = true
+}
 
 const loginColumns: DataTableColumns<LoginLogVO> = [
   { title: 'ID', key: 'id', width: 70 },
@@ -237,5 +288,30 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
+}
+.params-block {
+  margin-top: 16px;
+}
+.params-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--a-muted);
+}
+.params-pre {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--a-border-soft);
+  border-radius: 8px;
+  background: var(--a-panel-2);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>
