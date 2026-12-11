@@ -22,6 +22,8 @@ public class NoframeProperties {
 
     private Storage storage = new Storage();
 
+    private Chat chat = new Chat();
+
     @Data
     public static class Mail {
         private boolean enabled = false;
@@ -53,5 +55,13 @@ public class NoframeProperties {
     public static class Storage {
         private String localDir = "./uploads";
         private String localBaseUrl = "http://localhost:8080/uploads";
+    }
+
+    @Data
+    public static class Chat {
+        private boolean enabled = true;
+        private int port = 8090;
+        private String path = "/ws/chat";
+        private int heartbeatSeconds = 90;
     }
 }

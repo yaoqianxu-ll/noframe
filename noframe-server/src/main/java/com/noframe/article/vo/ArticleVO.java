@@ -42,7 +42,22 @@ public class ArticleVO {
 
     private String authorAvatar;
 
+    private String authorUsername;
+
     private Integer status;
+
+    private Integer reviewStatus;
+
+    private String reviewRemark;
+
+    private Long reviewerId;
+
+    private LocalDateTime reviewTime;
+
+    private Long collaboratorCount;
+
+    /** OWNER / EDITOR，非协作者为空 */
+    private String myRole;
 
     private Integer isTop;
 

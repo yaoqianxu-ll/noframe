@@ -5,7 +5,11 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.entity.BlogArticleCollaborator;
+import com.noframe.article.entity.BlogArticleInvite;
 import com.noframe.article.entity.BlogArticleTag;
+import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
+import com.noframe.article.mapper.BlogArticleInviteMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.article.mapper.BlogArticleTagMapper;
 import com.noframe.article.vo.ArticleVO;
@@ -15,6 +19,7 @@ import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
 import com.noframe.common.util.SlugUtils;
+import com.noframe.notification.service.NotificationService;
 import com.noframe.tag.entity.BlogTag;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
@@ -30,7 +35,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 文章服务：前台读取与后台内容维护。
+ * 文章服务：前台读取、后台内容维护、用户创作与审核。
  */
 @Service
 @RequiredArgsConstructor
@@ -41,11 +46,15 @@ public class ArticleService {
     private final BlogTagMapper tagMapper;
     private final BlogCategoryMapper categoryMapper;
     private final SysUserMapper userMapper;
+    private final BlogArticleCollaboratorMapper collaboratorMapper;
+    private final BlogArticleInviteMapper inviteMapper;
+    private final NotificationService notificationService;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
         LambdaQueryWrapper<BlogArticle> wrapper = new LambdaQueryWrapper<BlogArticle>()
-                .eq(BlogArticle::getStatus, 1);
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2);
         if (categoryId != null) {
             wrapper.eq(BlogArticle::getCategoryId, categoryId);
         }
@@ -67,7 +76,7 @@ public class ArticleService {
                 .orderByDesc(BlogArticle::getPublishTime)
                 .orderByDesc(BlogArticle::getId);
         Page<BlogArticle> result = articleMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(result.getRecords().stream().map(article -> toVO(article, false)).toList(),
+        return PageResult.of(result.getRecords().stream().map(article -> publicVO(article, false)).toList(),
                 result.getTotal(), page, pageSize);
     }
 
@@ -80,23 +89,23 @@ public class ArticleService {
 
     public ArticleVO publicDetailById(Long id) {
         BlogArticle article = getOrThrow(id);
-        if (article.getStatus() == null || article.getStatus() != 1) {
+        if (!isPublic(article)) {
             throw new BusinessException(ResultCode.NOT_FOUND, "文章不存在或未发布");
         }
         increaseViewCount(id);
         article.setViewCount((article.getViewCount() == null ? 0 : article.getViewCount()) + 1);
-        return toVO(article, true);
+        return publicVO(article, true);
     }
 
     public ArticleVO publicDetailBySlug(String slug) {
         BlogArticle article = articleMapper.selectOne(new LambdaQueryWrapper<BlogArticle>()
                 .eq(BlogArticle::getSlug, slug));
-        if (article == null || article.getStatus() == null || article.getStatus() != 1) {
+        if (article == null || !isPublic(article)) {
             throw new BusinessException(ResultCode.NOT_FOUND, "文章不存在或未发布");
         }
         increaseViewCount(article.getId());
         article.setViewCount((article.getViewCount() == null ? 0 : article.getViewCount()) + 1);
-        return toVO(article, true);
+        return publicVO(article, true);
     }
 
     public PageResult<ArticleVO> pageAdmin(long page, long pageSize, Integer status,
@@ -125,7 +134,7 @@ public class ArticleService {
     /**
      * 其他业务（收藏列表等）复用文章摘要映射。
      */
-    public ArticleVO toSummary(com.noframe.article.entity.BlogArticle article) {
+    public ArticleVO toSummary(BlogArticle article) {
         return toVO(article, false);
     }
 
@@ -142,6 +151,8 @@ public class ArticleService {
         if (article.getStatus() == null) {
             article.setStatus(0);
         }
+        article.setReviewStatus(2);
+        article.setReviewRemark("");
         if (article.getStatus() == 1) {
             article.setPublishTime(LocalDateTime.now());
         }
@@ -155,6 +166,9 @@ public class ArticleService {
         BlogArticle article = getOrThrow(id);
         validateCategory(request.getCategoryId());
         applyRequest(article, request);
+        if (article.getReviewStatus() == null) {
+            article.setReviewStatus(2);
+        }
         if (article.getStatus() != null && article.getStatus() == 1 && article.getPublishTime() == null) {
             article.setPublishTime(LocalDateTime.now());
         }
@@ -167,6 +181,10 @@ public class ArticleService {
     public void delete(Long id) {
         getOrThrow(id);
         articleTagMapper.delete(new LambdaQueryWrapper<BlogArticleTag>().eq(BlogArticleTag::getArticleId, id));
+        collaboratorMapper.delete(new LambdaQueryWrapper<BlogArticleCollaborator>()
+                .eq(BlogArticleCollaborator::getArticleId, id));
+        inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
+                .eq(BlogArticleInvite::getArticleId, id));
         articleMapper.deleteById(id);
     }
 
@@ -175,10 +193,216 @@ public class ArticleService {
         LambdaUpdateWrapper<BlogArticle> wrapper = new LambdaUpdateWrapper<BlogArticle>()
                 .eq(BlogArticle::getId, id)
                 .set(BlogArticle::getStatus, status);
-        if (status == 1 && article.getPublishTime() == null) {
-            wrapper.set(BlogArticle::getPublishTime, LocalDateTime.now());
+        if (status == 1) {
+            wrapper.set(BlogArticle::getReviewStatus, 2);
+            if (article.getPublishTime() == null) {
+                wrapper.set(BlogArticle::getPublishTime, LocalDateTime.now());
+            }
         }
         articleMapper.update(null, wrapper);
+    }
+
+    // ------------------------------------------------------------------
+    // 创作中心
+    // ------------------------------------------------------------------
+
+    public PageResult<ArticleVO> pageStudio(Long userId, long page, long pageSize,
+                                            Integer status, Integer reviewStatus, String keyword) {
+        List<Long> collaboratedIds = collaboratorMapper.selectArticleIdsByUserId(userId);
+        LambdaQueryWrapper<BlogArticle> wrapper = new LambdaQueryWrapper<>();
+        wrapper.and(w -> {
+            w.eq(BlogArticle::getAuthorId, userId);
+            if (!collaboratedIds.isEmpty()) {
+                w.or().in(BlogArticle::getId, collaboratedIds);
+            }
+        });
+        if (status != null) {
+            wrapper.eq(BlogArticle::getStatus, status);
+        }
+        if (reviewStatus != null) {
+            wrapper.eq(BlogArticle::getReviewStatus, reviewStatus);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String value = keyword.trim();
+            wrapper.and(w -> w.like(BlogArticle::getTitle, value).or().like(BlogArticle::getSummary, value));
+        }
+        wrapper.orderByDesc(BlogArticle::getUpdateTime).orderByDesc(BlogArticle::getId);
+        Page<BlogArticle> result = articleMapper.selectPage(new Page<>(page, pageSize), wrapper);
+        return PageResult.of(result.getRecords().stream()
+                        .map(article -> toVO(article, false, userId)).toList(),
+                result.getTotal(), page, pageSize);
+    }
+
+    public java.util.Map<String, Long> studioStats(Long userId) {
+        List<Long> collaboratedIds = collaboratorMapper.selectArticleIdsByUserId(userId);
+        LambdaQueryWrapper<BlogArticle> base = new LambdaQueryWrapper<>();
+        base.and(w -> {
+            w.eq(BlogArticle::getAuthorId, userId);
+            if (!collaboratedIds.isEmpty()) {
+                w.or().in(BlogArticle::getId, collaboratedIds);
+            }
+        });
+        long total = articleMapper.selectCount(base);
+        long pending = articleMapper.selectCount(new LambdaQueryWrapper<BlogArticle>()
+                .and(w -> {
+                    w.eq(BlogArticle::getAuthorId, userId);
+                    if (!collaboratedIds.isEmpty()) {
+                        w.or().in(BlogArticle::getId, collaboratedIds);
+                    }
+                })
+                .eq(BlogArticle::getReviewStatus, 1));
+        long published = articleMapper.selectCount(new LambdaQueryWrapper<BlogArticle>()
+                .and(w -> {
+                    w.eq(BlogArticle::getAuthorId, userId);
+                    if (!collaboratedIds.isEmpty()) {
+                        w.or().in(BlogArticle::getId, collaboratedIds);
+                    }
+                })
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2));
+        long collab = collaboratedIds.isEmpty() ? 0L : articleMapper.selectCount(
+                new LambdaQueryWrapper<BlogArticle>()
+                        .in(BlogArticle::getId, collaboratedIds)
+                        .ne(BlogArticle::getAuthorId, userId));
+        return java.util.Map.of("total", total, "pending", pending, "published", published, "collab", collab);
+    }
+
+    public ArticleVO detailForUser(Long id, Long userId) {
+        BlogArticle article = getOrThrow(id);
+        requireReadable(article, userId);
+        return toVO(article, true, userId);
+    }
+
+    @Transactional
+    public ArticleVO createByUser(ArticleRequest request, Long userId) {
+        validateCategory(request.getCategoryId());
+        BlogArticle article = new BlogArticle();
+        applyRequest(article, request);
+        article.setAuthorId(userId);
+        article.setIsTop(0);
+        article.setIsRecommend(0);
+        article.setViewCount(0L);
+        article.setLikeCount(0L);
+        article.setFavoriteCount(0L);
+        article.setCommentCount(0L);
+        boolean submit = request.getStatus() != null && request.getStatus() == 1;
+        article.setStatus(0);
+        article.setReviewStatus(submit ? 1 : 0);
+        article.setReviewRemark("");
+        article.setPublishTime(null);
+        articleMapper.insert(article);
+        saveTags(article.getId(), request.getTagIds());
+        saveOwner(article.getId(), userId);
+        return toVO(article, true, userId);
+    }
+
+    @Transactional
+    public ArticleVO updateByUser(Long id, ArticleRequest request, Long userId) {
+        BlogArticle article = getOrThrow(id);
+        requireReadable(article, userId);
+        validateCategory(request.getCategoryId());
+        applyRequest(article, request);
+        article.setIsTop(0);
+        article.setIsRecommend(0);
+        boolean submit = request.getStatus() != null && request.getStatus() == 1;
+        article.setStatus(0);
+        article.setPublishTime(null);
+        if (submit) {
+            article.setReviewStatus(1);
+            article.setReviewRemark("");
+            article.setReviewerId(null);
+            article.setReviewTime(null);
+        } else {
+            article.setReviewStatus(0);
+        }
+        articleMapper.updateById(article);
+        saveTags(id, request.getTagIds());
+        return toVO(article, true, userId);
+    }
+
+    @Transactional
+    public void deleteByUser(Long id, Long userId) {
+        BlogArticle article = getOrThrow(id);
+        if (!Objects.equals(article.getAuthorId(), userId)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只有作者可以删除文章");
+        }
+        articleTagMapper.delete(new LambdaQueryWrapper<BlogArticleTag>().eq(BlogArticleTag::getArticleId, id));
+        collaboratorMapper.delete(new LambdaQueryWrapper<BlogArticleCollaborator>()
+                .eq(BlogArticleCollaborator::getArticleId, id));
+        inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
+                .eq(BlogArticleInvite::getArticleId, id));
+        articleMapper.deleteById(id);
+    }
+
+    // ------------------------------------------------------------------
+    // 管理端审核
+    // ------------------------------------------------------------------
+
+    public PageResult<ArticleVO> pageReviews(long page, long pageSize, String keyword, Integer reviewStatus) {
+        LambdaQueryWrapper<BlogArticle> wrapper = new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getReviewStatus, reviewStatus == null ? 1 : reviewStatus)
+                .orderByDesc(BlogArticle::getUpdateTime)
+                .orderByDesc(BlogArticle::getId);
+        if (StringUtils.hasText(keyword)) {
+            wrapper.like(BlogArticle::getTitle, keyword.trim());
+        }
+        Page<BlogArticle> result = articleMapper.selectPage(new Page<>(page, pageSize), wrapper);
+        return PageResult.of(result.getRecords().stream().map(article -> toVO(article, true)).toList(),
+                result.getTotal(), page, pageSize);
+    }
+
+    @Transactional
+    public ArticleVO review(Long id, boolean pass, String remark, Long reviewerId) {
+        BlogArticle article = getOrThrow(id);
+        if (article.getReviewStatus() == null || article.getReviewStatus() != 1) {
+            throw new BusinessException("该文章不在待审核状态");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        String reviewRemark = remark == null ? "" : remark.trim();
+        article.setReviewStatus(pass ? 2 : 3);
+        article.setStatus(pass ? 1 : 0);
+        article.setReviewRemark(reviewRemark);
+        article.setReviewerId(reviewerId);
+        article.setReviewTime(now);
+        if (pass && article.getPublishTime() == null) {
+            article.setPublishTime(now);
+        }
+        articleMapper.updateById(article);
+
+        String title = pass ? "文章审核通过" : "文章审核未通过";
+        String content = pass
+                ? "你的文章《" + article.getTitle() + "》已通过审核并发布"
+                : "你的文章《" + article.getTitle() + "》未通过审核"
+                        + (reviewRemark.isEmpty() ? "" : "：" + reviewRemark);
+        String link = pass ? "/journal/" + article.getSlug() : "/studio/edit/" + article.getId();
+        notificationService.create(article.getAuthorId(), "ARTICLE_REVIEW", title, content,
+                "ARTICLE", article.getId(), link);
+        return toVO(article, true, reviewerId);
+    }
+
+    private void saveOwner(Long articleId, Long userId) {
+        BlogArticleCollaborator owner = new BlogArticleCollaborator();
+        owner.setArticleId(articleId);
+        owner.setUserId(userId);
+        owner.setRole("OWNER");
+        collaboratorMapper.insert(owner);
+    }
+
+    private void requireReadable(BlogArticle article, Long userId) {
+        if (Objects.equals(article.getAuthorId(), userId)) {
+            return;
+        }
+        boolean collaborator = collaboratorMapper.exists(new LambdaQueryWrapper<BlogArticleCollaborator>()
+                .eq(BlogArticleCollaborator::getArticleId, article.getId())
+                .eq(BlogArticleCollaborator::getUserId, userId));
+        if (!collaborator) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "你不是该文章的作者或协作者");
+        }
+    }
+
+    private boolean isPublic(BlogArticle article) {
+        return article.getStatus() != null && article.getStatus() == 1
+                && article.getReviewStatus() != null && article.getReviewStatus() == 2;
     }
 
     private void increaseViewCount(Long id) {
@@ -257,7 +481,21 @@ public class ArticleService {
         return article;
     }
 
+    private ArticleVO publicVO(BlogArticle article, boolean includeContent) {
+        ArticleVO vo = toVO(article, includeContent);
+        // 公开接口不返回审核内部信息
+        vo.setReviewStatus(null);
+        vo.setReviewRemark(null);
+        vo.setReviewerId(null);
+        vo.setReviewTime(null);
+        return vo;
+    }
+
     private ArticleVO toVO(BlogArticle article, boolean includeContent) {
+        return toVO(article, includeContent, null);
+    }
+
+    private ArticleVO toVO(BlogArticle article, boolean includeContent, Long currentUserId) {
         ArticleVO vo = new ArticleVO();
         vo.setId(article.getId());
         vo.setTitle(article.getTitle());
@@ -281,9 +519,30 @@ public class ArticleService {
                 vo.setAuthorId(author.getId());
                 vo.setAuthorNickname(author.getNickname());
                 vo.setAuthorAvatar(author.getAvatar());
+                vo.setAuthorUsername(author.getUsername());
             }
         }
         vo.setStatus(article.getStatus());
+        vo.setReviewStatus(article.getReviewStatus());
+        vo.setReviewRemark(article.getReviewRemark());
+        vo.setReviewerId(article.getReviewerId());
+        vo.setReviewTime(article.getReviewTime());
+        vo.setCollaboratorCount(collaboratorMapper.selectCount(
+                new LambdaQueryWrapper<BlogArticleCollaborator>()
+                        .eq(BlogArticleCollaborator::getArticleId, article.getId())
+                        .ne(BlogArticleCollaborator::getRole, "OWNER")));
+        if (currentUserId != null) {
+            if (Objects.equals(article.getAuthorId(), currentUserId)) {
+                vo.setMyRole("OWNER");
+            } else {
+                BlogArticleCollaborator collaborator = collaboratorMapper.selectOne(
+                        new LambdaQueryWrapper<BlogArticleCollaborator>()
+                                .eq(BlogArticleCollaborator::getArticleId, article.getId())
+                                .eq(BlogArticleCollaborator::getUserId, currentUserId)
+                                .last("LIMIT 1"));
+                vo.setMyRole(collaborator == null ? null : collaborator.getRole());
+            }
+        }
         vo.setIsTop(article.getIsTop());
         vo.setIsRecommend(article.getIsRecommend());
         vo.setViewCount(article.getViewCount());

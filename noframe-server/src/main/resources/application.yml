@@ -33,6 +33,25 @@ spring:
       password: ${REDIS_PASSWORD:}
       database: ${REDIS_DATABASE:0}
       timeout: 3s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:root}
+    password: ${RABBITMQ_PASSWORD:}
+    connection-timeout: 5s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+          multiplier: 2
+          max-interval: 5000ms
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:465}
@@ -107,6 +126,11 @@ noframe:
   storage:
     local-dir: ${LOCAL_STORAGE_DIR:./uploads}
     local-base-url: ${LOCAL_STORAGE_BASE_URL:http://localhost:8080/uploads}
+  chat:
+    enabled: ${CHAT_WS_ENABLED:true}
+    port: ${CHAT_WS_PORT:8090}
+    path: /ws/chat
+    heartbeat-seconds: 90
 
 logging:
   level:

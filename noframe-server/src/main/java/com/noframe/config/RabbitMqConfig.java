@@ -1,0 +1,118 @@
+package com.noframe.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.boot.autoconfigure.amqp.RabbitTemplateCustomizer;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * RabbitMQ 队列与消息转换配置。
+ */
+@Configuration
+public class RabbitMqConfig {
+
+    public static final String CHAT_EXCHANGE = "noframe.chat.exchange";
+    public static final String CHAT_QUEUE = "noframe.chat.persist.queue";
+    public static final String CHAT_ROUTING_KEY = "chat.persist";
+    public static final String CHAT_DLQ = "noframe.chat.dead.queue";
+    public static final String CHAT_DEAD_ROUTING_KEY = "chat.dead";
+
+    public static final String NOTIFY_EXCHANGE = "noframe.notify.exchange";
+    public static final String NOTIFY_QUEUE = "noframe.notify.push.queue";
+    public static final String NOTIFY_ROUTING_KEY = "notify.push";
+    public static final String NOTIFY_DLQ = "noframe.notify.dead.queue";
+    public static final String NOTIFY_DEAD_ROUTING_KEY = "notify.dead";
+
+    public static final String DLX_EXCHANGE = "noframe.dlx.exchange";
+
+    @Bean
+    public DirectExchange chatExchange() {
+        return new DirectExchange(CHAT_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public DirectExchange deadLetterExchange() {
+        return new DirectExchange(DLX_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue chatDeadQueue() {
+        return QueueBuilder.durable(CHAT_DLQ).build();
+    }
+
+    @Bean
+    public Binding chatDeadBinding(Queue chatDeadQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(chatDeadQueue).to(deadLetterExchange).with(CHAT_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue chatPersistQueue() {
+        return QueueBuilder.durable(CHAT_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(CHAT_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding chatPersistBinding(@Qualifier("chatPersistQueue") Queue queue,
+                                      @Qualifier("chatExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(CHAT_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange notifyExchange() {
+        return new DirectExchange(NOTIFY_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue notifyDeadQueue() {
+        return QueueBuilder.durable(NOTIFY_DLQ).build();
+    }
+
+    @Bean
+    public Binding notifyDeadBinding(Queue notifyDeadQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(notifyDeadQueue).to(deadLetterExchange).with(NOTIFY_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue notifyPushQueue() {
+        return QueueBuilder.durable(NOTIFY_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(NOTIFY_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding notifyPushBinding(@Qualifier("notifyPushQueue") Queue queue,
+                                     @Qualifier("notifyExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(NOTIFY_ROUTING_KEY);
+    }
+
+    /**
+     * 使用 Spring 的 ObjectMapper，LocalDateTime 与接口序列化格式保持一致。
+     */
+    @Bean
+    public MessageConverter rabbitMessageConverter(ObjectMapper objectMapper) {
+        return new Jackson2JsonMessageConverter(objectMapper);
+    }
+
+    /**
+     * 消息默认持久化投递。
+     */
+    @Bean
+    public RabbitTemplateCustomizer persistentRabbitTemplateCustomizer() {
+        return template -> template.setBeforePublishPostProcessors(message -> {
+            message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+            return message;
+        });
+    }
+}

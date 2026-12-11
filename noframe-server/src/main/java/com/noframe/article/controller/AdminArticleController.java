@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
 import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.article.dto.ArticleRequest;
+import com.noframe.article.dto.ArticleReviewRequest;
 import com.noframe.article.dto.ArticleStatusRequest;
 import com.noframe.article.service.ArticleService;
 import com.noframe.article.vo.ArticleVO;
@@ -49,6 +50,23 @@ public class AdminArticleController {
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String keyword) {
         return Result.ok(articleService.pageAdmin(page, pageSize, status, categoryId, keyword));
+    }
+
+    @GetMapping("/reviews")
+    @Operation(summary = "文章审核分页（默认待审核）")
+    public Result<PageResult<ArticleVO>> reviews(
+            @RequestParam(defaultValue = "1") @Min(1) long page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) long pageSize,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") @Min(0) @Max(3) Integer reviewStatus) {
+        return Result.ok(articleService.pageReviews(page, pageSize, keyword, reviewStatus));
+    }
+
+    @PostMapping("/{id}/review")
+    @Operation(summary = "审核文章")
+    public Result<ArticleVO> review(@PathVariable Long id, @Valid @RequestBody ArticleReviewRequest request) {
+        return Result.ok(articleService.review(id, Boolean.TRUE.equals(request.getPass()),
+                request.getRemark(), StpUtil.getLoginIdAsLong()));
     }
 
     @GetMapping("/{id}")

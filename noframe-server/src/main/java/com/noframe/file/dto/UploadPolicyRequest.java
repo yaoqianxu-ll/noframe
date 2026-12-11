@@ -27,7 +27,7 @@ public class UploadPolicyRequest {
     private Long fileSize;
 
     @NotBlank(message = "文件分类不能为空")
-    @Pattern(regexp = "logo|avatar|banner|article|project|laboratory|notes|attachments", message = "文件分类不正确")
+    @Pattern(regexp = "logo|avatar|banner|article|project|laboratory|notes|attachments|chat", message = "文件分类不正确")
     private String category;
 
     @Schema(description = "所属业务，可选")

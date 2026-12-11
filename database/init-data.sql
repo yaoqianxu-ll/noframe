@@ -4,6 +4,8 @@
 --   admin / admin123                    （管理端超级管理员）
 --   admin@noframe.local / Admin@123456  （兼容邮箱登录）
 --   demo@noframe.local  / Demo@123456   （普通用户）
+--   alice@noframe.local / Demo@123456   （普通用户，聊天演示）
+--   bob@noframe.local   / Demo@123456   （普通用户，聊天演示）
 -- ============================================================
 
 USE `noframe`;
@@ -41,9 +43,17 @@ SELECT 3, id FROM `sys_permission`;
 -- ------------------------------------------------------------
 INSERT INTO `sys_user` (`id`, `username`, `email`, `password`, `nickname`, `avatar`, `bio`, `status`) VALUES
     (1, 'admin', 'admin@noframe.local', '$2a$10$VuUqF01Awl3Krzd2RxeDrO6JmU6XicJQHDkLVKZxDgPG6W5C/00QG', 'NOFRAME 管理员', '', '在代码、设计与创造力之间游走。', 1),
-    (2, 'demo', 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1);
+    (2, 'demo', 'demo@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', '演示用户', '', '这是一位热爱技术的演示用户。', 1),
+    (3, 'alice', 'alice@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', 'Alice', '', '前端与视觉设计爱好者。', 1),
+    (4, 'bob', 'bob@noframe.local', '$2a$10$zA3yKxMV6frqALyiuMURw.hU/G/60xltPU.GzRn6Tk3pPHYbqOEyW', 'Bob', '', '后端与基础设施爱好者。', 1);
 
-INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 3), (2, 1);
+INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 3), (2, 1), (3, 1), (4, 1);
+
+-- 本地演示好友关系（双向已接受），便于直接体验聊天室
+INSERT INTO `sys_user_friend` (`user_id`, `friend_id`, `status`) VALUES
+    (2, 3, 1), (3, 2, 1),
+    (2, 4, 1), (4, 2, 1),
+    (3, 4, 1), (4, 3, 1);
 
 -- ------------------------------------------------------------
 -- 站点配置

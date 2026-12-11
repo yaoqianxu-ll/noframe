@@ -52,6 +52,10 @@ public class FileService {
     private final NoframeProperties properties;
 
     public UploadPolicyVO createUploadPolicy(UploadPolicyRequest request, Long userId) {
+        return createUploadPolicy(request, userId, "/api/v1/admin/files/local-upload");
+    }
+
+    public UploadPolicyVO createUploadPolicy(UploadPolicyRequest request, Long userId, String localUploadPath) {
         String extension = validateAndGetExtension(request);
         String objectKey = "noframe/" + request.getCategory() + "/"
                 + LocalDate.now().format(MONTH_FORMAT) + "/"
@@ -81,7 +85,7 @@ public class FileService {
             policy.setMethod("POST");
             policy.setFields(storageService.buildOssForm(objectKey, properties.getOss().getMaxFileSize()));
         } else {
-            policy.setUploadUrl("/api/v1/admin/files/local-upload");
+            policy.setUploadUrl(localUploadPath);
             policy.setMethod("POST");
             policy.setFields(new LinkedHashMap<>());
         }
@@ -187,7 +191,7 @@ public class FileService {
             throw new BusinessException("文件缺少扩展名");
         }
         String extension = fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
-        boolean imageCategory = Set.of("logo", "avatar", "banner", "article", "project", "laboratory", "notes")
+        boolean imageCategory = Set.of("logo", "avatar", "banner", "article", "project", "laboratory", "notes", "chat")
                 .contains(category);
         if (imageCategory && !IMAGE_EXTENSIONS.contains(extension)) {
             throw new BusinessException("该分类只允许上传图片文件");

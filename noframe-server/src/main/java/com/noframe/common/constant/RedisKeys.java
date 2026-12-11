@@ -42,4 +42,39 @@ public final class RedisKeys {
     public static String visitDedupe(String ip, String path) {
         return "noframe:visit:dedupe:" + ip + ":" + path;
     }
+
+    /** 聊天在线用户集合 */
+    public static String chatOnline() {
+        return "noframe:chat:online";
+    }
+
+    /** 聊天室成员缓存 */
+    public static String chatRoomMembers(Long roomId) {
+        return "noframe:chat:room:members:" + roomId;
+    }
+
+    /** 聊天室未读数 */
+    public static String chatUnread(Long userId, Long roomId) {
+        return "noframe:chat:unread:" + userId + ":" + roomId;
+    }
+
+    /** 通知未读数 */
+    public static String notificationUnread(Long userId) {
+        return "noframe:notify:unread:" + userId;
+    }
+
+    /** 文章协作邀请码 */
+    public static String articleInvite(String code) {
+        return "noframe:article:invite:" + code;
+    }
+
+    /** 文章协作邀请码尝试频率限制 */
+    public static String articleJoinRate(Long userId) {
+        return "noframe:article:join:rate:" + userId;
+    }
+
+    /** 好友请求频率限制 */
+    public static String friendRate(Long userId) {
+        return "noframe:friend:rate:" + userId;
+    }
 }

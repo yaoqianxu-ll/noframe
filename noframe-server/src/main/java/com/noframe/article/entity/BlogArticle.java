@@ -34,6 +34,15 @@ public class BlogArticle extends BaseEntity {
     /** 0 草稿，1 已发布，2 已下线 */
     private Integer status;
 
+    /** 0 未提交，1 待审核，2 已通过，3 已拒绝 */
+    private Integer reviewStatus;
+
+    private String reviewRemark;
+
+    private Long reviewerId;
+
+    private LocalDateTime reviewTime;
+
     private Integer isTop;
 
     private Integer isRecommend;
