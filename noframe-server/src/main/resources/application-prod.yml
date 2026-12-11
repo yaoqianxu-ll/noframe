@@ -58,3 +58,7 @@ logging:
     root: WARN
     com.noframe: INFO
     org.springframework.web: WARN
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl

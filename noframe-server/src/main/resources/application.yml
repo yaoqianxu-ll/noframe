@@ -76,8 +76,10 @@ mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+    # 开发环境把 SQL 与参数打印到控制台；生产环境在 application-prod.yml 中关闭
+    log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.stdout.StdOutImpl}
   global-config:
-    banner: false
+    banner: true
     db-config:
       id-type: auto
 
