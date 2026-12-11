@@ -27,15 +27,19 @@
         </div>
       </div>
 
-      <div v-if="!isResetMode">
-        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">用户名</label>
-        <BaseInput v-model="username" placeholder="用于登录，如 noframe_lab" maxlength="20" autocomplete="username" />
-        <p class="mt-2 text-[11px] text-paper/35">4-20 位，字母开头，仅支持字母、数字和下划线</p>
-      </div>
-      <div v-if="!isResetMode">
-        <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称（可选）</label>
-        <BaseInput v-model="nickname" placeholder="你的昵称，默认使用用户名" maxlength="32" />
-      </div>
+      <Transition name="auth-swap">
+        <div v-if="!isResetMode" key="profile" class="space-y-5">
+          <div>
+            <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">用户名</label>
+            <BaseInput v-model="username" placeholder="用于登录，如 noframe_lab" maxlength="20" autocomplete="username" />
+            <p class="mt-2 text-[11px] text-paper/35">4-20 位，字母开头，仅支持字母、数字和下划线</p>
+          </div>
+          <div>
+            <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">昵称（可选）</label>
+            <BaseInput v-model="nickname" placeholder="你的昵称，默认使用用户名" maxlength="32" />
+          </div>
+        </div>
+      </Transition>
 
       <div>
         <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">
@@ -167,3 +171,26 @@ onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
 })
 </script>
+
+<style scoped>
+.auth-swap-enter-active,
+.auth-swap-leave-active {
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
+}
+.auth-swap-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.auth-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-swap-enter-active,
+  .auth-swap-leave-active {
+    transition: none;
+  }
+}
+</style>
