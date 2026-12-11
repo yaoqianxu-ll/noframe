@@ -23,8 +23,9 @@
               :href="link.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="footer-link"
+              class="footer-link footer-social"
             >
+              <SocialIcon :name="link.name" />
               {{ link.name }}
             </a>
           </div>
@@ -69,6 +70,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
+import SocialIcon from '@/components/SocialIcon.vue'
 import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
@@ -135,6 +137,18 @@ const navItems = [
 .footer-link:hover {
   color: rgb(var(--acid-rgb));
   transform: translateX(3px);
+}
+.footer-social {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.footer-social :deep(.social-icon) {
+  color: rgb(var(--paper-rgb) / 0.45);
+  transition: color 0.2s;
+}
+.footer-social:hover :deep(.social-icon) {
+  color: rgb(var(--acid-rgb));
 }
 .footer-brand {
   display: flex;

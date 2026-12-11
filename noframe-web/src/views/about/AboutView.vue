@@ -106,7 +106,10 @@
               rel="noopener noreferrer"
               class="social-link"
             >
-              <span>{{ link.name }}</span>
+              <span class="social-name">
+                <SocialIcon :name="link.name" />
+                {{ link.name }}
+              </span>
               <ArrowUpRight :size="14" />
             </a>
           </div>
@@ -118,6 +121,7 @@
 
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
+import SocialIcon from '@/components/SocialIcon.vue'
 import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
@@ -471,6 +475,18 @@ useSeo(() => ({
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.55);
   transition: color 0.2s;
+}
+.social-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.social-name :deep(.social-icon) {
+  color: rgb(var(--paper-rgb) / 0.4);
+  transition: color 0.2s;
+}
+.social-link:hover :deep(.social-icon) {
+  color: rgb(var(--acid-rgb));
 }
 .social-link:last-child {
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
