@@ -5,6 +5,7 @@ import com.noframe.common.exception.BusinessException;
 import com.noframe.config.NoframeProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -75,6 +76,9 @@ public class EmailSender {
         message.setText(text);
         try {
             sender.send(message);
+        } catch (MailAuthenticationException e) {
+            log.warn("SMTP 认证失败: {}", e.getMessage());
+            throw new BusinessException("SMTP 认证失败，请重新生成并填写邮箱授权码");
         } catch (MailException e) {
             log.warn("邮件发送失败: {}", e.getMessage());
             throw new BusinessException("邮件发送失败，请检查 SMTP 配置");
