@@ -1,14 +1,14 @@
 <template>
   <div class="marquee-band">
     <div class="container-nf">
-      <div class="marquee" :style="{ '--duration': `${duration}s` }">
+      <div ref="viewportRef" class="marquee" :style="{ '--duration': `${trackDuration}s` }">
         <div class="marquee-track">
-          <template v-for="loop in 2" :key="loop">
+          <div v-for="loop in totalLoops" :key="loop" class="marquee-loop">
             <span v-for="(item, index) in items" :key="`${loop}-${index}`" class="marquee-item">
               <span class="marquee-text">{{ item }}</span>
               <span class="separator" aria-hidden="true">{{ separator }}</span>
             </span>
-          </template>
+          </div>
         </div>
       </div>
     </div>
@@ -16,15 +16,52 @@
 </template>
 
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+const props = withDefaults(defineProps<{
   items?: string[]
   separator?: string
+  /** 单组内容滚过所需秒数 */
   duration?: number
 }>(), {
   items: () => [],
   separator: '///',
   duration: 32,
 })
+
+const viewportRef = ref<HTMLElement | null>(null)
+const halfLoops = ref(3)
+const totalLoops = computed(() => halfLoops.value * 2)
+const trackDuration = computed(() => halfLoops.value * props.duration)
+
+let observer: ResizeObserver | null = null
+
+// 复制足够多组内容，保证任意时刻轨道宽度都盖满容器，不会滚到"末尾"露出空白
+function measure() {
+  const viewport = viewportRef.value
+  const loop = viewport?.querySelector('.marquee-loop') as HTMLElement | null
+  if (!viewport || !loop) return
+  const loopWidth = loop.offsetWidth
+  if (!loopWidth) return
+  halfLoops.value = Math.max(1, Math.ceil(viewport.clientWidth / loopWidth) + 1)
+}
+
+onMounted(async () => {
+  await nextTick()
+  measure()
+  document.fonts?.ready.then(measure)
+  if (viewportRef.value) {
+    observer = new ResizeObserver(() => measure())
+    observer.observe(viewportRef.value)
+  }
+})
+
+watch(() => props.items, async () => {
+  await nextTick()
+  measure()
+}, { deep: true })
+
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <style scoped>
@@ -61,6 +98,11 @@ withDefaults(defineProps<{
 }
 .marquee:hover .marquee-track {
   animation-play-state: paused;
+}
+.marquee-loop {
+  display: flex;
+  align-items: center;
+  flex: none;
 }
 .marquee-item {
   display: inline-flex;
