@@ -151,7 +151,7 @@
                   <span>{{ message.content }}</span>
                 </div>
                 <div v-else class="message-row" :class="{ own: isOwn(message) }">
-                  <button v-if="!isOwn(message)" class="msg-avatar" type="button" @click="openMemberByUser(message)">
+                  <button class="msg-avatar" type="button" :title="isOwn(message) ? '我' : message.senderNickname" @click="openMemberByUser(message)">
                     <ChatAvatar :src="message.senderAvatar" :name="message.senderNickname" :size="34" />
                   </button>
                   <div class="msg-body">
@@ -160,10 +160,12 @@
                       <time>{{ clock(message.createTime) }}</time>
                     </div>
                     <div v-if="message.msgType === 'IMAGE'" class="bubble image-bubble">
-                      <a v-if="safeImageUrl(message.content)" :href="message.content" target="_blank" rel="noopener">
-                        <img :src="message.content" alt="聊天图片" />
+                      <a v-if="safeImageUrl(message.content) && !brokenImageIds.has(message.id)" :href="message.content" target="_blank" rel="noopener">
+                        <img :src="message.content" alt="聊天图片" loading="lazy" @error="markImageBroken(message.id)" />
                       </a>
-                      <p v-else class="invalid-image">图片地址无效</p>
+                      <p v-else class="invalid-image">
+                        {{ safeImageUrl(message.content) ? '图片加载失败' : '图片地址无效' }}
+                      </p>
                     </div>
                     <RouterLink
                       v-else-if="message.msgType === 'ARTICLE'"
@@ -360,6 +362,7 @@ const composerRef = ref<HTMLTextAreaElement>()
 const imageInput = ref<HTMLInputElement>()
 const uploadingImage = ref(false)
 const composerError = ref('')
+const brokenImageIds = ref<Set<number>>(new Set())
 const pendingDraft = ref('')
 let pendingTimer: number | undefined
 let offRealtimeError: (() => void) | undefined
@@ -402,6 +405,12 @@ function isOwn(message: ChatMessageVO) {
 
 function safeImageUrl(value: string) {
   return /^(https?:\/\/|\/uploads\/)/i.test(value || '') ? value : ''
+}
+
+function markImageBroken(messageId: number) {
+  const next = new Set(brokenImageIds.value)
+  next.add(messageId)
+  brokenImageIds.value = next
 }
 
 function clock(value: string) {
@@ -1182,6 +1191,8 @@ onBeforeUnmount(() => {
 }
 .image-bubble img {
   display: block;
+  min-width: 120px;
+  min-height: 80px;
   max-width: 320px;
   max-height: 260px;
   object-fit: cover;
