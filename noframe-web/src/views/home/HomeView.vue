@@ -2,9 +2,64 @@
   <div>
     <section class="hero">
       <div class="hero-bg" aria-hidden="true">
-        <AuroraBackground />
-        <LightRays />
-        <ParticleField :density="58" :color="particleColor" :opacity="theme.isDark ? 1 : 0.55" />
+        <Aurora
+          class="hero-layer"
+          :color-stops="auroraStops"
+          :speed="0.35"
+          :height="0.44"
+          :amplitude="0.95"
+          :blend="0.6"
+          :layers="2"
+          :glow="0.5"
+          :brightness="theme.isDark ? 0.95 : 0.85"
+          :opacity="theme.isDark ? 0.14 : 0.06"
+          :light-mode="!theme.isDark"
+          direction="top"
+          :mouse-interaction="false"
+          :intro="true"
+        />
+        <LightRays
+          class="hero-layer hero-rays"
+          rays-origin="top-center"
+          :rays-color="raysColor"
+          :rays-speed="0.32"
+          :light-spread="theme.isDark ? 0.45 : 0.6"
+          :ray-length="2.2"
+          :ray-density="1.35"
+          :ray-sharpness="theme.isDark ? 0.65 : 0.55"
+          :glow="theme.isDark ? 0.35 : 0.5"
+          :haze="theme.isDark ? 0.08 : 0.04"
+          :atmosphere="theme.isDark ? 0.7 : 0.25"
+          :intensity="theme.isDark ? 0.9 : 1.2"
+          :saturation="theme.isDark ? 0.3 : 0.15"
+          :fade-distance="1.25"
+          :opacity="theme.isDark ? 0.8 : 1"
+          :light-mode="!theme.isDark"
+          :follow-mouse="false"
+          :cursor-shadow="false"
+          :click-pulse="false"
+        />
+        <Particles
+          class="hero-layer"
+          :particle-count="theme.isDark ? 200 : 150"
+          :particle-spread="13"
+          :speed="0.05"
+          :particle-colors="particleColors"
+          :particle-base-size="theme.isDark ? 58 : 52"
+          :size-randomness="1.1"
+          :glow="theme.isDark ? 0.6 : 0.15"
+          :twinkle="0.4"
+          :opacity="theme.isDark ? 0.9 : 0.7"
+          :light-mode="!theme.isDark"
+          :move-particles-on-hover="theme.isDark"
+          :connections="false"
+          :click-burst="false"
+          :depth-of-field="0.35"
+          :camera-distance="18"
+          :intro="true"
+        />
+        <div class="hero-grid" />
+        <div class="hero-vignette" />
       </div>
       <div class="container-nf hero-inner">
         <div class="hero-copy">
@@ -171,7 +226,25 @@
 
     <section v-reveal class="container-nf section">
       <div v-reveal class="cta-panel">
-        <LightRays />
+        <LightRays
+          class="cta-rays"
+          rays-origin="top-center"
+          :rays-color="raysColor"
+          :rays-speed="0.25"
+          :light-spread="0.8"
+          :ray-length="2"
+          :ray-density="0.9"
+          :ray-sharpness="0.28"
+          :glow="0.4"
+          :haze="0.2"
+          :intensity="0.7"
+          :saturation="0.4"
+          :opacity="theme.isDark ? 0.55 : 0.35"
+          :light-mode="!theme.isDark"
+          :follow-mouse="false"
+          :cursor-shadow="false"
+          :click-pulse="false"
+        />
         <p class="eyebrow mb-6">OPEN FOR COLLABORATION</p>
         <h2 class="display-title text-5xl md:text-7xl">
           有一个想法？<br />
@@ -193,11 +266,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
-import AuroraBackground from '@/components/bits/AuroraBackground.vue'
-import ParticleField from '@/components/bits/ParticleField.vue'
+import Aurora from '@/components/bits/vuebits/Aurora.vue'
+import LightRays from '@/components/bits/vuebits/LightRays.vue'
+import Particles from '@/components/bits/vuebits/Particles.vue'
 import TextType from '@/components/bits/TextType.vue'
 import MarqueeStrip from '@/components/bits/MarqueeStrip.vue'
-import LightRays from '@/components/bits/LightRays.vue'
 import HyperspeedCanvas from '@/components/bits/HyperspeedCanvas.vue'
 import { useThemeStore } from '@/stores/theme'
 import SectionHeading from '@/components/SectionHeading.vue'
@@ -213,7 +286,13 @@ import { formatDate } from '@/lib/utils'
 const site = useSiteStore()
 const theme = useThemeStore()
 const router = useRouter()
-const particleColor = computed(() => (theme.isDark ? '200, 255, 46' : '52, 56, 62'))
+const auroraStops = computed(() =>
+  theme.isDark ? ['#c8ff2e', '#1fbf9a', '#c8ff2e'] : ['#7d9a00', '#9fd400', '#7d9a00'],
+)
+const raysColor = computed(() => (theme.isDark ? '#f2ffd8' : '#ffffff'))
+const particleColors = computed(() =>
+  theme.isDark ? ['#c8ff2e', '#e9ffbe'] : ['#141418', '#5c6068'],
+)
 
 const loading = ref(true)
 const banners = ref<BannerVO[]>([])
@@ -317,8 +396,51 @@ onBeforeUnmount(() => {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent 0, black 110px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 110px);
+}
+.hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--ink-rgb)) 0%,
+    rgb(var(--ink-rgb) / 0.72) 45%,
+    rgb(var(--ink-rgb) / 0) 100%
+  );
+  pointer-events: none;
+}
+.hero-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 纯白背景下光柱会变成灰色污渍，亮色只保留极光、网格与尘埃 */
+[data-theme='light'] .hero-rays,
+[data-theme='light'] .cta-rays {
+  display: none;
+}
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(var(--paper-rgb) / var(--fx-grid-alpha, 0.06)) 1px, transparent 1px);
+  background-size: var(--fx-grid-size, 28px) var(--fx-grid-size, 28px);
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 28%, black 8%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 28%, black 8%, transparent 78%);
+}
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 120% 92% at 50% 18%, transparent 42%, rgb(var(--ink-rgb) / 0.62) 100%);
+}
+[data-theme='light'] .hero-vignette {
+  background: radial-gradient(ellipse 120% 92% at 50% 18%, transparent 52%, rgb(var(--ink-rgb) / 0.9) 100%);
+}
+.cta-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .hero-inner {
   position: relative;
