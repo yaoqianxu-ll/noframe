@@ -72,8 +72,11 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { resetPassword, sendEmailCode } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+import { useToast } from '@/composables/useToast'
 
 const auth = useAuthStore()
+const toast = useToast()
+const TOAST_DURATION = 1500
 const route = useRoute()
 const router = useRouter()
 const isResetMode = computed(() => route.query.mode === 'reset')
@@ -102,15 +105,15 @@ async function sendCode() {
   error.value = ''
   notice.value = ''
   if (!email.value) {
-    error.value = '请先输入邮箱'
+    toast.error('请先输入邮箱', TOAST_DURATION)
     return
   }
   try {
     await sendEmailCode(email.value, isResetMode.value ? 'RESET' : 'REGISTER')
-    notice.value = '验证码已发送，请查收邮箱'
+    toast.success('验证码已发送，请查收邮箱', TOAST_DURATION)
     startCountdown()
   } catch (e) {
-    error.value = (e as Error).message
+    toast.error((e as Error).message, TOAST_DURATION)
   }
 }
 
