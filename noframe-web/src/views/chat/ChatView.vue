@@ -160,9 +160,15 @@
                       <time>{{ clock(message.createTime) }}</time>
                     </div>
                     <div v-if="message.msgType === 'IMAGE'" class="bubble image-bubble">
-                      <a v-if="safeImageUrl(message.content) && !brokenImageIds.has(message.id)" :href="message.content" target="_blank" rel="noopener">
+                      <button
+                        v-if="safeImageUrl(message.content) && !brokenImageIds.has(message.id)"
+                        type="button"
+                        class="image-trigger"
+                        title="点击放大查看"
+                        @click="openImagePreview(message)"
+                      >
                         <img :src="message.content" alt="聊天图片" loading="lazy" @error="markImageBroken(message.id)" />
-                      </a>
+                      </button>
                       <p v-else class="invalid-image">
                         {{ safeImageUrl(message.content) ? '图片加载失败' : '图片地址无效' }}
                       </p>
@@ -297,6 +303,12 @@
       @close="receiptOpen = false"
     />
     <ChatMemberDialog :open="memberOpen" :member="memberTarget" @close="memberOpen = false" />
+    <ImagePreviewDialog
+      :open="previewOpen"
+      :src="previewSrc"
+      :alt="previewAlt"
+      @close="previewOpen = false"
+    />
   </div>
 </template>
 
@@ -321,6 +333,7 @@ import InviteFriendsDialog from '@/components/chat/InviteFriendsDialog.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import ReadReceiptDialog from '@/components/chat/ReadReceiptDialog.vue'
 import ChatMemberDialog from '@/components/chat/ChatMemberDialog.vue'
+import ImagePreviewDialog from '@/components/chat/ImagePreviewDialog.vue'
 import {
   acceptFriendRequest,
   listFriendRequests,
@@ -355,6 +368,9 @@ const receiptOpen = ref(false)
 const receiptMessage = ref<ChatMessageVO | null>(null)
 const memberOpen = ref(false)
 const memberTarget = ref<ChatMemberVO | null>(null)
+const previewOpen = ref(false)
+const previewSrc = ref('')
+const previewAlt = ref('')
 const roomKeyword = ref('')
 const draft = ref('')
 const messageList = ref<HTMLElement>()
@@ -522,6 +538,12 @@ function openMember(member: ChatMemberVO) {
 function openMemberByUser(message: ChatMessageVO) {
   const member = chat.activeMembers.find((item) => item.userId === message.senderId)
   if (member) openMember(member)
+}
+
+function openImagePreview(message: ChatMessageVO) {
+  previewSrc.value = message.content
+  previewAlt.value = `来自 ${message.senderNickname || '聊天'} 的图片`
+  previewOpen.value = true
 }
 
 function openReceipt(message: ChatMessageVO) {
@@ -1194,6 +1216,13 @@ onBeforeUnmount(() => {
 .image-bubble {
   padding: 3px;
   background: rgb(var(--paper-rgb) / 0.05);
+}
+.image-trigger {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
 }
 .image-bubble img {
   display: block;
