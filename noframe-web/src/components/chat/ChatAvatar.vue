@@ -1,7 +1,9 @@
 <template>
-  <span class="chat-avatar" :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.36)}px` }" :class="{ group }">
-    <img v-if="src" :src="src" :alt="name" />
-    <template v-else>{{ initial }}</template>
+  <span class="chat-avatar" :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.375)}px` }" :class="{ group }">
+    <span class="avatar-content">
+      <img v-if="src" :src="src" :alt="name" />
+      <template v-else>{{ initial }}</template>
+    </span>
     <span v-if="online" class="online-dot" />
   </span>
 </template>
@@ -35,26 +37,31 @@ const initial = computed(() => {
   display: grid;
   place-items: center;
   flex: none;
-  overflow: visible;
+  box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid rgb(var(--paper-rgb) / 0.16);
-  background: rgb(var(--paper-rgb) / 0.05);
-  color: rgb(var(--paper-rgb) / 0.65);
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--acid-rgb) / 0.14);
+  color: rgb(var(--acid-rgb));
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
-.chat-avatar.group {
-  border-radius: 10px;
-  color: rgb(var(--acid-rgb));
-  border-color: rgb(var(--acid-rgb) / 0.35);
-  background: rgb(var(--acid-rgb) / 0.07);
+.avatar-content {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
 }
 .chat-avatar img {
   width: 100%;
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
+}
+.chat-avatar.group {
+  border-radius: 10px;
 }
 .online-dot {
   position: absolute;

@@ -1128,6 +1128,7 @@ onBeforeUnmount(() => {
 }
 .message-row {
   display: flex;
+  width: 100%;
   align-items: flex-start;
   gap: 10px;
   margin: 12px 0;
@@ -1136,9 +1137,14 @@ onBeforeUnmount(() => {
   flex-direction: row-reverse;
 }
 .msg-avatar {
-  padding-top: 18px;
+  flex: none;
+  margin-top: 18px;
+}
+.message-row.own .msg-avatar {
+  margin-top: 2px;
 }
 .msg-body {
+  min-width: 0;
   max-width: min(72%, 620px);
 }
 .msg-meta {
