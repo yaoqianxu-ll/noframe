@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChatAvatar from './ChatAvatar.vue'
@@ -53,6 +54,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const auth = useAuthStore()
+
+useBodyScrollLock(() => props.open)
 const chat = useChatStore()
 const router = useRouter()
 const error = ref('')

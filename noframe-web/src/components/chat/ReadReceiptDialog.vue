@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import ChatAvatar from './ChatAvatar.vue'
 import { listMessageReaders, type ChatMemberVO, type ChatMessageVO } from '@/api/chat'
 import { formatDateTime } from '@/lib/utils'
@@ -42,6 +43,8 @@ const props = defineProps<{
   message: ChatMessageVO | null
 }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
+
+useBodyScrollLock(() => props.open)
 
 const readers = ref<ChatMemberVO[]>([])
 const loading = ref(false)

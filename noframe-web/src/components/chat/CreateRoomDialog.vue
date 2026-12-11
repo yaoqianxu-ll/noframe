@@ -51,6 +51,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChatAvatar from './ChatAvatar.vue'
 import { listFriends, type FriendVO } from '@/api/chat'
@@ -60,6 +61,8 @@ const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'created'): void }>()
 
 const chat = useChatStore()
+
+useBodyScrollLock(() => props.open)
 const friends = ref<FriendVO[]>([])
 const selected = ref<Set<number>>(new Set())
 const name = ref('')

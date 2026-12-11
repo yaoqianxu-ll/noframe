@@ -67,6 +67,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import ChatAvatar from './ChatAvatar.vue'
 import { listChatRooms, listFriends, type ChatRoomVO, type FriendVO } from '@/api/chat'
 import { pageStudioArticles, type StudioArticleVO } from '@/api/studio'
@@ -80,6 +81,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'close'): void; (e: 'sent'): void }>()
 
 const chat = useChatStore()
+
+useBodyScrollLock(() => props.open)
 const rooms = ref<ChatRoomVO[]>([])
 const friends = ref<FriendVO[]>([])
 const articles = ref<StudioArticleVO[]>([])
@@ -153,14 +156,17 @@ async function send(articleId: number, target: { roomId?: number; userId?: numbe
   z-index: 95;
   display: grid;
   place-items: center;
+  overflow: hidden;
   padding: 20px;
   background: rgb(0 0 0 / 0.55);
   backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
 }
 .dialog {
   width: min(500px, 100%);
   max-height: 86vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-bottom: 20px;
   background: rgb(var(--ink-rgb));
   border: 1px solid rgb(var(--paper-rgb) / 0.15);

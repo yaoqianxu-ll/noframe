@@ -77,6 +77,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRouter } from 'vue-router'
 import {
   ArrowUpRight,
@@ -103,6 +104,8 @@ const router = useRouter()
 const realtime = useRealtimeStore()
 const chat = useChatStore()
 const open = ref(false)
+
+useBodyScrollLock(() => open.value)
 const loading = ref(false)
 const marking = ref(false)
 const handling = ref<number | null>(null)
