@@ -8,6 +8,10 @@ server:
 spring:
   application:
     name: noframe-server
+  output:
+    ansi:
+      # 开发环境强制彩色日志；IDE 控制台需要支持 ANSI
+      enabled: ${SPRING_OUTPUT_ANSI_ENABLED:ALWAYS}
   config:
     # 本地密钥通过 .env 注入（已被 .gitignore 忽略，不会提交）
     # 兼容不同启动目录：noframe-server、仓库根目录、IDE 运行配置
@@ -139,4 +143,5 @@ logging:
     com.noframe: INFO
     org.springframework.web: WARN
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+    # 时间/线程使用弱化色，级别按 ERROR/WARN/INFO 自动着色，logger 使用青色
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr(%-5level) %clr([%thread]){faint} %clr(%logger{36}){cyan} - %msg%n"
