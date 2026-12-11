@@ -20,25 +20,45 @@
           </div>
 
           <template v-if="article">
-            <div class="section-label">发送到聊天室</div>
-            <div v-if="rooms.length === 0" class="empty">还没有加入聊天室</div>
-            <div v-else class="target-list">
-              <button v-for="room in rooms" :key="room.id" type="button" class="target" @click="sendToRoom(room.id)">
-                <ChatAvatar :src="room.displayAvatar" :name="room.displayName" :size="38" :group="room.type === 'GROUP'" />
-                <span class="target-name">{{ room.displayName }}</span>
-                <small>{{ room.type === 'GROUP' ? `${room.memberCount} 人` : '私聊' }}</small>
+            <div class="target-tabs">
+              <button type="button" :class="{ active: targetTab === 'rooms' }" @click="switchTab('rooms')">
+                聊天室 <span>{{ rooms.length }}</span>
+              </button>
+              <button type="button" :class="{ active: targetTab === 'friends' }" @click="switchTab('friends')">
+                好友 <span>{{ friends.length }}</span>
               </button>
             </div>
+            <input
+              v-model="targetKeyword"
+              class="search target-search"
+              :placeholder="targetTab === 'rooms' ? '搜索聊天室…' : '搜索好友昵称或用户名…'"
+            />
 
-            <div class="section-label">发送给好友</div>
-            <div v-if="friends.length === 0" class="empty">还没有好友</div>
-            <div v-else class="target-list">
-              <button v-for="friend in friends" :key="friend.userId" type="button" class="target" @click="sendToFriend(friend.userId)">
-                <ChatAvatar :src="friend.avatar" :name="friend.nickname" :size="38" :online="friend.online" />
-                <span class="target-name">{{ friend.nickname }}</span>
-                <small>@{{ friend.username }}</small>
-              </button>
-            </div>
+            <div v-if="loading" class="empty">加载中…</div>
+            <template v-else-if="targetTab === 'rooms'">
+              <div v-if="filteredRooms.length === 0" class="empty">
+                {{ rooms.length === 0 ? '还没有加入聊天室' : '没有匹配的聊天室' }}
+              </div>
+              <div v-else class="target-list">
+                <button v-for="room in filteredRooms" :key="room.id" type="button" class="target" @click="sendToRoom(room)">
+                  <ChatAvatar :src="room.displayAvatar" :name="room.displayName" :size="38" :group="room.type === 'GROUP'" />
+                  <span class="target-name">{{ room.displayName }}</span>
+                  <small>{{ room.type === 'GROUP' ? `${room.memberCount} 人` : '私聊' }}</small>
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <div v-if="filteredFriends.length === 0" class="empty">
+                {{ friends.length === 0 ? '还没有好友' : '没有匹配的好友' }}
+              </div>
+              <div v-else class="target-list">
+                <button v-for="friend in filteredFriends" :key="friend.userId" type="button" class="target" @click="sendToFriend(friend)">
+                  <ChatAvatar :src="friend.avatar" :name="friend.nickname" :size="38" :online="friend.online" />
+                  <span class="target-name">{{ friend.nickname }}</span>
+                  <small>@{{ friend.username }}</small>
+                </button>
+              </div>
+            </template>
           </template>
 
           <template v-else>
@@ -58,7 +78,10 @@
           </template>
 
           <p v-if="error" class="error">{{ error }}</p>
-          <p v-if="sent" class="success">已发送</p>
+          <div v-if="sent" class="success-banner">
+            <CheckCircle2 :size="16" />
+            <span>{{ sentLabel }}</span>
+          </div>
         </div>
       </div>
     </Transition>
@@ -66,8 +89,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { CheckCircle2 } from 'lucide-vue-next'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
+import { useToast } from '@/composables/useToast'
 import ChatAvatar from './ChatAvatar.vue'
 import { listChatRooms, listFriends, type ChatRoomVO, type FriendVO } from '@/api/chat'
 import { pageStudioArticles, type StudioArticleVO } from '@/api/studio'
@@ -81,6 +106,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'close'): void; (e: 'sent'): void }>()
 
 const chat = useChatStore()
+const toast = useToast()
 
 useBodyScrollLock(() => props.open)
 const rooms = ref<ChatRoomVO[]>([])
@@ -89,8 +115,26 @@ const articles = ref<StudioArticleVO[]>([])
 const filtered = ref<StudioArticleVO[]>([])
 const loading = ref(false)
 const keyword = ref('')
+const targetKeyword = ref('')
+const targetTab = ref<'rooms' | 'friends'>('rooms')
 const error = ref('')
 const sent = ref(false)
+const sentLabel = ref('')
+
+const filteredRooms = computed(() => {
+  const value = targetKeyword.value.trim().toLowerCase()
+  if (!value) return rooms.value
+  return rooms.value.filter((room) => room.displayName.toLowerCase().includes(value))
+})
+const filteredFriends = computed(() => {
+  const value = targetKeyword.value.trim().toLowerCase()
+  if (!value) return friends.value
+  return friends.value.filter(
+    (friend) =>
+      friend.nickname.toLowerCase().includes(value) ||
+      friend.username.toLowerCase().includes(value),
+  )
+})
 
 watch(
   () => props.open,
@@ -98,13 +142,19 @@ watch(
     if (!open) return
     error.value = ''
     sent.value = false
+    sentLabel.value = ''
     keyword.value = ''
+    targetKeyword.value = ''
+    targetTab.value = 'rooms'
     loading.value = true
     try {
       if (props.article) {
         const [roomList, friendList] = await Promise.all([listChatRooms(), listFriends()])
         rooms.value = roomList
         friends.value = friendList
+        if (roomList.length === 0 && friendList.length > 0) {
+          targetTab.value = 'friends'
+        }
       } else {
         const data = await pageStudioArticles({ page: 1, pageSize: 50 })
         articles.value = data.records.filter((item) => item.status === 1 && item.reviewStatus === 2)
@@ -116,35 +166,45 @@ watch(
   },
 )
 
+function switchTab(tab: 'rooms' | 'friends') {
+  targetTab.value = tab
+  targetKeyword.value = ''
+}
+
 function filterArticles() {
   const value = keyword.value.trim().toLowerCase()
   filtered.value = articles.value.filter((item) => item.title.toLowerCase().includes(value))
 }
 
-async function sendToRoom(roomId: number) {
+async function sendToRoom(room: ChatRoomVO) {
   if (!props.article) return
-  await send(props.article.id, { roomId })
+  await send(props.article.id, { roomId: room.id }, `已分享到「${room.displayName}」`)
 }
 
-async function sendToFriend(userId: number) {
+async function sendToFriend(friend: FriendVO) {
   if (!props.article) return
-  await send(props.article.id, { userId })
+  await send(props.article.id, { userId: friend.userId }, `已发送给「${friend.nickname}」`)
 }
 
 async function sendToCurrentRoom(item: StudioArticleVO) {
   if (!props.roomId) return
-  await send(item.id, { roomId: props.roomId })
+  const label = chat.activeRoom?.displayName || '当前聊天室'
+  await send(item.id, { roomId: props.roomId }, `已分享到「${label}」`)
 }
 
-async function send(articleId: number, target: { roomId?: number; userId?: number }) {
+async function send(articleId: number, target: { roomId?: number; userId?: number }, successLabel: string) {
   error.value = ''
   try {
     await chat.shareArticle(articleId, target)
     sent.value = true
+    sentLabel.value = successLabel
+    toast.success(successLabel)
     emit('sent')
-    window.setTimeout(() => emit('close'), 700)
+    window.setTimeout(() => emit('close'), 1100)
   } catch (err) {
-    error.value = (err as Error).message
+    const message = (err as Error).message || '分享失败'
+    error.value = message
+    toast.error(message)
   }
 }
 </script>
@@ -212,12 +272,43 @@ header button {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.section-label {
-  margin: 18px 22px 8px;
+.target-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 22px 12px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.target-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px 10px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: rgb(var(--paper-rgb) / 0.35);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.42);
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+.target-tabs button:hover {
+  color: rgb(var(--paper-rgb) / 0.75);
+}
+.target-tabs button.active {
+  color: rgb(var(--acid-rgb));
+  border-bottom-color: rgb(var(--acid-rgb));
+}
+.target-tabs button span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.65;
 }
 .target-list {
   display: flex;
@@ -258,6 +349,12 @@ header button {
   color: rgb(var(--paper-rgb));
   font-size: 13px;
   outline: none;
+}
+.target-search {
+  margin-bottom: 12px;
+}
+.target-search:focus {
+  border-color: rgb(var(--acid-rgb) / 0.5);
 }
 .article-list {
   padding: 0 22px;
@@ -310,16 +407,21 @@ header button {
   color: rgb(var(--paper-rgb) / 0.35);
   border: 1px dashed rgb(var(--paper-rgb) / 0.12);
 }
-.error,
-.success {
+.error {
   margin: 14px 22px 0;
   font-size: 12px;
-}
-.error {
   color: rgb(var(--ember-rgb));
 }
-.success {
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 22px 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--acid-rgb) / 0.06);
   color: rgb(var(--acid-rgb));
+  font-size: 12px;
 }
 .fade-enter-active,
 .fade-leave-active {
