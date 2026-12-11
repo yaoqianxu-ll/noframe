@@ -167,3 +167,90 @@ curl http://localhost:8080/api/v1/admin/users \
 ```
 
 完整接口参数与示例以 Swagger（开发环境）为准。
+
+
+## 8. 创作中心、好友、聊天与通知
+
+> 详细流程、数据表与 WebSocket 帧格式见 [social-realtime-plan.md](social-realtime-plan.md)。
+
+### 创作中心（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/studio/articles` | 我的 / 协作文章分页；`status`、`reviewStatus`、`keyword` |
+| GET | `/api/v1/studio/articles/{id}` | 详情（作者 / 协作者） |
+| POST | `/api/v1/studio/articles` | 新建；`status=1` 提交审核 |
+| PUT | `/api/v1/studio/articles/{id}` | 编辑；`status=1` 重新提交审核 |
+| DELETE | `/api/v1/studio/articles/{id}` | 删除（仅作者） |
+| POST | `/api/v1/studio/articles/{id}/invite-code` | 生成 6 位协作邀请码（仅作者） |
+| POST | `/api/v1/studio/articles/join` | `{code}` 加入协作 |
+| GET | `/api/v1/studio/articles/{id}/collaborators` | 协作者列表 |
+| DELETE | `/api/v1/studio/articles/{id}/collaborators/{userId}` | 移除协作者（仅作者） |
+
+### 文章审核（ADMIN / SUPER_ADMIN）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/admin/articles/reviews` | 待审核 / 已拒绝分页 |
+| POST | `/api/v1/admin/articles/{id}/review` | `{pass:boolean, remark}` |
+
+### 通用文件上传（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/files/upload-policy` | 申请上传凭证（article / chat / avatar） |
+| POST | `/api/v1/files/local-upload` | 本地存储模式上传 |
+| POST | `/api/v1/files/complete` | 保存文件记录 |
+
+### 好友（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/friends` | 好友列表（含在线状态） |
+| GET | `/api/v1/friends/requests` | 收到 / 发出的好友请求 |
+| GET | `/api/v1/friends/search?keyword=` | 搜索用户与关系状态 |
+| POST | `/api/v1/friends/requests` | `{keyword}` 发起好友请求 |
+| POST | `/api/v1/friends/requests/{id}/accept` | 接受 |
+| POST | `/api/v1/friends/requests/{id}/reject` | 拒绝 |
+| DELETE | `/api/v1/friends/{userId}` | 删除好友 |
+
+### 聊天（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/chat/rooms` | 我的聊天室列表 |
+| POST | `/api/v1/chat/rooms` | 创建群聊（至少 3 人，好友校验） |
+| GET | `/api/v1/chat/rooms/{id}` | 房间详情 + 成员 + 在线状态 |
+| GET | `/api/v1/chat/rooms/{id}/messages` | 历史消息（`beforeId` 游标） |
+| POST | `/api/v1/chat/rooms/{id}/messages` | REST 发送（WS 降级） |
+| POST | `/api/v1/chat/rooms/{id}/read` | `{messageId}` 更新已读游标 |
+| GET | `/api/v1/chat/rooms/{id}/messages/{messageId}/readers` | 已读成员 |
+| POST | `/api/v1/chat/rooms/{id}/invite` | 群主邀请好友 |
+| POST | `/api/v1/chat/invites/{notificationId}/accept` | 接受入群邀请 |
+| POST | `/api/v1/chat/invites/{notificationId}/reject` | 拒绝入群邀请 |
+| POST | `/api/v1/chat/private` | `{userId}` 获取 / 创建私聊 |
+| POST | `/api/v1/chat/share-article` | `{articleId, roomId?, userId?}` |
+| GET | `/api/v1/chat/online?userIds=` | 批量在线状态 |
+
+### 通知（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/notifications` | 分页，`readStatus` |
+| GET | `/api/v1/notifications/recent` | 最近 10 条 |
+| GET | `/api/v1/notifications/unread-count` | 未读数 |
+| POST | `/api/v1/notifications/{id}/read` | 单条已读 |
+| POST | `/api/v1/notifications/read-all` | 全部已读 |
+
+### 通知管理（ADMIN / SUPER_ADMIN）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET / POST | `/api/v1/admin/notices` | 分页 / 新建 |
+| GET / PUT / DELETE | `/api/v1/admin/notices/{id}` | 详情 / 编辑 / 删除 |
+| POST | `/api/v1/admin/notices/{id}/publish` | 发布并推送全部用户 |
+| POST | `/api/v1/admin/notices/{id}/withdraw` | 撤回 |
+
+### WebSocket
+
+`ws(s)://<host>/ws/chat?token=<Sa-Token>`，帧格式与事件见 [social-realtime-plan.md](social-realtime-plan.md) 第 5 节。

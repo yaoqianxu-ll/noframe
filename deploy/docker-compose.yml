@@ -44,6 +44,25 @@ services:
     networks:
       - noframe
 
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: noframe-rabbitmq
+    hostname: noframe-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-root}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - noframe
+
   server:
     build:
       context: ../noframe-server
@@ -57,6 +76,11 @@ services:
       REDIS_HOST: redis
       LOCAL_STORAGE_DIR: /data/uploads
       LOCAL_STORAGE_BASE_URL: https://${DOMAIN}/uploads
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-root}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      CHAT_WS_PORT: "8090"
       TZ: Asia/Shanghai
     volumes:
       - uploads:/data/uploads
@@ -66,8 +90,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     expose:
       - "8080"
+      - "8090"
     networks:
       - noframe
 
@@ -118,6 +145,7 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  rabbitmq-data:
   uploads:
 
 networks:

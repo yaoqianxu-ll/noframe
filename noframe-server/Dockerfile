@@ -9,5 +9,5 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 ENV TZ=Asia/Shanghai
 COPY --from=build /app/target/noframe-server-*.jar app.jar
-EXPOSE 8080
+EXPOSE 8080 8090
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar", "--spring.profiles.active=prod"]

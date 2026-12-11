@@ -19,7 +19,7 @@ cp .env.example .env
 
 编辑 `.env`：
 
-- 修改 `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`REDIS_PASSWORD` 为强密码
+- 修改 `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`REDIS_PASSWORD`、`RABBITMQ_PASSWORD` 为强密码
 - 填写真实域名 `DOMAIN`、`ADMIN_DOMAIN`、`SITE_URL`、`ADMIN_URL`
 - 按需配置邮件与 OSS（不启用则使用本地存储 / 跳过邮件发送）
 - 登录有效期与无操作超时可在管理后台「站点配置 → 安全配置」调整；也可用 `SA_TOKEN_TIMEOUT` / `SA_TOKEN_ACTIVE_TIMEOUT`（秒）设置默认值，数据库中的安全配置优先
@@ -88,7 +88,8 @@ docker compose --env-file .env up -d --build
 | --- | --- | --- |
 | `noframe-mysql` | MySQL 8 | 否 |
 | `noframe-redis` | Redis 7（密码） | 否 |
-| `noframe-server` | Spring Boot API | 否 |
+| `noframe-rabbitmq` | RabbitMQ 3.13（持久化，聊天 / 通知消息队列） | 否 |
+| `noframe-server` | Spring Boot API + Netty WebSocket（8090） | 否（Nginx 代理 `/ws/`） |
 | `noframe-web` | 博客前台静态站 | 否 |
 | `noframe-admin` | 管理后台静态站 | 否 |
 | `noframe-nginx` | HTTPS 入口 | 80 / 443 |
@@ -98,7 +99,33 @@ docker compose --env-file .env up -d --build
 - `database/schema.sql`
 - `database/init-data.sql`
 
-> 初始化脚本只在数据卷为空时执行。如需重建数据库：`docker compose down -v`（会删除全部数据）。
+> 初始化脚本只在数据卷为空时执行。已有数据库升级时，手动执行迁移脚本：
+>
+> ```bash
+> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261211_social_realtime.sql
+> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261212_chat_private_key.sql
+> ```
+>
+> 如需重建数据库：`docker compose down -v`（会删除全部数据）。
+
+### 4.1 WebSocket（Netty）
+
+- 后端在 `CHAT_WS_PORT`（默认 8090）启动 Netty WebSocket，路径 `/ws/chat`。
+- Nginx 已配置 `/ws/` 的 `Upgrade` / `Connection` 转发；浏览器使用 `wss://<domain>/ws/chat?token=<token>`。
+- 健康检查：`nc -z server 8090` 或查看后端日志 `Netty chat server started on port 8090`。
+
+### 4.2 RabbitMQ
+
+- 开发环境：`docker compose -f deploy/docker-compose.dev.yml up -d rabbitmq`，管理台 <http://localhost:15672>（`root / 123456`）。
+- 生产环境：由 `deploy/docker-compose.yml` 启动，账号密码见 `deploy/.env` 的 `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD`。
+- 队列：`noframe.chat.persist.queue`、`noframe.notify.push.queue`，均为 durable；消息持久化。
+- 死信：`noframe.dlx.exchange` → `noframe.chat.dead.queue` / `noframe.notify.dead.queue`，消费重试 3 次后进入 DLQ。
+- 若从早期开发版本升级（旧队列没有 `x-dead-letter-*` 参数），RabbitMQ 会报 `PRECONDITION_FAILED`。先停止 server，删除旧队列后重启：
+  ```bash
+  docker exec noframe-rabbitmq rabbitmqctl delete_queue noframe.chat.persist.queue
+  docker exec noframe-rabbitmq rabbitmqctl delete_queue noframe.notify.push.queue
+  docker compose --env-file .env up -d server
+  ```
 
 检查状态：
 

@@ -44,7 +44,9 @@
 
 | 表 | 说明 | 关键索引 |
 | --- | --- | --- |
-| `blog_article` | 文章 | `uk_slug`、`idx_status_publish_time`、`idx_category_id`、`idx_author_id` |
+| `blog_article` | 文章（含 `review_status` 审核状态） | `uk_slug`、`idx_status_publish_time`、`idx_category_id`、`idx_author_id`、`idx_review_status` |
+| `blog_article_collaborator` | 文章协作者（OWNER / EDITOR） | `uk(article_id, user_id)`、`idx_user_id` |
+| `blog_article_invite` | 文章协作 6 位邀请码 | `uk_code`、`idx_article_id, status` |
 | `blog_category` | 文章 / 笔记分类（`type` 区分） | `uk_slug`、`idx_type` |
 | `blog_tag` | 标签 | `uk_slug` |
 | `blog_article_tag` | 文章-标签 | `uk(article_id, tag_id)` |
@@ -53,6 +55,17 @@
 | `blog_lab` | 实验室项目 | `uk_slug`、`idx_status_sort` |
 | `blog_note` | 笔记 | `uk_slug`、`idx_status_publish_time`、`idx_category_id` |
 | `blog_note_tag` | 笔记-标签 | `uk(note_id, tag_id)` |
+
+### 好友、聊天与通知
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `sys_user_friend` | 好友关系（0 待接受 / 1 已接受 / 2 已拒绝） | `uk(user_id, friend_id)`、`idx_user_status` |
+| `chat_room` | 聊天室（GROUP / PRIVATE） | `idx_last_message_time`、`idx_owner_id` |
+| `chat_room_member` | 成员、角色、最后已读消息游标 | `uk(room_id, user_id)`、`idx_user_status` |
+| `chat_message` | 消息（TEXT / IMAGE / ARTICLE / SYSTEM），`client_msg_id` 幂等 | `uk_client_msg_id`、`idx_room_id, id` |
+| `sys_notice` | 管理端通知 / 公告 | `idx_status, publish_time` |
+| `sys_notification` | 用户通知（审核、协作、入群邀请、公告） | `idx_user_id, read_status, id`、`idx_biz_type, biz_id` |
 
 ### 互动与统计
 
@@ -65,7 +78,9 @@
 
 ## 3. 关键设计说明
 
-- **文章状态**：`0 草稿 / 1 已发布 / 2 已下线`。前台只读取 `1`。
+- **文章状态**：`0 草稿 / 1 已发布 / 2 已下线`；`review_status`：`0 未提交 / 1 待审核 / 2 已通过 / 3 已拒绝`。前台只读取 `status=1 AND review_status=2`。
+- **协作邀请码**：6 位数字，7 天有效，最多 20 次；Redis 缓存 code → articleId，数据库为最终事实。
+- **已读回执**：`chat_room_member.last_read_message_id` 是每个成员的消息游标，「谁读了消息 X」= 游标 ≥ X 的其他成员。
 - **评论状态**：`0 待审核 / 1 已通过 / 2 已拒绝`。文章 `comment_count` 只在评论通过/拒绝/删除时调整。
 - **点赞/收藏**：唯一键保证幂等；文章计数使用 `GREATEST(x + delta, 0)` 防止负数。
 - **浏览量**：文章/作品/实验室/笔记详情读取时自增，使用原生 SQL 避免刷新 `update_time`。
@@ -79,6 +94,8 @@
 | --- | --- | --- | --- | --- |
 | 管理后台 | `admin` | `admin@noframe.local` | `admin123` | SUPER_ADMIN |
 | 博客前台 | `demo` | `demo@noframe.local` | `Demo@123456` | USER |
+| 博客前台 | `alice` | `alice@noframe.local` | `Demo@123456` | USER（聊天演示） |
+| 博客前台 | `bob` | `bob@noframe.local` | `Demo@123456` | USER（聊天演示） |
 
 全站使用 `sys_user.username` 作为登录用户名（注册必填，唯一）；密码登录同时支持邮箱或用户名，验证码登录仍使用邮箱。用户名可在个人中心通过邮箱验证码修改。
 
@@ -87,5 +104,6 @@
 ## 5. 迁移与备份
 
 - 后续变更放入 `database/migration/`，按日期命名，例如 `20261210_add_xxx.sql`。
+- 社交与实时能力迁移：`database/migration/20261211_social_realtime.sql`、`database/migration/20261212_chat_private_key.sql`。
 - 备份脚本：`deploy/backup/backup.sh`（保留 7 天，可配置）。
 - 恢复脚本：`deploy/backup/restore.sh <backup.sql.gz>`。
