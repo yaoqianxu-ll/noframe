@@ -54,20 +54,7 @@
           />
         </n-form-item>
         <n-form-item label="菜单图标">
-          <div class="icon-field">
-            <n-select
-              v-model:value="form.icon"
-              :options="iconOptions"
-              :render-label="renderIconLabel"
-              filterable
-              tag
-              clearable
-              placeholder="选择或输入 Iconify 图标名，例如 carbon:blog"
-            />
-            <span class="icon-preview">
-              <Icon v-if="form.icon" :icon="form.icon" width="20" />
-            </span>
-          </div>
+          <IconPicker v-model="form.icon" />
         </n-form-item>
         <div class="form-row">
           <n-form-item label="排序值">
@@ -90,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref, type VNodeChild } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -113,6 +100,7 @@ import {
   type SelectOption,
 } from 'naive-ui'
 import { Icon } from '@iconify/vue'
+import IconPicker from '@/components/IconPicker.vue'
 import {
   createAdminMenu,
   deleteAdminMenu,
@@ -122,7 +110,6 @@ import {
   updateAdminMenuStatus,
   type AdminMenuVO,
 } from '@/api/adminMenus'
-import { ADMIN_MENU_ICONS } from '@/constants/adminMenuIcons'
 import { useAdminMenuStore } from '@/stores/adminMenu'
 
 const router = useRouter()
@@ -151,8 +138,6 @@ const form = reactive<{
   status: 1,
 })
 
-const iconOptions = ADMIN_MENU_ICONS.map((item) => ({ label: item.label, value: item.value }))
-
 const routeOptions = computed(() => {
   const options = router
     .getRoutes()
@@ -167,13 +152,6 @@ const parentOptions = computed<SelectOption[]>(() => [
     .filter((item) => !item.routeName && item.id !== editingId.value)
     .map((item) => ({ label: item.label, value: item.id })),
 ])
-
-function renderIconLabel(option: SelectOption): VNodeChild {
-  return h('div', { class: 'icon-option' }, [
-    option.value ? h(Icon, { icon: String(option.value), width: 16 }) : null,
-    h('span', String(option.label ?? '')),
-  ])
-}
 
 const columns = computed<DataTableColumns<AdminMenuVO>>(() => [
   {
@@ -404,27 +382,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.icon-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.icon-field {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
-.icon-preview {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border: 1px solid var(--a-border-soft);
-  border-radius: 8px;
-  color: var(--a-text);
-}
 .sort-actions {
   display: flex;
   gap: 2px;

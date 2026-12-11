@@ -136,12 +136,12 @@ INSERT INTO `sys_banner` (`id`, `title`, `subtitle`, `image_url`, `mobile_image_
 -- 前台导航菜单
 -- ------------------------------------------------------------
 INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
-    ('Journal', '/journal', 'book-open', 1, 1),
-    ('Works', '/works', 'briefcase', 2, 1),
-    ('Lab', '/lab', 'flask', 3, 1),
-    ('Notes', '/notes', 'notebook', 4, 1),
-    ('Studio', '/studio', 'sparkles', 5, 1),
-    ('About', '/about', 'user', 6, 1);
+    ('Journal', '/journal', 'carbon:book', 1, 1),
+    ('Works', '/works', 'carbon:portfolio', 2, 1),
+    ('Lab', '/lab', 'carbon:chemistry', 3, 1),
+    ('Notes', '/notes', 'carbon:notebook', 4, 1),
+    ('Studio', '/studio', 'carbon:pen', 5, 1),
+    ('About', '/about', 'carbon:user', 6, 1);
 
 -- ------------------------------------------------------------
 -- 管理端（后台）菜单，与前台导航完全独立

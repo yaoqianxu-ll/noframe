@@ -39,7 +39,7 @@
           <n-input v-model:value="form.path" maxlength="255" placeholder="/journal、https://... 或 mailto:..." />
         </n-form-item>
         <n-form-item label="导航图标">
-          <n-select v-model:value="form.icon" :options="iconOptions" :render-label="renderIconLabel" />
+          <IconPicker v-model="form.icon" />
         </n-form-item>
         <div class="form-row">
           <n-form-item label="排序值">
@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref, type VNodeChild } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import {
   NButton,
   NCard,
@@ -74,15 +74,14 @@ import {
   NInputNumber,
   NModal,
   NPopconfirm,
-  NSelect,
   NSpin,
   NSwitch,
   NTag,
   useMessage,
   type DataTableColumns,
-  type SelectOption,
 } from 'naive-ui'
 import { Icon } from '@iconify/vue'
+import IconPicker from '@/components/IconPicker.vue'
 import {
   createNavMenu,
   deleteNavMenu,
@@ -92,7 +91,6 @@ import {
   updateNavMenuStatus,
   type NavMenuVO,
 } from '@/api/site'
-import { NAV_ICONS } from '@/constants/navIcons'
 
 const message = useMessage()
 const loading = ref(false)
@@ -102,22 +100,6 @@ const modalVisible = ref(false)
 const editingId = ref<number | null>(null)
 
 const form = reactive({ label: '', path: '', icon: '', sort: 1, status: 1 })
-
-const carbonByValue = computed<Record<string, string>>(() =>
-  Object.fromEntries(NAV_ICONS.map((item) => [item.value, item.carbon])),
-)
-const iconOptions = [
-  { label: '不设置图标', value: '' },
-  ...NAV_ICONS.map((item) => ({ label: item.label, value: item.value })),
-]
-
-function renderIconLabel(option: SelectOption): VNodeChild {
-  const carbon = carbonByValue.value[String(option.value)]
-  return h('div', { class: 'icon-option' }, [
-    carbon ? h(Icon, { icon: carbon, width: 16 }) : h('span', { class: 'icon-placeholder' }, '—'),
-    h('span', String(option.label ?? '')),
-  ])
-}
 
 const columns = computed<DataTableColumns<NavMenuVO>>(() => [
   {
@@ -160,13 +142,11 @@ const columns = computed<DataTableColumns<NavMenuVO>>(() => [
     title: '图标',
     key: 'icon',
     width: 180,
-    render: (row) => {
-      const carbon = carbonByValue.value[row.icon]
-      return h('div', { class: 'icon-cell' }, [
-        carbon ? h(Icon, { icon: carbon, width: 18 }) : h('span', { class: 'icon-empty' }, '—'),
+    render: (row) =>
+      h('div', { class: 'icon-cell' }, [
+        row.icon ? h(Icon, { icon: row.icon, width: 18 }) : h('span', { class: 'icon-empty' }, '—'),
         h('code', row.icon || '未设置'),
-      ])
-    },
+      ]),
   },
   {
     title: '跳转地址',
@@ -305,16 +285,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.icon-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.icon-placeholder {
-  width: 16px;
-  text-align: center;
-  color: var(--a-muted);
-}
 .sort-actions {
   display: flex;
   gap: 2px;
