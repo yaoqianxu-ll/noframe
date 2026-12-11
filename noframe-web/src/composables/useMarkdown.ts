@@ -61,7 +61,9 @@ export function useMarkdown(source: Ref<string | undefined>) {
       const id = slugifyHeading(plain)
       return `<h${level} id="${id}">${inner}</h${level}>`
     })
-    return DOMPurify.sanitize(withAnchors, {
+    // 文章中的链接一律新窗口打开，避免读者离开当前阅读页
+    const withLinks = withAnchors.replace(/<a\s/gi, '<a target="_blank" rel="noopener noreferrer" ')
+    return DOMPurify.sanitize(withLinks, {
       ADD_ATTR: ['id', 'target', 'rel'],
     })
   })
