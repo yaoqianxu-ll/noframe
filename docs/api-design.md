@@ -163,7 +163,7 @@
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login/password \
   -H 'Content-Type: application/json' \
-  -d '{"email":"admin@noframe.local","password":"Admin@123456"}'
+  -d '{"email":"admin@noframe.local","password":"admin123"}'
 ```
 
 携带 Token：

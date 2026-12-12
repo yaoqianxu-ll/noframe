@@ -2,7 +2,7 @@
 -- NOFRAME 初始化数据
 -- 默认账号（仅本地开发使用，生产环境必须修改）：
 --   admin / admin123                    （管理端超级管理员）
---   admin@noframe.local / Admin@123456  （兼容邮箱登录）
+--   admin@noframe.local / admin123     （兼容邮箱登录）
 --   demo@noframe.local  / Demo@123456   （普通用户）
 --   alice@noframe.local / Demo@123456   （普通用户，聊天演示）
 --   bob@noframe.local   / Demo@123456   （普通用户，聊天演示）
