@@ -87,6 +87,12 @@ public class StudioArticleController {
         return Result.ok();
     }
 
+    @GetMapping("/{id}/invite-code")
+    @Operation(summary = "查询仍有效的协作邀请码（仅作者）")
+    public Result<ArticleInviteVO> activeInviteCode(@PathVariable Long id) {
+        return Result.ok(articleCollabService.activeInvite(id, StpUtil.getLoginIdAsLong()));
+    }
+
     @PostMapping("/{id}/invite-code")
     @Operation(summary = "生成协作邀请码（仅作者）")
     public Result<ArticleInviteVO> inviteCode(@PathVariable Long id) {

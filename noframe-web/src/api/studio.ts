@@ -106,6 +106,10 @@ export function generateArticleInvite(id: number) {
   return request<ArticleInviteVO>({ url: `/studio/articles/${id}/invite-code`, method: 'POST' })
 }
 
+export function getArticleInvite(id: number) {
+  return request<ArticleInviteVO | null>({ url: `/studio/articles/${id}/invite-code` })
+}
+
 export function joinArticleCollaboration(code: string) {
   return request<StudioArticleVO>({ url: '/studio/articles/join', method: 'POST', data: { code } })
 }

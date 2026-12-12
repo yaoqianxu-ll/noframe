@@ -183,6 +183,7 @@ import ImageUploadField from '@/components/studio/ImageUploadField.vue'
 import {
   createStudioArticle,
   generateArticleInvite,
+  getArticleInvite,
   getStudioArticle,
   listArticleCollaborators,
   listStudioCategories,
@@ -339,6 +340,10 @@ async function loadArticle() {
       const list = await listArticleCollaborators(article.id)
       collaborators.value = list.filter((person) => person.role !== 'OWNER')
     }
+    if (article.myRole === 'OWNER') {
+      // 刷新页面后恢复仍在有效期内的邀请码，过期后由后端返回 null
+      invite.value = await getArticleInvite(article.id).catch(() => null)
+    }
   } catch (error) {
     loadError.value = (error as Error).message
   } finally {
@@ -415,6 +420,8 @@ async function removeCollaborator(userId: number) {
   await removeArticleCollaborator(articleId.value, userId)
   const list = await listArticleCollaborators(articleId.value)
   collaborators.value = list.filter((person) => person.role !== 'OWNER')
+  // 移除协作者会使旧邀请码失效，重新读取当前有效码
+  invite.value = await getArticleInvite(articleId.value).catch(() => null)
   flash('已移除协作者')
 }
 
