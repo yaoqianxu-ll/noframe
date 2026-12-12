@@ -40,7 +40,7 @@
                 {{ rooms.length === 0 ? '还没有加入聊天室' : '没有匹配的聊天室' }}
               </div>
               <div v-else class="target-list">
-                <button v-for="room in filteredRooms" :key="room.id" type="button" class="target" @click="sendToRoom(room)">
+                <button v-for="room in filteredRooms" :key="room.id" type="button" class="target" :disabled="sharing || sent" @click="sendToRoom(room)">
                   <ChatAvatar :src="room.displayAvatar" :name="room.displayName" :size="38" :group="room.type === 'GROUP'" />
                   <span class="target-name">{{ room.displayName }}</span>
                   <small>{{ room.type === 'GROUP' ? `${room.memberCount} 人` : '私聊' }}</small>
@@ -52,7 +52,7 @@
                 {{ friends.length === 0 ? '还没有好友' : '没有匹配的好友' }}
               </div>
               <div v-else class="target-list">
-                <button v-for="friend in filteredFriends" :key="friend.userId" type="button" class="target" @click="sendToFriend(friend)">
+                <button v-for="friend in filteredFriends" :key="friend.userId" type="button" class="target" :disabled="sharing || sent" @click="sendToFriend(friend)">
                   <ChatAvatar :src="friend.avatar" :name="friend.nickname" :size="38" :online="friend.online" />
                   <span class="target-name">{{ friend.nickname }}</span>
                   <small>@{{ friend.username }}</small>
@@ -66,7 +66,7 @@
             <div v-if="loading" class="empty">加载文章…</div>
             <div v-else-if="filtered.length === 0" class="empty">没有可分享的已发布文章</div>
             <div v-else class="article-list">
-              <button v-for="item in filtered" :key="item.id" type="button" class="article-item" @click="sendToCurrentRoom(item)">
+              <button v-for="item in filtered" :key="item.id" type="button" class="article-item" :disabled="sharing || sent" @click="sendToCurrentRoom(item)">
                 <img v-if="item.cover" :src="item.cover" alt="" />
                 <div>
                   <strong>{{ item.title }}</strong>
@@ -77,6 +77,7 @@
             </div>
           </template>
 
+          <p v-if="sharing" class="sharing-tip">正在分享…</p>
           <p v-if="error" class="error">{{ error }}</p>
           <div v-if="sent" class="success-banner">
             <CheckCircle2 :size="16" />
@@ -118,6 +119,7 @@ const keyword = ref('')
 const targetKeyword = ref('')
 const targetTab = ref<'rooms' | 'friends'>('rooms')
 const error = ref('')
+const sharing = ref(false)
 const sent = ref(false)
 const sentLabel = ref('')
 
@@ -193,7 +195,9 @@ async function sendToCurrentRoom(item: StudioArticleVO) {
 }
 
 async function send(articleId: number, target: { roomId?: number; userId?: number }, successLabel: string) {
+  if (sharing.value || sent.value) return
   error.value = ''
+  sharing.value = true
   try {
     await chat.shareArticle(articleId, target)
     sent.value = true
@@ -205,6 +209,8 @@ async function send(articleId: number, target: { roomId?: number; userId?: numbe
     const message = (err as Error).message || '分享失败'
     error.value = message
     toast.error(message)
+  } finally {
+    sharing.value = false
   }
 }
 </script>
@@ -323,6 +329,11 @@ header button {
   text-align: left;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.06);
 }
+.target:disabled,
+.article-item:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
 .target:hover {
   background: rgb(var(--paper-rgb) / 0.03);
 }
@@ -406,6 +417,13 @@ header button {
   font-size: 12px;
   color: rgb(var(--paper-rgb) / 0.35);
   border: 1px dashed rgb(var(--paper-rgb) / 0.12);
+}
+.sharing-tip {
+  margin: 10px 20px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--acid-rgb));
 }
 .error {
   margin: 14px 22px 0;

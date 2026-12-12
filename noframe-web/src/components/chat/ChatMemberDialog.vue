@@ -37,7 +37,12 @@
             <BaseButton variant="outline" class="msg-btn" @click="openHomepage">
               访问个人主页
             </BaseButton>
-            <BaseButton v-if="member && member.userId !== auth.user?.id" class="msg-btn" @click="message">
+            <BaseButton
+              v-if="member && member.userId !== auth.user?.id"
+              class="msg-btn"
+              :loading="messaging"
+              @click="message"
+            >
               发私信
             </BaseButton>
           </div>
@@ -75,6 +80,7 @@ const chat = useChatStore()
 const router = useRouter()
 const error = ref('')
 const profileOpen = ref(false)
+const messaging = ref(false)
 
 const roleLabel = computed(() => {
   if (props.member?.role === 'OWNER') return '群主'
@@ -102,14 +108,17 @@ function openHomepage() {
 }
 
 async function message() {
-  if (!props.member) return
+  if (!props.member || messaging.value) return
   error.value = ''
+  messaging.value = true
   try {
     await chat.startPrivate(props.member.userId)
     emit('close')
     await router.push('/chat')
   } catch (err) {
     error.value = (err as Error).message
+  } finally {
+    messaging.value = false
   }
 }
 </script>

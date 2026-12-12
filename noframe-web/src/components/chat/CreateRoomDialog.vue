@@ -100,7 +100,7 @@ function close() {
 }
 
 async function submit() {
-  if (!canCreate.value) return
+  if (creating.value || !canCreate.value) return
   creating.value = true
   error.value = ''
   try {

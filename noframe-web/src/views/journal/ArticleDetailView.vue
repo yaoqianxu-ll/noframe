@@ -104,13 +104,15 @@
 
       <footer class="article-footer container-nf">
         <div class="interaction-bar">
-          <button class="interaction-btn" :class="{ active: interaction?.liked }" @click="toggleLike">
-            <Heart :size="18" :fill="interaction?.liked ? 'currentColor' : 'none'" />
+          <button class="interaction-btn" :class="{ active: interaction?.liked }" :disabled="likeLoading" @click="toggleLike">
+            <Loader2 v-if="likeLoading" :size="18" class="spin" />
+            <Heart v-else :size="18" :fill="interaction?.liked ? 'currentColor' : 'none'" />
             <span>点赞</span>
             <strong>{{ formatNumber(interaction?.likeCount ?? article.likeCount) }}</strong>
           </button>
-          <button class="interaction-btn" :class="{ active: interaction?.favorited }" @click="toggleFavorite">
-            <Bookmark :size="18" :fill="interaction?.favorited ? 'currentColor' : 'none'" />
+          <button class="interaction-btn" :class="{ active: interaction?.favorited }" :disabled="favoriteLoading" @click="toggleFavorite">
+            <Loader2 v-if="favoriteLoading" :size="18" class="spin" />
+            <Bookmark v-else :size="18" :fill="interaction?.favorited ? 'currentColor' : 'none'" />
             <span>收藏</span>
             <strong>{{ formatNumber(interaction?.favoriteCount ?? article.favoriteCount) }}</strong>
           </button>
@@ -125,9 +127,10 @@
             <Share2 :size="15" />
             分享到聊天
           </button>
-          <button class="action-btn" @click="copyLink">
-            <Link2 :size="15" />
-            {{ copied ? '已复制链接' : '复制链接' }}
+          <button class="action-btn" :disabled="copying" @click="copyLink">
+            <Loader2 v-if="copying" :size="15" class="spin" />
+            <Link2 v-else :size="15" />
+            {{ copying ? '复制中…' : copied ? '已复制链接' : '复制链接' }}
           </button>
           <RouterLink to="/journal" class="action-btn">
             <ArrowLeft :size="15" />
@@ -175,7 +178,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle, Share2, Users } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
@@ -212,6 +215,9 @@ const copied = ref(false)
 const shareOpen = ref(false)
 const interaction = ref<InteractionVO | null>(null)
 const interactionFeedback = ref('')
+const likeLoading = ref(false)
+const favoriteLoading = ref(false)
+const copying = ref(false)
 const collaborators = ref<ArticleCollaboratorVO[]>([])
 const collaboratorsOpen = ref(false)
 const profileOpen = ref(false)
@@ -293,8 +299,9 @@ function requireLogin(): boolean {
 }
 
 async function toggleLike() {
-  if (!article.value || !requireLogin()) return
+  if (!article.value || likeLoading.value || !requireLogin()) return
   interactionFeedback.value = ''
+  likeLoading.value = true
   try {
     if (interaction.value?.liked) {
       await unlikeArticle(article.value.id)
@@ -304,12 +311,15 @@ async function toggleLike() {
     interaction.value = await getInteraction(article.value.id)
   } catch (e) {
     interactionFeedback.value = (e as Error).message
+  } finally {
+    likeLoading.value = false
   }
 }
 
 async function toggleFavorite() {
-  if (!article.value || !requireLogin()) return
+  if (!article.value || favoriteLoading.value || !requireLogin()) return
   interactionFeedback.value = ''
+  favoriteLoading.value = true
   try {
     if (interaction.value?.favorited) {
       await unfavoriteArticle(article.value.id)
@@ -319,6 +329,8 @@ async function toggleFavorite() {
     interaction.value = await getInteraction(article.value.id)
   } catch (e) {
     interactionFeedback.value = (e as Error).message
+  } finally {
+    favoriteLoading.value = false
   }
 }
 
@@ -329,12 +341,16 @@ function openAuthorProfile() {
 }
 
 async function copyLink() {
+  if (copying.value) return
+  copying.value = true
   try {
     await navigator.clipboard.writeText(window.location.href)
     copied.value = true
     setTimeout(() => (copied.value = false), 1800)
   } catch {
     // 忽略复制失败
+  } finally {
+    copying.value = false
   }
 }
 
@@ -651,6 +667,19 @@ onMounted(load)
 .action-btn:hover {
   border-color: rgb(var(--acid-rgb));
   color: rgb(var(--acid-rgb));
+}
+.interaction-btn:disabled,
+.action-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .related {
   margin-top: 80px;

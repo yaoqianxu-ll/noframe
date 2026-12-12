@@ -35,6 +35,7 @@
             type="button"
             class="room-item"
             :class="{ active: room.id === chat.activeRoomId }"
+            :disabled="openingRoomId !== null"
             @click="openRoom(room.id)"
           >
             <ChatAvatar
@@ -73,9 +74,10 @@
               <button
                 v-if="user.relationStatus === 'NONE'"
                 class="mini-btn"
+                :disabled="friendBusy === `add-${user.userId}`"
                 @click="addFriend(user)"
               >
-                加好友
+                {{ friendBusy === `add-${user.userId}` ? '…' : '加好友' }}
               </button>
               <span v-else class="relation">{{ relationLabel(user.relationStatus) }}</span>
             </div>
@@ -89,8 +91,12 @@
                 <strong>{{ request.nickname }}</strong>
                 <span>@{{ request.username }}</span>
               </div>
-              <button class="mini-btn" @click="acceptFriend(request)">接受</button>
-              <button class="mini-btn ghost" @click="rejectFriend(request)">拒绝</button>
+              <button class="mini-btn" :disabled="friendBusy === `accept-${request.id}`" @click="acceptFriend(request)">
+                {{ friendBusy === `accept-${request.id}` ? '…' : '接受' }}
+              </button>
+              <button class="mini-btn ghost" :disabled="friendBusy === `reject-${request.id}`" @click="rejectFriend(request)">
+                {{ friendBusy === `reject-${request.id}` ? '…' : '拒绝' }}
+              </button>
             </div>
           </div>
 
@@ -102,7 +108,13 @@
               <strong>{{ friend.nickname }}</strong>
               <span>{{ friend.online ? '在线' : '@' + friend.username }}</span>
             </div>
-            <button class="mini-btn ghost" @click="startPrivate(friend.userId)">发消息</button>
+            <button
+              class="mini-btn ghost"
+              :disabled="friendBusy === `private-${friend.userId}`"
+              @click="startPrivate(friend.userId)"
+            >
+              {{ friendBusy === `private-${friend.userId}` ? '…' : '发消息' }}
+            </button>
           </div>
         </div>
 
@@ -222,8 +234,9 @@
                 <button type="button" title="分享文章" @click="shareOpen = true">
                   <FileText :size="17" />
                 </button>
-                <button type="button" class="send-btn" :disabled="!draft.trim()" @click="send">
-                  <Send :size="16" />
+                <button type="button" class="send-btn" :disabled="!draft.trim() || sending" @click="send">
+                  <Loader2 v-if="sending" :size="16" class="spin" />
+                  <Send v-else :size="16" />
                 </button>
               </div>
             </div>
@@ -319,6 +332,7 @@ import {
   CheckCheck,
   FileText,
   Image as ImageIcon,
+  Loader2,
   MoreVertical,
   Plus,
   Send,
@@ -378,10 +392,14 @@ const imageInput = ref<HTMLInputElement>()
 const uploadingImage = ref(false)
 const composerError = ref('')
 const brokenImageIds = ref<Set<number>>(new Set())
+const openingRoomId = ref<number | null>(null)
+const friendBusy = ref('')
+const sending = ref(false)
 const pendingDraft = ref('')
 const pendingClientMsgId = ref('')
 const pendingRoomId = ref(0)
 let pendingTimer: number | undefined
+let lastSentAt = 0
 let offRealtimeError: (() => void) | undefined
 let offAck: (() => void) | undefined
 
@@ -547,6 +565,8 @@ watch(
 )
 
 async function openRoom(roomId: number) {
+  if (openingRoomId.value !== null) return
+  openingRoomId.value = roomId
   try {
     await chat.openRoom(roomId)
     mobileRoomOpen.value = true
@@ -555,6 +575,8 @@ async function openRoom(roomId: number) {
     await pinToBottomAfterRender()
   } catch {
     await chat.loadRooms()
+  } finally {
+    openingRoomId.value = null
   }
 }
 
@@ -597,19 +619,22 @@ function openReceipt(message: ChatMessageVO) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault()
-    void send()
+    if (!sending.value) void send()
   }
 }
 
 async function send() {
   const content = draft.value.trim()
-  if (!content || !chat.activeRoomId) return
+  // 600ms 内重复触发视为双击，避免把同一条消息发送两次
+  if (!content || !chat.activeRoomId || sending.value || Date.now() - lastSentAt < 600) return
+  sending.value = true
   draft.value = ''
   nearBottom = true
   composerError.value = ''
   pendingDraft.value = content
   try {
     const result = await chat.sendMessage({ msgType: 'TEXT', content })
+    lastSentAt = Date.now()
     pendingClientMsgId.value = result.clientMsgId
     pendingRoomId.value = result.roomId
     if (result.mode === 'rest') {
@@ -631,6 +656,8 @@ async function send() {
     pendingDraft.value = ''
     pendingClientMsgId.value = ''
     composerError.value = (error as Error).message
+  } finally {
+    sending.value = false
   }
 }
 
@@ -682,31 +709,54 @@ async function searchFriend() {
 }
 
 async function addFriend(user: UserSearchVO) {
+  const key = `add-${user.userId}`
+  if (friendBusy.value) return
+  friendBusy.value = key
   try {
     await sendFriendRequest(user.username || String(user.userId))
     user.relationStatus = 'PENDING_OUT'
     await loadFriends()
   } catch (error) {
     friendError.value = (error as Error).message
+  } finally {
+    friendBusy.value = ''
   }
 }
 
 async function acceptFriend(request: FriendRequestVO) {
-  await acceptFriendRequest(request.id)
-  await loadFriends()
-  searchResults.value = []
+  if (friendBusy.value) return
+  friendBusy.value = `accept-${request.id}`
+  try {
+    await acceptFriendRequest(request.id)
+    await loadFriends()
+    searchResults.value = []
+  } finally {
+    friendBusy.value = ''
+  }
 }
 
 async function rejectFriend(request: FriendRequestVO) {
-  await rejectFriendRequest(request.id)
-  await loadFriends()
+  if (friendBusy.value) return
+  friendBusy.value = `reject-${request.id}`
+  try {
+    await rejectFriendRequest(request.id)
+    await loadFriends()
+  } finally {
+    friendBusy.value = ''
+  }
 }
 
 async function startPrivate(userId: number) {
-  await chat.startPrivate(userId)
-  tab.value = 'rooms'
-  nearBottom = true
-  await pinToBottomAfterRender()
+  if (friendBusy.value) return
+  friendBusy.value = `private-${userId}`
+  try {
+    await chat.startPrivate(userId)
+    tab.value = 'rooms'
+    nearBottom = true
+    await pinToBottomAfterRender()
+  } finally {
+    friendBusy.value = ''
+  }
 }
 
 function relationLabel(status: UserSearchVO['relationStatus']) {
@@ -1061,6 +1111,19 @@ onBeforeUnmount(() => {
   background: transparent;
   color: rgb(var(--paper-rgb) / 0.45);
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
+}
+.mini-btn:disabled,
+.room-item:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .relation {
   flex: none;

@@ -96,7 +96,7 @@ function toggle(userId: number) {
 }
 
 async function submit() {
-  if (!props.room || selected.value.size === 0) return
+  if (sending.value || !props.room || selected.value.size === 0) return
   sending.value = true
   error.value = ''
   try {

@@ -35,6 +35,8 @@
             v-if="user.relationStatus === 'NONE'"
             variant="outline"
             size="sm"
+            :loading="acting === `add-${user.userId}`"
+            :disabled="!!acting && acting !== `add-${user.userId}`"
             @click="add(user)"
           >
             加好友
@@ -56,8 +58,23 @@
             <strong>{{ request.nickname }}</strong>
             <span>@{{ request.username }} · {{ formatDate(request.createTime) }}</span>
           </div>
-          <BaseButton size="sm" @click="accept(request)">接受</BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="reject(request)">拒绝</BaseButton>
+          <BaseButton
+            size="sm"
+            :loading="acting === `accept-${request.id}`"
+            :disabled="!!acting && acting !== `accept-${request.id}`"
+            @click="accept(request)"
+          >
+            接受
+          </BaseButton>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            :loading="acting === `reject-${request.id}`"
+            :disabled="!!acting && acting !== `reject-${request.id}`"
+            @click="reject(request)"
+          >
+            拒绝
+          </BaseButton>
         </div>
       </div>
     </section>
@@ -83,9 +100,13 @@
           <p class="username">@{{ friend.username }}</p>
           <p class="bio">{{ friend.bio || '这个人还没有写个人简介。' }}</p>
           <div class="friend-actions">
-            <button type="button" @click="startChat(friend)">发消息</button>
+            <button type="button" :disabled="!!acting" @click="startChat(friend)">
+              {{ acting === `chat-${friend.userId}` ? '打开中…' : '发消息' }}
+            </button>
             <button type="button" @click="openProfile(friend)">主页</button>
-            <button type="button" class="danger" @click="remove(friend)">删除</button>
+            <button type="button" class="danger" :disabled="!!acting" @click="remove(friend)">
+              {{ acting === `remove-${friend.userId}` ? '删除中…' : '删除' }}
+            </button>
           </div>
         </article>
       </div>
@@ -126,6 +147,7 @@ const searchError = ref(false)
 const results = ref<UserSearchVO[]>([])
 const searchSection = ref<HTMLElement>()
 const searchInput = ref<InstanceType<typeof BaseInput> | null>(null)
+const acting = ref('')
 
 const incoming = computed(() => requests.value.filter((request) => request.direction === 'IN' && request.status === 0))
 
@@ -170,30 +192,48 @@ async function search() {
   }
 }
 
-async function add(user: UserSearchVO) {
+async function withAction(key: string, task: () => Promise<void>) {
+  if (acting.value) return
+  acting.value = key
   try {
-    await sendFriendRequest(user.username || String(user.userId))
-    user.relationStatus = 'PENDING_OUT'
-    await load()
-  } catch (error) {
-    searchMessage.value = (error as Error).message
-    searchError.value = true
+    await task()
+  } finally {
+    acting.value = ''
   }
 }
 
+async function add(user: UserSearchVO) {
+  await withAction(`add-${user.userId}`, async () => {
+    try {
+      await sendFriendRequest(user.username || String(user.userId))
+      user.relationStatus = 'PENDING_OUT'
+      await load()
+    } catch (error) {
+      searchMessage.value = (error as Error).message
+      searchError.value = true
+    }
+  })
+}
+
 async function accept(request: FriendRequestVO) {
-  await acceptFriendRequest(request.id)
-  await load()
+  await withAction(`accept-${request.id}`, async () => {
+    await acceptFriendRequest(request.id)
+    await load()
+  })
 }
 
 async function reject(request: FriendRequestVO) {
-  await rejectFriendRequest(request.id)
-  await load()
+  await withAction(`reject-${request.id}`, async () => {
+    await rejectFriendRequest(request.id)
+    await load()
+  })
 }
 
 async function startChat(friend: FriendVO) {
-  await chat.startPrivate(friend.userId)
-  await router.push('/chat')
+  await withAction(`chat-${friend.userId}`, async () => {
+    await chat.startPrivate(friend.userId)
+    await router.push('/chat')
+  })
 }
 
 function openProfile(friend: FriendVO) {
@@ -202,8 +242,10 @@ function openProfile(friend: FriendVO) {
 
 async function remove(friend: FriendVO) {
   if (!window.confirm(`确定删除好友 ${friend.nickname || friend.username}？`)) return
-  await removeFriend(friend.userId)
-  await load()
+  await withAction(`remove-${friend.userId}`, async () => {
+    await removeFriend(friend.userId)
+    await load()
+  })
 }
 
 function relationLabel(status: UserSearchVO['relationStatus']) {
@@ -433,6 +475,10 @@ onMounted(load)
 }
 .friend-actions button:hover {
   color: rgb(var(--acid-rgb));
+}
+.friend-actions button:disabled {
+  opacity: 0.45;
+  cursor: wait;
 }
 .friend-actions button.danger:hover {
   color: var(--ember);

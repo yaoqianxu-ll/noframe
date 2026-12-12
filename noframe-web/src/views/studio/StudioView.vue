@@ -101,7 +101,14 @@
         <div class="row-actions" @click.stop>
           <button @click="edit(article)">编辑</button>
           <a v-if="article.status === 1 && article.reviewStatus === 2" :href="`/journal/${article.slug}`" target="_blank" rel="noopener">查看</a>
-          <button v-if="article.myRole === 'OWNER'" class="danger" @click="remove(article)">删除</button>
+          <button
+            v-if="article.myRole === 'OWNER'"
+            class="danger"
+            :disabled="removingId === article.id"
+            @click="remove(article)"
+          >
+            {{ removingId === article.id ? '删除中…' : '删除' }}
+          </button>
         </div>
       </article>
     </div>
@@ -141,6 +148,7 @@ const joinCode = ref('')
 const joining = ref(false)
 const joinMessage = ref('')
 const joinError = ref(false)
+const removingId = ref<number | null>(null)
 
 const tabs = [
   { label: '全部', value: null },
@@ -203,12 +211,19 @@ function edit(article: StudioArticleVO) {
 }
 
 async function remove(article: StudioArticleVO) {
+  if (removingId.value !== null) return
   if (!window.confirm(`删除《${article.title}》后不可恢复，确定继续？`)) return
-  await deleteStudioArticle(article.id)
-  await load()
+  removingId.value = article.id
+  try {
+    await deleteStudioArticle(article.id)
+    await load()
+  } finally {
+    removingId.value = null
+  }
 }
 
 async function join() {
+  if (joining.value) return
   joinMessage.value = ''
   if (!/^\d{6}$/.test(joinCode.value.trim())) {
     joinMessage.value = '请输入 6 位数字邀请码'
@@ -472,6 +487,10 @@ onMounted(() => load(1))
 }
 .row-actions .danger:hover {
   color: rgb(var(--ember-rgb));
+}
+.row-actions button:disabled {
+  opacity: 0.45;
+  cursor: wait;
 }
 .empty {
   margin-top: 40px;

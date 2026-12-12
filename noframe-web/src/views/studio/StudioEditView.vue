@@ -153,7 +153,14 @@
                 <strong>{{ person.nickname || person.username }}</strong>
                 <small>协作者</small>
               </div>
-              <button v-if="myRole === 'OWNER'" class="remove" @click="removeCollaborator(person.userId)">移除</button>
+              <button
+                v-if="myRole === 'OWNER'"
+                class="remove"
+                :disabled="removingId === person.userId"
+                @click="removeCollaborator(person.userId)"
+              >
+                {{ removingId === person.userId ? '移除中…' : '移除' }}
+              </button>
             </div>
           </div>
         </div>
@@ -214,6 +221,7 @@ const loading = ref(false)
 const loadError = ref('')
 const saving = ref<'' | 'draft' | 'review'>('')
 const inviting = ref(false)
+const removingId = ref<number | null>(null)
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
 const collaborators = ref<ArticleCollaboratorVO[]>([])
@@ -352,6 +360,7 @@ async function loadArticle() {
 }
 
 async function save(targetStatus: number) {
+  if (saving.value) return
   if (!form.title.trim()) {
     flash('请先填写文章标题', true)
     return
@@ -387,7 +396,7 @@ async function save(targetStatus: number) {
 }
 
 async function generateInvite() {
-  if (!articleId.value) return
+  if (!articleId.value || inviting.value) return
   inviting.value = true
   try {
     invite.value = await generateArticleInvite(articleId.value)
@@ -415,14 +424,19 @@ async function copyArticleLink() {
 }
 
 async function removeCollaborator(userId: number) {
-  if (!articleId.value) return
+  if (!articleId.value || removingId.value !== null) return
   if (!window.confirm('移除后对方将无法继续编辑这篇文章，确定？')) return
-  await removeArticleCollaborator(articleId.value, userId)
-  const list = await listArticleCollaborators(articleId.value)
-  collaborators.value = list.filter((person) => person.role !== 'OWNER')
-  // 移除协作者会使旧邀请码失效，重新读取当前有效码
-  invite.value = await getArticleInvite(articleId.value).catch(() => null)
-  flash('已移除协作者')
+  removingId.value = userId
+  try {
+    await removeArticleCollaborator(articleId.value, userId)
+    const list = await listArticleCollaborators(articleId.value)
+    collaborators.value = list.filter((person) => person.role !== 'OWNER')
+    // 移除协作者会使旧邀请码失效，重新读取当前有效码
+    invite.value = await getArticleInvite(articleId.value).catch(() => null)
+    flash('已移除协作者')
+  } finally {
+    removingId.value = null
+  }
 }
 
 onMounted(async () => {
@@ -805,6 +819,10 @@ onMounted(async () => {
 }
 .person .remove:hover {
   color: rgb(var(--ember-rgb));
+}
+.person .remove:disabled {
+  opacity: 0.45;
+  cursor: wait;
 }
 .share-panel h3 {
   margin: 0 0 6px;

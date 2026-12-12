@@ -80,6 +80,7 @@ useSeo(() => ({
 }))
 
 async function runSearch(value: string) {
+  if (loading.value) return
   const query = value.trim()
   keyword.value = query
   if (!query) return
