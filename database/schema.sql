@@ -128,7 +128,8 @@ CREATE TABLE `sys_login_device` (
     `update_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_sys_login_device_token` (`token_hash`),
-    KEY `idx_sys_login_device_user` (`user_id`, `login_time`)
+    KEY `idx_sys_login_device_user` (`user_id`, `login_time`),
+    KEY `idx_sys_login_device_identity` (`user_id`, `device_type`, `os_name`, `browser_name`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '登录设备表';
 
 DROP TABLE IF EXISTS `sys_operation_log`;

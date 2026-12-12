@@ -10,6 +10,7 @@ import com.noframe.auth.util.DeviceUtils;
 import com.noframe.auth.vo.LoginDeviceVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,6 +33,7 @@ public class LoginDeviceService {
 
     private final SysLoginDeviceMapper deviceMapper;
 
+    @Transactional
     public void recordLogin(Long userId, String token, String loginType, String ip, String userAgent) {
         if (userId == null || token == null || token.isBlank()) {
             return;
@@ -53,7 +55,43 @@ public class LoginDeviceService {
         long timeout = StpUtil.getTokenTimeout(token);
         device.setExpiresTime(timeout > 0 ? now.plusSeconds(timeout) : null);
         device.setStatus(1);
-        deviceMapper.insert(device);
+
+        // 同一物理设备（用户 + 设备类型 + 系统 + 浏览器）只保留一行，重复登录时原地更新。
+        // 浏览器版本升级不应产生新设备，因此仅按浏览器家族（如 Chrome / Safari）匹配。
+        String browserFamily = browserFamily(info.browserName());
+        SysLoginDevice existing = deviceMapper.selectList(new LambdaQueryWrapper<SysLoginDevice>()
+                        .eq(SysLoginDevice::getUserId, userId)
+                        .eq(SysLoginDevice::getDeviceType, info.deviceType())
+                        .eq(SysLoginDevice::getOsName, info.osName())
+                        .orderByDesc(SysLoginDevice::getLoginTime)
+                        .orderByDesc(SysLoginDevice::getId)
+                        .last("LIMIT " + MAX_DEVICES))
+                .stream()
+                .filter(item -> browserFamily(item.getBrowserName()).equals(browserFamily))
+                .findFirst()
+                .orElse(null);
+        if (existing != null) {
+            boolean hadLogoutTime = existing.getLogoutTime() != null;
+            existing.setTokenHash(device.getTokenHash());
+            existing.setLoginType(device.getLoginType());
+            existing.setIp(device.getIp());
+            existing.setUserAgent(device.getUserAgent());
+            existing.setOsVersion(device.getOsVersion());
+            existing.setBrowserName(info.browserName());
+            existing.setLoginTime(device.getLoginTime());
+            existing.setExpiresTime(device.getExpiresTime());
+            existing.setStatus(1);
+            existing.setLogoutTime(null);
+            deviceMapper.updateById(existing);
+            if (hadLogoutTime) {
+                // MyBatis-Plus 默认忽略 null 字段，退出时间需显式清空
+                deviceMapper.update(null, new LambdaUpdateWrapper<SysLoginDevice>()
+                        .eq(SysLoginDevice::getId, existing.getId())
+                        .set(SysLoginDevice::getLogoutTime, null));
+            }
+        } else {
+            deviceMapper.insert(device);
+        }
     }
 
     public List<LoginDeviceVO> listDevices(Long userId, String currentToken) {
@@ -169,5 +207,16 @@ public class LoginDeviceService {
 
     private String truncate(String value, int maxLength) {
         return value.length() <= maxLength ? value : value.substring(0, maxLength);
+    }
+
+    /**
+     * 浏览器家族：去掉版本号，例如 "Chrome 158.0.0.0" -> "Chrome"。
+     */
+    private String browserFamily(String browserName) {
+        if (browserName == null || browserName.isBlank()) {
+            return "";
+        }
+        int space = browserName.indexOf(' ');
+        return space < 0 ? browserName : browserName.substring(0, space);
     }
 }
