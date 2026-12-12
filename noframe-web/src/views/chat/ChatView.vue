@@ -139,7 +139,7 @@
           </header>
 
           <div ref="messageList" class="messages" @scroll="onScroll">
-            <div class="messages-inner">
+            <div ref="messageInner" class="messages-inner">
               <button v-if="chat.hasMoreByRoom[chat.activeRoom.id]" class="load-more" @click="chat.loadOlder()">
                 {{ chat.loadingMessages ? '加载中…' : '加载更早的消息' }}
               </button>
@@ -372,6 +372,7 @@ const previewAlt = ref('')
 const roomKeyword = ref('')
 const draft = ref('')
 const messageList = ref<HTMLElement>()
+const messageInner = ref<HTMLElement>()
 const composerRef = ref<HTMLTextAreaElement>()
 const imageInput = ref<HTMLInputElement>()
 const uploadingImage = ref(false)
@@ -473,11 +474,21 @@ function showTimeSep(index: number) {
   return current.getTime() - previous.getTime() > TIME_SEP_GAP
 }
 
-async function scrollToBottom(smooth = false) {
-  await nextTick()
+function scrollToBottom() {
   const el = messageList.value
   if (!el) return
-  el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+  // 使用即时滚动：平滑滚动在连续消息/图片撑高时会被打断，导致停在半路
+  el.scrollTop = el.scrollHeight
+}
+
+async function pinToBottomAfterRender() {
+  await nextTick()
+  if (!nearBottom) return
+  scrollToBottom()
+  // 等一帧，确保气泡、头像等布局完成后再贴底
+  requestAnimationFrame(() => {
+    if (nearBottom) scrollToBottom()
+  })
 }
 
 function onScroll() {
@@ -496,11 +507,13 @@ function onScroll() {
 }
 
 let nearBottom = true
+let innerObserver: ResizeObserver | undefined
 
 watch(
   () => chat.activeMessages.length,
   async (length, previous) => {
-    if (length > (previous || 0) && nearBottom) await scrollToBottom()
+    // 自己刚发出消息时也强制贴底，避免接管位置后停在旧消息
+    if (length > (previous || 0) && nearBottom) await pinToBottomAfterRender()
     if (length === 0 || !nearBottom || document.visibilityState !== 'visible') return
     const last = chat.activeMessages[length - 1]
     if (last && isOwn(last) === false) await chat.markRead(last.id)
@@ -508,11 +521,28 @@ watch(
 )
 
 watch(
+  // 乐观消息被服务端消息替换时长度不变，但高度/位置可能变化，需要重新贴底
+  () => chat.activeMessages[chat.activeMessages.length - 1]?.id,
+  () => {
+    if (nearBottom) void pinToBottomAfterRender()
+  },
+)
+
+watch(
+  messageInner,
+  (el, previous) => {
+    if (previous) innerObserver?.unobserve(previous)
+    if (el && innerObserver) innerObserver.observe(el)
+  },
+  { flush: 'post' },
+)
+
+watch(
   () => chat.activeRoomId,
   async (roomId) => {
     if (roomId) mobileRoomOpen.value = true
     nearBottom = true
-    await scrollToBottom()
+    await pinToBottomAfterRender()
   },
 )
 
@@ -521,7 +551,8 @@ async function openRoom(roomId: number) {
     await chat.openRoom(roomId)
     mobileRoomOpen.value = true
     infoOpen.value = false
-    await scrollToBottom()
+    nearBottom = true
+    await pinToBottomAfterRender()
   } catch {
     await chat.loadRooms()
   }
@@ -529,7 +560,8 @@ async function openRoom(roomId: number) {
 
 async function onRoomCreated() {
   tab.value = 'rooms'
-  await scrollToBottom()
+  nearBottom = true
+  await pinToBottomAfterRender()
 }
 
 function onInvited() {
@@ -593,7 +625,7 @@ async function send() {
         }
       }, 10000)
     }
-    await scrollToBottom(true)
+    await pinToBottomAfterRender()
   } catch (error) {
     draft.value = content
     pendingDraft.value = ''
@@ -610,11 +642,11 @@ async function onImageChange(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   uploadingImage.value = true
+  nearBottom = true
   try {
     const uploaded = await uploadFile(file, 'chat', 'chat-image')
     await chat.sendMessage({ msgType: 'IMAGE', content: uploaded.url })
-    nearBottom = true
-    await scrollToBottom(true)
+    await pinToBottomAfterRender()
   } catch (error) {
     composerError.value = (error as Error).message
   } finally {
@@ -673,7 +705,8 @@ async function rejectFriend(request: FriendRequestVO) {
 async function startPrivate(userId: number) {
   await chat.startPrivate(userId)
   tab.value = 'rooms'
-  await scrollToBottom()
+  nearBottom = true
+  await pinToBottomAfterRender()
 }
 
 function relationLabel(status: UserSearchVO['relationStatus']) {
@@ -698,6 +731,10 @@ async function handleRouteRoom() {
 onMounted(async () => {
   chat.init()
   document.addEventListener('visibilitychange', onVisibilityChange)
+  innerObserver = new ResizeObserver(() => {
+    if (nearBottom) scrollToBottom()
+  })
+  if (messageInner.value) innerObserver.observe(messageInner.value)
   offRealtimeError = realtime.on('ERROR', (data) => {
     const payload = data as { message?: string } | null
     composerError.value = payload?.message || '消息发送失败'
@@ -726,7 +763,8 @@ onMounted(async () => {
   await handleRouteRoom()
   if (chat.activeRoomId) {
     mobileRoomOpen.value = true
-    await scrollToBottom()
+    nearBottom = true
+    await pinToBottomAfterRender()
   }
   await loadFriends()
 })
@@ -748,6 +786,8 @@ onBeforeUnmount(() => {
   offRealtimeError?.()
   offAck?.()
   if (pendingTimer) window.clearTimeout(pendingTimer)
+  innerObserver?.disconnect()
+  innerObserver = undefined
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
@@ -1114,7 +1154,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  scroll-behavior: smooth;
+  overscroll-behavior: contain;
 }
 .messages-inner {
   padding: 22px clamp(16px, 4vw, 40px) 30px;

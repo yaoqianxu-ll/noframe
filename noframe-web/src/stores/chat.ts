@@ -113,14 +113,16 @@ export const useChatStore = defineStore('chat', () => {
       (item) => item.id === message.id || (message.clientMsgId && item.clientMsgId === message.clientMsgId),
     )
     if (existingIndex >= 0) {
-      // 用服务端消息替换本地乐观消息，避免重复，同时拿到真实 id
+      // 用服务端消息替换本地乐观消息，保持原位置，避免消息在列表里跳动
       const next = [...list]
       next[existingIndex] = message
-      messagesByRoom.value = { ...messagesByRoom.value, [message.roomId]: next.sort((a, b) => a.id - b.id) }
+      messagesByRoom.value = { ...messagesByRoom.value, [message.roomId]: next }
     } else {
+      // 实时消息按到达顺序追加；乐观消息 id 为负数，不能参与按 id 排序，
+      // 否则新消息会被排到历史消息前面，导致视图停在旧消息上。
       messagesByRoom.value = {
         ...messagesByRoom.value,
-        [message.roomId]: [...list, message].sort((a, b) => a.id - b.id),
+        [message.roomId]: [...list, message],
       }
     }
     const room = rooms.value.find((item) => item.id === message.roomId)
@@ -155,7 +157,12 @@ export const useChatStore = defineStore('chat', () => {
       const page = await pageChatMessages(roomId, { beforeId, pageSize: 30 })
       const existing = messagesByRoom.value[roomId] || []
       const merged = [...page, ...existing.filter((item) => !page.some((next) => next.id === item.id))]
-        .sort((a, b) => a.id - b.id)
+        .sort((a, b) => {
+          // 本地乐观消息 id 为负数，应始终排在真实消息之后
+          if (a.id < 0 && b.id >= 0) return 1
+          if (a.id >= 0 && b.id < 0) return -1
+          return a.id - b.id
+        })
       messagesByRoom.value = { ...messagesByRoom.value, [roomId]: merged }
       hasMoreByRoom.value = { ...hasMoreByRoom.value, [roomId]: page.length >= 30 }
     } finally {
