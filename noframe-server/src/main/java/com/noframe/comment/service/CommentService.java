@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.entity.BlogComment;
@@ -13,6 +14,7 @@ import com.noframe.comment.vo.CommentVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.service.NotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +25,11 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 评论服务：发表、回复、审核与删除。
@@ -35,8 +40,11 @@ public class CommentService {
 
     private final BlogCommentMapper commentMapper;
     private final BlogArticleMapper articleMapper;
+    private final BlogArticleCollaboratorMapper collaboratorMapper;
     private final SysUserMapper userMapper;
+    private final NotificationService notificationService;
 
+    @Transactional
     public void create(Long userId, CreateCommentRequest request) {
         BlogArticle article = articleMapper.selectById(request.getArticleId());
         if (article == null || article.getStatus() == null || article.getStatus() != 1) {
@@ -44,8 +52,9 @@ public class CommentService {
         }
         long parentId = request.getParentId() == null ? 0L : request.getParentId();
         long rootId = 0L;
+        BlogComment parent = null;
         if (parentId > 0) {
-            BlogComment parent = commentMapper.selectById(parentId);
+            parent = commentMapper.selectById(parentId);
             if (parent == null || !parent.getArticleId().equals(request.getArticleId())
                     || parent.getStatus() == null || parent.getStatus() != 1) {
                 throw new BusinessException("回复的评论不存在或未通过审核");
@@ -61,6 +70,7 @@ public class CommentService {
         comment.setContent(request.getContent().trim());
         comment.setStatus(0);
         commentMapper.insert(comment);
+        notifyArticleCommented(article, userId, parent, comment.getContent());
     }
 
     /**
@@ -201,5 +211,52 @@ public class CommentService {
             vo.setEmail(user.getEmail());
         }
         return vo;
+    }
+
+    private void notifyArticleCommented(BlogArticle article, Long actorId,
+                                        BlogComment parent, String content) {
+        Set<Long> recipients = new LinkedHashSet<>();
+        if (article.getAuthorId() != null) {
+            recipients.add(article.getAuthorId());
+        }
+        recipients.addAll(collaboratorMapper.selectUserIdsByArticleId(article.getId()));
+        recipients.remove(null);
+        recipients.remove(actorId);
+
+        String link = "/journal/" + article.getSlug() + "#comments";
+        String excerpt = commentExcerpt(content);
+        String actorNickname = displayName(userMapper.selectById(actorId));
+
+        if (!recipients.isEmpty()) {
+            notificationService.createBatch(recipients, "ARTICLE_COMMENT", "新的文章评论",
+                    actorNickname + " 评论了你的文章《" + article.getTitle() + "》：" + excerpt,
+                    "ARTICLE", article.getId(), link);
+        }
+
+        Long parentAuthorId = parent == null ? null : parent.getUserId();
+        if (parentAuthorId != null && !Objects.equals(parentAuthorId, actorId)
+                && !recipients.contains(parentAuthorId)) {
+            notificationService.create(parentAuthorId, "ARTICLE_COMMENT", "新的回复",
+                    actorNickname + " 回复了你的评论：" + excerpt,
+                    "ARTICLE", article.getId(), link);
+        }
+    }
+
+    private String commentExcerpt(String content) {
+        if (!StringUtils.hasText(content)) {
+            return "";
+        }
+        String normalized = content.replace("\r", " ").replace("\n", " ").trim();
+        return normalized.length() > 60 ? normalized.substring(0, 60) : normalized;
+    }
+
+    private String displayName(SysUser user) {
+        if (user == null) {
+            return "匿名用户";
+        }
+        if (StringUtils.hasText(user.getNickname())) {
+            return user.getNickname();
+        }
+        return StringUtils.hasText(user.getUsername()) ? user.getUsername() : "匿名用户";
     }
 }

@@ -4,11 +4,13 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.entity.BlogComment;
 import com.noframe.comment.mapper.BlogCommentMapper;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.notification.service.NotificationService;
 import com.noframe.user.mapper.SysUserMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,9 +21,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +41,11 @@ class CommentServiceTest {
     @Mock
     private BlogArticleMapper articleMapper;
     @Mock
+    private BlogArticleCollaboratorMapper collaboratorMapper;
+    @Mock
     private SysUserMapper userMapper;
+    @Mock
+    private NotificationService notificationService;
 
     private CommentService service;
     private BlogArticle article;
@@ -49,7 +58,8 @@ class CommentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CommentService(commentMapper, articleMapper, userMapper);
+        service = new CommentService(commentMapper, articleMapper, collaboratorMapper, userMapper, notificationService);
+        lenient().when(collaboratorMapper.selectUserIdsByArticleId(any())).thenReturn(List.of());
         article = new BlogArticle();
         article.setId(1L);
         article.setStatus(1);

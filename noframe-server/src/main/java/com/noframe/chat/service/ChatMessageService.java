@@ -14,6 +14,7 @@ import com.noframe.chat.vo.ChatMessageVO;
 import com.noframe.common.constant.RedisKeys;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.service.NotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -48,6 +50,7 @@ public class ChatMessageService {
     private final SysUserMapper userMapper;
     private final StringRedisTemplate redisTemplate;
     private final ChatPresenceService presenceService;
+    private final NotificationService notificationService;
 
     @Transactional
     public ChatMessageVO send(Long roomId, Long userId, String msgType, String content,
@@ -115,7 +118,16 @@ public class ChatMessageService {
 
     public ChatMessageVO shareArticle(Long articleId, Long roomId, Long userId) {
         BlogArticle article = requirePublicArticle(articleId);
-        return send(roomId, userId, "ARTICLE", article.getTitle(), article.getId(), null);
+        ChatMessageVO message = send(roomId, userId, "ARTICLE", article.getTitle(), article.getId(), null);
+        if (article.getAuthorId() != null && !Objects.equals(article.getAuthorId(), userId)) {
+            SysUser actor = userMapper.selectById(userId);
+            String nickname = actor == null || !StringUtils.hasText(actor.getNickname())
+                    ? "有人" : actor.getNickname();
+            notificationService.create(article.getAuthorId(), "ARTICLE_SHARE", "文章被分享",
+                    nickname + " 在聊天中分享了你的文章《" + article.getTitle() + "》",
+                    "ARTICLE", article.getId(), "/journal/" + article.getSlug());
+        }
+        return message;
     }
 
     public List<ChatMemberVO> readers(Long roomId, Long messageId, Long userId) {
@@ -295,7 +307,13 @@ public class ChatMessageService {
         vo.setRole(member.getRole());
         vo.setLastReadMessageId(member.getLastReadMessageId());
         vo.setJoinTime(member.getJoinTime());
-        vo.setOnline(online.contains(member.getUserId()));
+        boolean isOnline = online.contains(member.getUserId());
+        vo.setOnline(isOnline);
+        if (!isOnline) {
+            LocalDateTime lastOnline = presenceService.lastOnlineTime(member.getUserId());
+            vo.setLastOnlineTime(lastOnline != null ? lastOnline
+                    : (user == null ? null : user.getLastLoginTime()));
+        }
         if (user != null) {
             vo.setNickname(user.getNickname());
             vo.setUsername(user.getUsername());

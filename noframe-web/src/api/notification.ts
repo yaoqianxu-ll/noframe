@@ -7,6 +7,8 @@ export type NotificationType =
   | 'ARTICLE_COLLAB'
   | 'CHAT_INVITE'
   | 'ARTICLE_SHARE'
+  | 'ARTICLE_LIKE'
+  | 'ARTICLE_COMMENT'
 
 export interface NotificationVO {
   id: number

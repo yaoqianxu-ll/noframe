@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">INBOX / 通知中心</p>
         <h1 class="display-title mt-4 text-5xl md:text-6xl">Signals<span class="text-acid">.</span></h1>
-        <p class="mt-4 text-sm text-fog">文章审核、协作邀请、聊天室邀请与系统公告都汇合在这里。</p>
+        <p class="mt-4 text-sm text-fog">文章审核、点赞、评论、分享、协作邀请与系统公告都会实时汇合在这里。</p>
       </div>
       <div class="head-actions">
         <BaseButton variant="outline" size="md" :disabled="unread === 0" :loading="marking" @click="readAll">
@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell, FileCheck2, Megaphone, MessageSquare, Share2, Users } from 'lucide-vue-next'
+import { Bell, FileCheck2, Heart, Megaphone, MessageCircle, MessageSquare, Share2, Users } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import {
   getUnreadNotificationCount,
@@ -100,6 +100,10 @@ function meta(type: NotificationType) {
       return { icon: Megaphone, tone: 'warning' }
     case 'ARTICLE_SHARE':
       return { icon: MessageSquare, tone: 'info' }
+    case 'ARTICLE_LIKE':
+      return { icon: Heart, tone: 'acid' }
+    case 'ARTICLE_COMMENT':
+      return { icon: MessageCircle, tone: 'ember' }
     default:
       return { icon: Bell, tone: 'muted' }
   }

@@ -84,7 +84,9 @@ import {
   Bell,
   BellOff,
   FileCheck2,
+  Heart,
   Megaphone,
+  MessageCircle,
   MessageSquare,
   Share2,
   Users,
@@ -126,6 +128,10 @@ function meta(type: NotificationType) {
       return { icon: Megaphone, tone: 'warning' }
     case 'ARTICLE_SHARE':
       return { icon: MessageSquare, tone: 'info' }
+    case 'ARTICLE_LIKE':
+      return { icon: Heart, tone: 'acid' }
+    case 'ARTICLE_COMMENT':
+      return { icon: MessageCircle, tone: 'ember' }
     default:
       return { icon: Bell, tone: 'muted' }
   }

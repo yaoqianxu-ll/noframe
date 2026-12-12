@@ -158,9 +158,12 @@ public class ChatController {
         ChatRoomVO room = roomService.createPrivate(userId, request.getUserId());
         ChatMessageVO message = messageService.shareArticle(request.getArticleId(), room.getId(), userId);
         pushService.pushToRoom(room.getId(), new WsEnvelope("CHAT_MESSAGE", message));
-        notificationService.create(request.getUserId(), "ARTICLE_SHARE", "文章分享",
-                "好友向你分享了文章《" + article.getTitle() + "》",
-                "ARTICLE", article.getId(), "/journal/" + article.getSlug());
+        // 分享给作者本人时，作者已收到“文章被分享”通知，避免重复
+        if (!request.getUserId().equals(article.getAuthorId())) {
+            notificationService.create(request.getUserId(), "ARTICLE_SHARE", "文章分享",
+                    "好友向你分享了文章《" + article.getTitle() + "》",
+                    "ARTICLE", article.getId(), "/journal/" + article.getSlug());
+        }
         return Result.ok(message);
     }
 
