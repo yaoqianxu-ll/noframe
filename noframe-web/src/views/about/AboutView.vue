@@ -8,6 +8,7 @@
           <h1 class="display-title text-[clamp(64px,11vw,160px)]">ABOUT<span class="text-acid">.</span></h1>
           <p class="intro">
             你好，我是 <span>{{ site.siteName }}</span>。一个在代码、设计与创造之间游走的独立开发者。
+            这里是我的个人站点，也是一个开放的文字空间：我在这里记录思考，注册用户也可以发布文章，和我一起共同创作。
             我相信技术不只是工具，也是一种表达方式。
           </p>
         </div>
@@ -42,7 +43,52 @@
     </section>
 
     <section v-reveal class="container-nf about-section">
-      <div class="section-label"><span>02</span><p>FOCUS</p></div>
+      <div class="section-label"><span>02</span><p>PUBLISH &amp; CO-CREATE</p></div>
+      <div class="section-body">
+        <p class="lead">
+          这里不只有我的文字。任何人都可以阅读，注册用户也可以成为作者，在创作中心发布自己的文章。
+        </p>
+        <p class="lead-sub">
+          写作也可以不是一个人的事：邀请其他注册用户加入，一起把一篇文章写到更好。
+        </p>
+        <div class="publish-grid">
+          <div class="publish-card">
+            <span class="publish-index">A</span>
+            <h3>写作与发布</h3>
+            <p>在创作中心撰写文章，支持草稿、提交审核、发布三个阶段，进度随时保存。</p>
+          </div>
+          <div class="publish-card">
+            <span class="publish-index">B</span>
+            <h3>审核后进入 Journal</h3>
+            <p>文章通过管理员审核后进入 Journal，向所有读者公开。</p>
+          </div>
+          <div class="publish-card">
+            <span class="publish-index">C</span>
+            <h3>邀请码共创</h3>
+            <p>
+              作者可生成 6 位邀请码，邀请其他注册用户共同创作一篇文章。
+              文章详情页会展示共创者，邀请码设有有效期与使用次数。
+            </p>
+          </div>
+        </div>
+        <p class="publish-note">
+          协作邀请、评论与点赞的通知，会实时送达通知中心。
+        </p>
+        <div class="publish-actions">
+          <RouterLink to="/journal" class="publish-btn">
+            去读文章
+            <ArrowUpRight :size="16" />
+          </RouterLink>
+          <RouterLink to="/studio" class="publish-btn publish-btn--acid">
+            进入创作中心
+            <ArrowUpRight :size="16" />
+          </RouterLink>
+        </div>
+      </div>
+    </section>
+
+    <section v-reveal class="container-nf about-section">
+      <div class="section-label"><span>03</span><p>FOCUS</p></div>
       <div class="section-body">
         <div class="focus-grid">
           <div v-for="focus in focusAreas" :key="focus.title" class="focus-card">
@@ -58,7 +104,7 @@
     </section>
 
     <section v-reveal class="container-nf about-section">
-      <div class="section-label"><span>03</span><p>SKILLS</p></div>
+      <div class="section-label"><span>04</span><p>SKILLS</p></div>
       <div class="section-body">
         <div class="skills">
           <div v-for="group in skillGroups" :key="group.name" class="skill-group">
@@ -72,7 +118,7 @@
     </section>
 
     <section v-reveal class="container-nf about-section">
-      <div class="section-label"><span>04</span><p>JOURNEY</p></div>
+      <div class="section-label"><span>05</span><p>JOURNEY</p></div>
       <div class="section-body">
         <div class="timeline">
           <div v-for="item in timeline" :key="item.year" class="timeline-item">
@@ -87,7 +133,7 @@
     </section>
 
     <section v-reveal class="container-nf about-section">
-      <div class="section-label"><span>05</span><p>CONTACT</p></div>
+      <div class="section-label"><span>06</span><p>CONTACT</p></div>
       <div class="section-body">
         <div class="contact">
           <div>
@@ -121,6 +167,7 @@
 
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
 import SocialIcon from '@/components/SocialIcon.vue'
 import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
@@ -372,6 +419,81 @@ useSeo(() => ({
   font-size: 8px;
   color: rgb(var(--paper-rgb) / 0.45);
 }
+.publish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.publish-card {
+  padding: 28px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  transition: border-color 0.3s, background 0.3s;
+}
+.publish-card:hover {
+  border-color: rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--paper-rgb) / 0.02);
+}
+.publish-index {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgb(var(--acid-rgb));
+}
+.publish-card h3 {
+  margin: 18px 0 12px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+.publish-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgb(var(--paper-rgb) / 0.42);
+}
+.publish-note {
+  margin: 24px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.8;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+.publish-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 28px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.75);
+  transition: all 0.25s;
+}
+.publish-btn:hover {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+  transform: translateY(-2px);
+}
+.publish-btn--acid {
+  border-color: transparent;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
+}
+.publish-btn--acid:hover {
+  border-color: transparent;
+  background: rgb(var(--paper-rgb));
+  color: rgb(var(--ink-rgb));
+}
 .skills {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -502,6 +624,9 @@ useSeo(() => ({
   .focus-grid {
     grid-template-columns: 1fr;
   }
+  .publish-grid {
+    grid-template-columns: 1fr;
+  }
   .skills {
     grid-template-columns: 1fr;
   }
@@ -522,6 +647,9 @@ useSeo(() => ({
   }
   .facts {
     gap: 32px;
+  }
+  .publish-actions {
+    flex-direction: column;
   }
 }
 </style>
