@@ -48,6 +48,11 @@ public final class RedisKeys {
         return "noframe:chat:online";
     }
 
+    /** 用户最后一次离线时间（毫秒时间戳） */
+    public static String chatLastOnline(Long userId) {
+        return "noframe:chat:last-online:" + userId;
+    }
+
     /** 聊天室成员缓存 */
     public static String chatRoomMembers(Long roomId) {
         return "noframe:chat:room:members:" + roomId;

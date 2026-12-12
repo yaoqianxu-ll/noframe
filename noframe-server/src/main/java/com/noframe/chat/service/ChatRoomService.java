@@ -353,7 +353,13 @@ public class ChatRoomService {
             vo.setRole(member.getRole());
             vo.setLastReadMessageId(member.getLastReadMessageId());
             vo.setJoinTime(member.getJoinTime());
-            vo.setOnline(online.contains(member.getUserId()));
+            boolean isOnline = online.contains(member.getUserId());
+            vo.setOnline(isOnline);
+            if (!isOnline) {
+                LocalDateTime lastOnline = presenceService.lastOnlineTime(member.getUserId());
+                vo.setLastOnlineTime(lastOnline != null ? lastOnline
+                        : (user == null ? null : user.getLastLoginTime()));
+            }
             if (user != null) {
                 vo.setNickname(user.getNickname());
                 vo.setUsername(user.getUsername());

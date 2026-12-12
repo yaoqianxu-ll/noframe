@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -50,8 +51,30 @@ public class ChatPresenceService {
     public void offline(Long userId) {
         try {
             redisTemplate.opsForSet().remove(RedisKeys.chatOnline(), String.valueOf(userId));
+            redisTemplate.opsForValue().set(RedisKeys.chatLastOnline(userId),
+                    String.valueOf(System.currentTimeMillis()), Duration.ofDays(90));
         } catch (RuntimeException e) {
             log.warn("移除在线状态失败: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 用户最后一次离线时间；从未建立过 WebSocket 连接时返回 null。
+     */
+    public LocalDateTime lastOnlineTime(Long userId) {
+        if (userId == null) {
+            return null;
+        }
+        try {
+            String value = redisTemplate.opsForValue().get(RedisKeys.chatLastOnline(userId));
+            if (value == null || value.isBlank()) {
+                return null;
+            }
+            return LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(Long.parseLong(value)),
+                    java.time.ZoneId.systemDefault());
+        } catch (RuntimeException e) {
+            log.warn("读取最后在线时间失败: {}", e.getMessage());
+            return null;
         }
     }
 

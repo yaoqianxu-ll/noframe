@@ -8,12 +8,19 @@
             <button aria-label="关闭" @click="emit('close')">✕</button>
           </header>
           <div class="profile">
-            <ChatAvatar :src="member?.avatar" :name="member?.nickname || member?.username" :size="76" :online="member?.online" />
+            <button
+              type="button"
+              class="avatar-button"
+              title="查看用户信息"
+              @click="openProfile"
+            >
+              <ChatAvatar :src="member?.avatar" :name="member?.nickname || member?.username" :size="76" :online="member?.online" />
+            </button>
             <h3>{{ member?.nickname || member?.username }}</h3>
             <p class="username">@{{ member?.username || 'member' }}</p>
             <div class="tags">
               <span>{{ roleLabel }}</span>
-              <span :class="{ online: member?.online }">{{ member?.online ? '在线' : '离线' }}</span>
+              <span :class="{ online: member?.online }">{{ member?.online ? '在线' : lastOnlineLabel }}</span>
             </div>
           </div>
           <div class="meta">
@@ -22,17 +29,24 @@
               <strong>{{ member?.joinTime ? formatDateTime(member.joinTime) : '—' }}</strong>
             </div>
             <div>
-              <span>最后已读</span>
-              <strong>#{{ member?.lastReadMessageId || 0 }}</strong>
+              <span>上次上线</span>
+              <strong>{{ lastOnlineTimeLabel }}</strong>
             </div>
           </div>
-          <BaseButton v-if="member && member.userId !== auth.user?.id" class="msg-btn" @click="message">
-            发私信
-          </BaseButton>
+          <div class="dialog-actions">
+            <BaseButton variant="outline" class="msg-btn" @click="openHomepage">
+              访问个人主页
+            </BaseButton>
+            <BaseButton v-if="member && member.userId !== auth.user?.id" class="msg-btn" @click="message">
+              发私信
+            </BaseButton>
+          </div>
           <p v-if="error" class="msg-error">{{ error }}</p>
         </div>
       </div>
     </Transition>
+
+    <UserProfileDialog :open="profileOpen" :user-id="member?.userId" @close="profileOpen = false" />
   </Teleport>
 </template>
 
@@ -42,6 +56,7 @@ import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChatAvatar from './ChatAvatar.vue'
+import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
 import type { ChatMemberVO } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -59,12 +74,32 @@ useBodyScrollLock(() => props.open)
 const chat = useChatStore()
 const router = useRouter()
 const error = ref('')
+const profileOpen = ref(false)
 
 const roleLabel = computed(() => {
   if (props.member?.role === 'OWNER') return '群主'
   if (props.member?.role === 'ADMIN') return '管理员'
   return '成员'
 })
+
+const lastOnlineLabel = computed(() => (props.member?.online ? '在线' : '离线'))
+
+const lastOnlineTimeLabel = computed(() => {
+  if (!props.member) return '—'
+  if (props.member.online) return '现在在线'
+  return props.member.lastOnlineTime ? formatDateTime(props.member.lastOnlineTime) : '暂无记录'
+})
+
+function openProfile() {
+  if (props.member) profileOpen.value = true
+}
+
+function openHomepage() {
+  if (!props.member) return
+  const target = props.member.userId === auth.user?.id ? '/profile' : `/u/${props.member.userId}`
+  emit('close')
+  void router.push(target)
+}
 
 async function message() {
   if (!props.member) return
@@ -114,6 +149,14 @@ header button:hover {
   padding: 30px 20px 22px;
   text-align: center;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.avatar-button {
+  display: inline-block;
+  border-radius: 999px;
+  transition: transform 0.2s;
+}
+.avatar-button:hover {
+  transform: translateY(-2px);
 }
 .profile :deep(.chat-avatar) {
   margin: 0 auto 14px;
@@ -174,9 +217,13 @@ header button:hover {
   font-weight: 500;
   color: rgb(var(--paper-rgb) / 0.7);
 }
-.msg-btn {
-  width: calc(100% - 40px);
-  margin: 18px 20px 20px;
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+  padding: 18px 20px 20px;
+}
+.dialog-actions .msg-btn {
+  flex: 1;
 }
 .msg-error {
   margin: 0 20px 16px;

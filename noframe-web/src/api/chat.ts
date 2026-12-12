@@ -11,6 +11,7 @@ export interface ChatMemberVO {
   avatar: string
   role: ChatMemberRole
   online: boolean
+  lastOnlineTime?: string
   lastReadMessageId: number
   joinTime: string
   readTime?: string
@@ -126,6 +127,7 @@ export interface FriendVO {
   avatar: string
   bio: string
   online: boolean
+  lastOnlineTime?: string
   createTime: string
 }
 

@@ -24,6 +24,9 @@ public class ChatMemberVO {
 
     private Boolean online;
 
+    /** 最后一次在线时间；当前在线时为 null */
+    private LocalDateTime lastOnlineTime;
+
     private Long lastReadMessageId;
 
     private LocalDateTime joinTime;
