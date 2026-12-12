@@ -47,10 +47,45 @@
         </RouterLink>
         <NotificationBell v-if="auth.isLoggedIn" />
         <RouterLink v-if="!auth.isLoggedIn" to="/login" class="login-link">登录</RouterLink>
-        <RouterLink v-else to="/profile" class="avatar" :title="auth.displayName">
-          <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
-          <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
-        </RouterLink>
+        <div
+          v-else
+          ref="avatarWrap"
+          class="avatar-wrap"
+          @mouseenter="avatarMenuOpen = true"
+          @mouseleave="avatarMenuOpen = false"
+        >
+          <button
+            type="button"
+            class="avatar"
+            :title="auth.displayName"
+            aria-haspopup="menu"
+            :aria-expanded="avatarMenuOpen"
+            @click.stop="avatarMenuOpen = !avatarMenuOpen"
+          >
+            <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
+            <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
+          </button>
+          <Transition name="avatar-menu">
+            <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
+              <div class="avatar-menu-head">
+                <strong>{{ auth.displayName }}</strong>
+                <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
+              </div>
+              <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
+                <UserRound :size="15" />
+                个人主页
+              </RouterLink>
+              <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
+                <FileText :size="15" />
+                我的发布
+              </RouterLink>
+              <RouterLink to="/friends" role="menuitem" @click="avatarMenuOpen = false">
+                <Users :size="15" />
+                我的好友列表
+              </RouterLink>
+            </div>
+          </Transition>
+        </div>
         <button class="menu-btn" aria-label="打开菜单" @click="menuOpen = !menuOpen">
           <X v-if="menuOpen" :size="20" />
           <Menu v-else :size="20" />
@@ -103,9 +138,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Menu, MessageSquare, Search, X } from 'lucide-vue-next'
+import { FileText, Menu, MessageSquare, Search, UserRound, Users, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
@@ -119,6 +154,21 @@ const chat = useChatStore()
 const route = useRoute()
 const scrolled = ref(false)
 const menuOpen = ref(false)
+const avatarMenuOpen = ref(false)
+const avatarWrap = ref<HTMLElement>()
+
+watch(
+  () => route.path,
+  () => {
+    avatarMenuOpen.value = false
+  },
+)
+
+function onDocumentClick(event: MouseEvent) {
+  if (!avatarWrap.value?.contains(event.target as Node)) {
+    avatarMenuOpen.value = false
+  }
+}
 
 const navItems = computed(() => site.navItems)
 
@@ -141,10 +191,12 @@ function onScroll() {
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('click', onDocumentClick)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('click', onDocumentClick)
 })
 </script>
 
@@ -308,7 +360,9 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   overflow: hidden;
+  cursor: pointer;
   border-radius: 999px;
   background: rgb(var(--acid-rgb) / 0.14);
   border: 1px solid rgb(var(--acid-rgb) / 0.4);
@@ -320,6 +374,76 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.avatar-wrap {
+  position: relative;
+}
+.avatar-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 60;
+  width: 216px;
+  margin-top: 10px;
+  padding: 8px;
+  background: rgb(var(--ink-rgb) / 0.98);
+  border: 1px solid rgb(var(--paper-rgb) / 0.16);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(16px);
+}
+.avatar-menu::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+.avatar-menu-head {
+  padding: 8px 10px 12px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+  margin-bottom: 6px;
+}
+.avatar-menu-head strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 13px;
+}
+.avatar-menu-head span {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: rgb(var(--paper-rgb) / 0.32);
+}
+.avatar-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  font-size: 12px;
+  color: rgb(var(--paper-rgb) / 0.68);
+  transition: color 0.2s, background 0.2s;
+}
+.avatar-menu a:hover {
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.avatar-menu-enter-active,
+.avatar-menu-leave-active {
+  transition: opacity 0.16s, transform 0.16s;
+}
+.avatar-menu-enter-from,
+.avatar-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 .menu-btn {
   display: none;

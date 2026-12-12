@@ -34,7 +34,7 @@ client.interceptors.response.use(
     if (error?.response?.status === 401) {
       localStorage.removeItem('noframe_token')
       localStorage.removeItem('noframe_user')
-      const protectedPage = ['/studio', '/chat', '/notifications', '/profile']
+      const protectedPage = ['/studio', '/chat', '/notifications', '/profile', '/me', '/friends']
         .some((path) => location.pathname.startsWith(path))
       if (protectedPage && !location.pathname.startsWith('/login')) {
         location.href = `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`

@@ -24,6 +24,9 @@ const router = createRouter({
         { path: 'notes/:slug', name: 'note', component: () => import('@/views/notes/NoteDetailView.vue') },
         { path: 'about', name: 'about', component: () => import('@/views/about/AboutView.vue') },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
+        { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
+        { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
+        { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue') },
       ],
     },
     {
@@ -98,6 +101,9 @@ router.afterEach((to) => {
     login: '登录',
     register: '注册',
     profile: '个人中心',
+    'my-posts': '我的发布',
+    friends: '我的好友',
+    'user-profile': '个人主页',
   }
   const label = titles[String(to.name)] ?? ''
   document.title = label ? `${label} · ${base}` : base

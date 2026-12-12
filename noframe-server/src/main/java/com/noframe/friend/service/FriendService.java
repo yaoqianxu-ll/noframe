@@ -191,7 +191,12 @@ public class FriendService {
             vo.setUsername(user.getUsername());
             vo.setAvatar(user.getAvatar());
             vo.setBio(user.getBio());
-            vo.setOnline(online.contains(user.getId()));
+            boolean isOnline = online.contains(user.getId());
+            vo.setOnline(isOnline);
+            if (!isOnline) {
+                java.time.LocalDateTime lastOnline = chatPresenceService.lastOnlineTime(user.getId());
+                vo.setLastOnlineTime(lastOnline != null ? lastOnline : user.getLastLoginTime());
+            }
             vo.setCreateTime(relation.getCreateTime());
             result.add(vo);
         }
