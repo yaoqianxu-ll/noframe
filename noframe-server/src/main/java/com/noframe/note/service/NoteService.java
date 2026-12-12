@@ -15,6 +15,8 @@ import com.noframe.note.entity.BlogNoteTag;
 import com.noframe.note.mapper.BlogNoteMapper;
 import com.noframe.note.mapper.BlogNoteTagMapper;
 import com.noframe.note.vo.NoteVO;
+import com.noframe.search.enums.SearchContentType;
+import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.entity.BlogTag;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
@@ -38,6 +40,7 @@ public class NoteService {
     private final BlogNoteTagMapper noteTagMapper;
     private final BlogTagMapper tagMapper;
     private final BlogCategoryMapper categoryMapper;
+    private final SearchIndexService searchIndexService;
 
     public PageResult<NoteVO> pagePublic(long page, long pageSize, Long categoryId, String keyword) {
         LambdaQueryWrapper<BlogNote> wrapper = new LambdaQueryWrapper<BlogNote>()
@@ -102,6 +105,7 @@ public class NoteService {
         }
         noteMapper.insert(note);
         saveTags(note.getId(), request.getTagIds());
+        searchIndexService.syncNoteAfterCommit(note.getId());
         return toVO(note, true);
     }
 
@@ -115,6 +119,7 @@ public class NoteService {
         }
         noteMapper.updateById(note);
         saveTags(id, request.getTagIds());
+        searchIndexService.syncNoteAfterCommit(id);
         return toVO(note, true);
     }
 
@@ -123,6 +128,7 @@ public class NoteService {
         getOrThrow(id);
         noteTagMapper.delete(new LambdaQueryWrapper<BlogNoteTag>().eq(BlogNoteTag::getNoteId, id));
         noteMapper.deleteById(id);
+        searchIndexService.removeAfterCommit(SearchContentType.NOTE, id);
     }
 
     public void updateStatus(Long id, Integer status) {
@@ -134,6 +140,7 @@ public class NoteService {
             wrapper.set(BlogNote::getPublishTime, LocalDateTime.now());
         }
         noteMapper.update(null, wrapper);
+        searchIndexService.syncNoteAfterCommit(id);
     }
 
     private void validateCategory(Long categoryId) {

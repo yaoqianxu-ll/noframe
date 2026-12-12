@@ -74,7 +74,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 
 - **创意首页**：VueBits 风格的极光、光轨、星速、点击火花与流光文字，暗色 / 亮色双主题。
 - **阅读体验**：Markdown 渲染、代码高亮、文章目录、阅读进度、封面与标签、作者信息。
-- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab）、笔记（Notes）、关于（About）与全站搜索。
+- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab）、笔记（Notes）、关于（About）与基于 Elasticsearch 的全站全文检索。
 - **互动能力**：邮箱验证码注册 / 登录、评论与回复、点赞、收藏、个人中心。
 - **实时社交**：好友申请、私信、群聊、群主邀请、已读回执（可查看谁已读）、通知中心。
 
@@ -103,8 +103,8 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 | --- | --- |
 | 博客前台 `noframe-web` | Vue 3 · TypeScript · Vite 6 · Tailwind CSS · shadcn-vue 风格组件 · VueBits 动效 · Pinia · Playwright 预渲染 |
 | 管理后台 `noframe-admin` | Vue 3 · TypeScript · Vite 6 · Naive UI · ECharts · Iconify · Pinia |
-| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.3 · MyBatis-Plus · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK |
-| 数据与中间件 | MySQL 8 · Redis 7 · RabbitMQ 3.13 |
+| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.3 · MyBatis-Plus · Easy-Es · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK |
+| 数据与中间件 | MySQL 8 · Redis 7 · RabbitMQ 3.13 · Elasticsearch 7.17 |
 | 部署运维 | Docker Compose · Nginx · HTTPS · Shell 备份脚本 |
 
 ## 系统架构
@@ -121,6 +121,7 @@ flowchart TB
     Server --> MySQL[("MySQL 8<br/>业务数据")]
     Server --> Redis[("Redis 7<br/>缓存 / 验证码")]
     Server --> MQ[("RabbitMQ<br/>异步消息")]
+    Server --> ES[("Elasticsearch 7<br/>全站全文检索")]
     Server --> OSS[("阿里云 OSS<br/>图片 / 文件")]
 ```
 
@@ -137,6 +138,7 @@ flowchart TB
 | MySQL | 8.0+ | 业务数据库 `noframe` |
 | Redis | 7+ | 验证码、缓存、会话 |
 | RabbitMQ | 3.13+ | 异步消息（聊天 / 通知） |
+| Elasticsearch | 7.17.28 | 全站全文检索（未启动时自动回退 MySQL） |
 | Docker | 可选 | 一键启动本地依赖 |
 
 ### 1. 启动基础依赖
@@ -145,7 +147,7 @@ flowchart TB
 docker compose -f deploy/docker-compose.dev.yml up -d
 ```
 
-该编排会启动 MySQL、Redis、RabbitMQ，并自动导入 `database/schema.sql` 与 `database/init-data.sql`。
+该编排会启动 MySQL、Redis、RabbitMQ、Elasticsearch，并自动导入 `database/schema.sql` 与 `database/init-data.sql`。
 RabbitMQ 管理台：<http://localhost:15672>（`root / 123456`）。
 
 使用已有 MySQL / Redis / RabbitMQ 时，手动初始化数据库：
@@ -172,8 +174,10 @@ mvn spring-boot:run
 | 业务 API | <http://localhost:8080> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
 | WebSocket | `ws://localhost:8090/ws/chat?token=<token>` |
+| Elasticsearch | <http://localhost:9200> |
 
 > `.env` 已被 Git 忽略，本地密码不会提交；系统环境变量优先级更高。邮件默认关闭（`MAIL_ENABLED=false`），OSS 未配置密钥时自动回退本地存储，可按需开启。
+> Elasticsearch 未启动时 `/api/v1/search` 自动回退 MySQL 模糊检索；设置 `EASY_ES_ENABLED=false` 可完全关闭 Easy-Es。
 
 ### 3. 启动前台与后台
 
@@ -253,6 +257,7 @@ noframe/
 | [部署指南](docs/deployment-guide.md) | Docker、Nginx、HTTPS、备份 |
 | [安全检查清单](docs/security-checklist.md) | 上线前安全项逐条核对 |
 | [社交与实时方案](docs/social-realtime-plan.md) | 好友、聊天、已读回执实现细节 |
+| [全站检索方案](docs/search-plan.md) | Easy-Es 索引模型、同步、高亮与降级策略 |
 
 ## 开发规范
 
@@ -272,7 +277,7 @@ noframe/
 - [x] 创作与审核：Markdown 编辑器、草稿、提交审核、邀请码协作
 - [x] 实时社交：好友、私信、群聊、已读回执、通知中心
 - [x] 管理后台：仪表盘、内容运营、用户角色、系统配置、日志
-- [ ] 全站全文检索（文章 / 笔记 / 作品）
+- [x] 全站全文检索（文章 / 笔记 / 作品，Easy-Es + Elasticsearch）
 - [ ] RSS / Atom 订阅与文章推送
 - [ ] 聊天富媒体（语音、视频、位置）
 - [ ] 数据导出与可视化备份面板

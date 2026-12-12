@@ -65,3 +65,6 @@ logging:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+easy-es:
+  address: ${EASY_ES_ADDRESS:elasticsearch:9200}

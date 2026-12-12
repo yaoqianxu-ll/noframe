@@ -87,6 +87,28 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+# 全站全文检索（Easy-Es + Elasticsearch）。不可用时搜索接口自动回退到 MySQL。
+easy-es:
+  enable: ${EASY_ES_ENABLED:true}
+  # Easy-Es 3.x 内置 Elasticsearch Java Client 7.17.28，连接 7.x 服务需开启兼容模式
+  compatible: true
+  address: ${EASY_ES_ADDRESS:localhost:9200}
+  schema: ${EASY_ES_SCHEMA:http}
+  username: ${EASY_ES_USERNAME:}
+  password: ${EASY_ES_PASSWORD:}
+  connect-timeout: 3000
+  socket-timeout: 30000
+  global-config:
+    # 自动托管索引：首次写入时自动创建，字段变化时平滑迁移
+    process-index-mode: smoothly
+    async-process-index-blocking: false
+    print-dsl: ${EASY_ES_PRINT_DSL:false}
+    db-config:
+      map-underscore-to-camel-case: true
+      id-type: customize
+      # 内容量不大，立即刷新保证发布后马上可检索
+      refresh-policy: immediate
+
 sa-token:
   token-name: Authorization
   token-prefix: Bearer

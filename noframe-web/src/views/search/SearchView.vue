@@ -4,19 +4,30 @@
       <LightRays />
       <p class="eyebrow mb-6">SEARCH THE ARCHIVE</p>
       <h1 class="display-title text-[clamp(56px,9vw,130px)]">SEARCH<span class="text-acid">.</span></h1>
-      <form class="search-form" @submit.prevent="runSearch(keyword)">
+      <form class="search-form" @submit.prevent="runSearch(keyword, 1, activeType)">
         <Search :size="20" />
         <input
           v-model="keyword"
-          placeholder="搜索文章、想法与关键词…"
+          placeholder="搜索文章、笔记与作品…"
           autofocus
           aria-label="搜索"
         />
         <button type="submit">搜索</button>
       </form>
+      <div class="type-filter">
+        <button
+          v-for="item in typeFilters"
+          :key="item.value"
+          type="button"
+          :class="{ active: activeType === item.value }"
+          @click="changeType(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
       <div class="suggestions">
         <span class="suggestion-label">POPULAR</span>
-        <button v-for="tag in tags.slice(0, 8)" :key="tag.id" @click="runSearch(tag.name)">
+        <button v-for="tag in tags.slice(0, 8)" :key="tag.id" @click="runSearch(tag.name, 1, 'ALL')">
           # {{ tag.name }}
         </button>
       </div>
@@ -34,7 +45,12 @@
           </p>
         </div>
         <div v-if="results.length">
-          <ArticleRow v-for="(article, index) in results" :key="article.id" :article="article" :index="index" />
+          <SearchResultRow v-for="(result, index) in results" :key="`${result.type}-${result.id}`" :result="result" :index="index" />
+          <nav v-if="totalPages > 1" class="pager">
+            <button type="button" :disabled="page <= 1" @click="goPage(page - 1)">PREV</button>
+            <span>{{ page }} / {{ totalPages }}</span>
+            <button type="button" :disabled="page >= totalPages" @click="goPage(page + 1)">NEXT</button>
+          </nav>
         </div>
         <div v-else class="empty">
           <p class="eyebrow mb-4">NO RESULTS</p>
@@ -48,18 +64,24 @@
 
       <div v-else class="hint">
         <p class="eyebrow mb-4">START TYPING</p>
-        <p>输入关键词开始搜索，支持标题与摘要匹配。</p>
+        <p>输入关键词，搜索全站文章、笔记与作品。</p>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
-import ArticleRow from '@/components/ArticleRow.vue'
-import { listTags, searchArticles, type ArticleVO, type TagVO } from '@/api/content'
+import SearchResultRow from '@/components/SearchResultRow.vue'
+import {
+  listTags,
+  searchSite,
+  type SearchContentType,
+  type SearchResultVO,
+  type TagVO,
+} from '@/api/content'
 import LightRays from '@/components/bits/LightRays.vue'
 import { useSeo } from '@/composables/useSeo'
 
@@ -67,29 +89,45 @@ const route = useRoute()
 const router = useRouter()
 const keyword = ref('')
 const currentKeyword = ref('')
-const results = ref<ArticleVO[]>([])
+const activeType = ref<SearchContentType>('ALL')
+const results = ref<SearchResultVO[]>([])
 const total = ref(0)
+const page = ref(1)
+const pageSize = 10
 const loading = ref(false)
 const searched = ref(false)
 const tags = ref<TagVO[]>([])
 
+const typeFilters: { value: SearchContentType; label: string }[] = [
+  { value: 'ALL', label: '全部' },
+  { value: 'ARTICLE', label: '文章' },
+  { value: 'NOTE', label: '笔记' },
+  { value: 'PROJECT', label: '作品' },
+]
+
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+
 useSeo(() => ({
   title: 'Search · 搜索',
-  description: '搜索 NOFRAME 的文章、思考与关键词。',
+  description: '全文检索 NOFRAME 的文章、笔记与作品。',
   canonical: '/search',
 }))
 
-async function runSearch(value: string) {
+async function runSearch(value: string, targetPage = 1, type: SearchContentType = activeType.value) {
   if (loading.value) return
   const query = value.trim()
   keyword.value = query
   if (!query) return
+  activeType.value = type
   currentKeyword.value = query
+  page.value = targetPage
   loading.value = true
   searched.value = true
-  await router.replace({ query: { keyword: query } })
+  await router.replace({
+    query: { keyword: query, ...(type === 'ALL' ? {} : { type }) },
+  })
   try {
-    const data = await searchArticles(query, 1, 20)
+    const data = await searchSite(query, type, targetPage, pageSize)
     results.value = data.records
     total.value = data.total
   } catch {
@@ -100,12 +138,32 @@ async function runSearch(value: string) {
   }
 }
 
+function changeType(type: SearchContentType) {
+  if (activeType.value === type) return
+  if (currentKeyword.value) {
+    runSearch(currentKeyword.value, 1, type)
+  } else {
+    activeType.value = type
+  }
+}
+
+function goPage(target: number) {
+  if (loading.value || target < 1 || target > totalPages.value) return
+  runSearch(currentKeyword.value, target, activeType.value)
+}
+
 onMounted(async () => {
   tags.value = await listTags().catch(() => [] as TagVO[])
   const initial = typeof route.query.keyword === 'string' ? route.query.keyword : ''
+  const rawType = typeof route.query.type === 'string' ? route.query.type.toUpperCase() : 'ALL'
+  const initialType = typeFilters.some((item) => item.value === rawType)
+    ? (rawType as SearchContentType)
+    : 'ALL'
   if (initial) {
     keyword.value = initial
-    await runSearch(initial)
+    await runSearch(initial, 1, initialType)
+  } else {
+    activeType.value = initialType
   }
 })
 </script>
@@ -156,6 +214,30 @@ onMounted(async () => {
   background: rgb(var(--paper-rgb));
   color: rgb(var(--ink-rgb));
 }
+.type-filter {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.type-filter button {
+  padding: 8px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgb(var(--paper-rgb) / 0.45);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.type-filter button:hover {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.5);
+}
+.type-filter button.active {
+  background: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
+}
 .suggestions {
   display: flex;
   align-items: center;
@@ -200,6 +282,31 @@ onMounted(async () => {
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 40px 0 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.pager button {
+  padding: 10px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  color: rgb(var(--paper-rgb) / 0.55);
+  transition: color 0.2s, border-color 0.2s;
+}
+.pager button:hover:not(:disabled) {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.5);
+}
+.pager button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 .empty {
   padding: 80px 0;

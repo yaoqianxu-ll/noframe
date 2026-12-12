@@ -63,6 +63,25 @@ services:
     networks:
       - noframe
 
+  elasticsearch:
+    image: ${ES_IMAGE:-elasticsearch:7.17.28}
+    container_name: noframe-elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "${EASY_ES_JAVA_OPTS:--Xms512m -Xmx512m}"
+      TZ: Asia/Shanghai
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - noframe
+
   server:
     build:
       context: ../noframe-server
@@ -80,6 +99,9 @@ services:
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-root}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      EASY_ES_ENABLED: ${EASY_ES_ENABLED:-true}
+      EASY_ES_ADDRESS: elasticsearch:9200
+      EASY_ES_SCHEMA: http
       CHAT_WS_PORT: "8090"
       TZ: Asia/Shanghai
     volumes:
@@ -91,6 +113,8 @@ services:
       redis:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
     expose:
       - "8080"
@@ -146,6 +170,7 @@ volumes:
   mysql-data:
   redis-data:
   rabbitmq-data:
+  elasticsearch-data:
   uploads:
 
 networks:

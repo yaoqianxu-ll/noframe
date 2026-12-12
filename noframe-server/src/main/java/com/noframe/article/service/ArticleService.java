@@ -20,6 +20,8 @@ import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
 import com.noframe.common.util.SlugUtils;
 import com.noframe.notification.service.NotificationService;
+import com.noframe.search.enums.SearchContentType;
+import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.entity.BlogTag;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
@@ -51,6 +53,7 @@ public class ArticleService {
     private final BlogArticleCollaboratorMapper collaboratorMapper;
     private final BlogArticleInviteMapper inviteMapper;
     private final NotificationService notificationService;
+    private final SearchIndexService searchIndexService;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
@@ -176,6 +179,7 @@ public class ArticleService {
         }
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
+        searchIndexService.syncArticleAfterCommit(article.getId());
         return toVO(article, true);
     }
 
@@ -192,6 +196,7 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
+        searchIndexService.syncArticleAfterCommit(id);
         return toVO(article, true);
     }
 
@@ -204,6 +209,7 @@ public class ArticleService {
         inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
                 .eq(BlogArticleInvite::getArticleId, id));
         articleMapper.deleteById(id);
+        searchIndexService.removeAfterCommit(SearchContentType.ARTICLE, id);
     }
 
     public void updateStatus(Long id, Integer status) {
@@ -218,6 +224,7 @@ public class ArticleService {
             }
         }
         articleMapper.update(null, wrapper);
+        searchIndexService.syncArticleAfterCommit(id);
     }
 
     // ------------------------------------------------------------------
@@ -311,6 +318,7 @@ public class ArticleService {
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
         saveOwner(article.getId(), userId);
+        searchIndexService.syncArticleAfterCommit(article.getId());
         return toVO(article, true, userId);
     }
 
@@ -335,6 +343,7 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
+        searchIndexService.syncArticleAfterCommit(id);
         return toVO(article, true, userId);
     }
 
@@ -350,6 +359,7 @@ public class ArticleService {
         inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
                 .eq(BlogArticleInvite::getArticleId, id));
         articleMapper.deleteById(id);
+        searchIndexService.removeAfterCommit(SearchContentType.ARTICLE, id);
     }
 
     // ------------------------------------------------------------------
@@ -386,6 +396,7 @@ public class ArticleService {
             article.setPublishTime(now);
         }
         articleMapper.updateById(article);
+        searchIndexService.syncArticleAfterCommit(id);
 
         String title = pass ? "文章审核通过" : "文章审核未通过";
         String content = pass

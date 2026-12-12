@@ -14,9 +14,9 @@
                         │ /api/v1
                   Spring Boot 3
                         │
-          ┌─────────────┼─────────────┐
-       MySQL 8        Redis 7      阿里云 OSS
-       业务数据     缓存 / 验证码    公开读文件
+          ┌─────────────┼─────────────┬──────────────┐
+       MySQL 8        Redis 7      阿里云 OSS    Elasticsearch 7
+       业务数据     缓存 / 验证码    公开读文件     全站全文检索
 ```
 
 ## 2. 工程划分
@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | `noframe-web` | 博客前台：首页、文章、作品、实验室、笔记、关于、搜索、登录注册、个人中心 | Vue 3 + TypeScript + Vite + Tailwind CSS + VueBits 风格动画组件 |
 | `noframe-admin` | 管理后台：仪表盘、内容、Banner、评论、用户、文件、站点配置、日志 | Vue 3 + TypeScript + Naive UI + ECharts |
-| `noframe-server` | 统一业务 API | Java 17 + Spring Boot 3 + MyBatis-Plus + Sa-Token |
+| `noframe-server` | 统一业务 API | Java 17 + Spring Boot 3 + MyBatis-Plus + Easy-Es + Sa-Token |
 | `database` | 建表与初始化数据 | MySQL 8 |
 | `deploy` | 生产部署 | Docker Compose + Nginx + 备份脚本 |
 
@@ -36,10 +36,12 @@ Controller（参数校验、权限注解、编排）
     ↓
 Service（业务规则、事务、权限判断）
     ↓
-Mapper（MyBatis-Plus / SQL）
+Mapper（MyBatis-Plus / Easy-Es / SQL）
     ↓
-MySQL / Redis / OSS
+MySQL / Redis / Elasticsearch / OSS
 ```
+
+全站检索由 Easy-Es 托管统一索引 `noframe_search`，文章 / 笔记 / 作品的发布、更新、下线在事务提交后异步同步；Elasticsearch 不可用时自动回退到 MySQL 模糊匹配，详见 [全站检索方案](search-plan.md)。
 
 关键约束：
 

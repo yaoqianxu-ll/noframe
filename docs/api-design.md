@@ -58,8 +58,9 @@
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
+| GET | `/api/v1/search?keyword=&type=&page=&pageSize=` | 全站全文检索文章 / 笔记 / 作品 |
 | GET | `/api/v1/articles` | 已发布文章分页；`categoryId/tagId/keyword/recommend` |
-| GET | `/api/v1/articles/search?keyword=` | 关键词搜索 |
+| GET | `/api/v1/articles/search?keyword=` | 关键词搜索（仅文章，兼容旧接口） |
 | GET | `/api/v1/articles/slug/{slug}` | 文章详情（阅读量 +1） |
 | GET | `/api/v1/articles/{id}` | 文章详情 |
 | GET | `/api/v1/categories?type=ARTICLE` | 启用分类 |
@@ -123,6 +124,7 @@
 | GET / POST | `/api/v1/admin/notes` | 笔记分页 / 新增 |
 | GET / PUT / DELETE | `/api/v1/admin/notes/{id}` | 详情 / 编辑 / 删除 |
 | PATCH | `/api/v1/admin/notes/{id}/status` | 发布状态 |
+| POST | `/api/v1/admin/search/rebuild` | 全量重建全站检索索引 |
 
 ### 运营与系统
 

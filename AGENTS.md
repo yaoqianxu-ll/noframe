@@ -8,7 +8,7 @@ NOFRAME 个人数字实验室：博客前台 + 管理后台 + Spring Boot 后端
 
 - 前台：Vue 3 + TypeScript + Vite + VueBits + shadcn-vue + Tailwind CSS + Pinia + Vue Router + Axios（禁止使用 Naive UI）
 - 后台：Vue 3 + TypeScript + Vite + Naive UI + Pinia + Vue Router + Axios + ECharts + Iconify
-- 后端：Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + Sa-Token + Spring Validation + SpringDoc + 阿里云 OSS SDK
+- 后端：Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + Sa-Token + Spring Validation + SpringDoc + Easy-Es + Elasticsearch 7.17 + 阿里云 OSS SDK
 
 ## 强制规范
 
@@ -55,6 +55,7 @@ cd deploy && cp .env.example .env && docker compose --env-file .env up -d --buil
 - `docs/api-design.md`：API
 - `docs/frontend-guide.md` / `docs/backend-guide.md`：开发指南
 - `docs/oss-guide.md`：OSS 直传
+- `docs/search-plan.md`：全站全文检索（Easy-Es）
 - `docs/seo-plan.md`：SEO / 预渲染
 - `docs/deployment-guide.md`：部署
 - `docs/security-checklist.md`：上线检查

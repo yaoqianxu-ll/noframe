@@ -13,6 +13,8 @@ import com.noframe.project.entity.BlogProjectTag;
 import com.noframe.project.mapper.BlogProjectMapper;
 import com.noframe.project.mapper.BlogProjectTagMapper;
 import com.noframe.project.vo.ProjectVO;
+import com.noframe.search.enums.SearchContentType;
+import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.entity.BlogTag;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
@@ -35,6 +37,7 @@ public class ProjectService {
     private final BlogProjectMapper projectMapper;
     private final BlogProjectTagMapper projectTagMapper;
     private final BlogTagMapper tagMapper;
+    private final SearchIndexService searchIndexService;
 
     public PageResult<ProjectVO> pagePublic(long page, long pageSize, Boolean featured) {
         LambdaQueryWrapper<BlogProject> wrapper = publicWrapper(featured);
@@ -88,6 +91,7 @@ public class ProjectService {
         }
         projectMapper.insert(project);
         saveTags(project.getId(), request.getTagIds());
+        searchIndexService.syncProjectAfterCommit(project.getId());
         return toVO(project, true);
     }
 
@@ -97,6 +101,7 @@ public class ProjectService {
         apply(project, request);
         projectMapper.updateById(project);
         saveTags(id, request.getTagIds());
+        searchIndexService.syncProjectAfterCommit(id);
         return toVO(project, true);
     }
 
@@ -106,6 +111,7 @@ public class ProjectService {
         projectTagMapper.delete(new LambdaQueryWrapper<BlogProjectTag>()
                 .eq(BlogProjectTag::getProjectId, id));
         projectMapper.deleteById(id);
+        searchIndexService.removeAfterCommit(SearchContentType.PROJECT, id);
     }
 
     public void updateStatus(Long id, Integer status) {
@@ -113,6 +119,7 @@ public class ProjectService {
         projectMapper.update(null, new LambdaUpdateWrapper<BlogProject>()
                 .eq(BlogProject::getId, id)
                 .set(BlogProject::getStatus, status));
+        searchIndexService.syncProjectAfterCommit(id);
     }
 
     private LambdaQueryWrapper<BlogProject> publicWrapper(Boolean featured) {

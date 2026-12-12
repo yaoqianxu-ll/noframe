@@ -13,6 +13,7 @@ import com.noframe.article.mapper.BlogArticleTagMapper;
 import com.noframe.category.mapper.BlogCategoryMapper;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.notification.service.NotificationService;
+import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.user.mapper.SysUserMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -60,6 +61,8 @@ class ArticleServiceTest {
     private BlogArticleInviteMapper inviteMapper;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private SearchIndexService searchIndexService;
 
     private ArticleService service;
 
@@ -74,7 +77,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ArticleService(articleMapper, articleTagMapper, tagMapper, categoryMapper,
-                userMapper, collaboratorMapper, inviteMapper, notificationService);
+                userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService);
     }
 
     @Test

@@ -60,7 +60,27 @@ services:
       timeout: 5s
       retries: 10
 
+  elasticsearch:
+    image: ${ES_IMAGE:-elasticsearch:7.17.28}
+    container_name: noframe-elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      TZ: Asia/Shanghai
+    ports:
+      - "9200:9200"
+    volumes:
+      - noframe-elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
 volumes:
   noframe-mysql-data:
   noframe-redis-data:
   noframe-rabbitmq-data:
+  noframe-elasticsearch-data:

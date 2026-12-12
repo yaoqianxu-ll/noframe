@@ -128,6 +128,37 @@ export function searchArticles(keyword: string, page = 1, pageSize = 10) {
   return request<PageResult<ArticleVO>>({ url: '/articles/search', params: { keyword, page, pageSize } })
 }
 
+export type SearchContentType = 'ALL' | 'ARTICLE' | 'NOTE' | 'PROJECT'
+
+export interface SearchResultVO {
+  type: 'ARTICLE' | 'NOTE' | 'PROJECT'
+  id: number
+  title: string
+  summary: string
+  slug: string
+  cover: string
+  categoryName: string
+  tags: string[]
+  authorName: string
+  publishTime?: string
+  viewCount: number
+  highlightTitle?: string
+  highlightSummary?: string
+  highlightContent?: string
+}
+
+export function searchSite(
+  keyword: string,
+  type: SearchContentType = 'ALL',
+  page = 1,
+  pageSize = 10,
+) {
+  return request<PageResult<SearchResultVO>>({
+    url: '/search',
+    params: { keyword, type: type === 'ALL' ? undefined : type, page, pageSize },
+  })
+}
+
 export function getArticleBySlug(slug: string) {
   return request<ArticleVO>({ url: `/articles/slug/${slug}` })
 }
