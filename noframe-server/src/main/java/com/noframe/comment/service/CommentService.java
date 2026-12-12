@@ -70,7 +70,6 @@ public class CommentService {
         comment.setContent(request.getContent().trim());
         comment.setStatus(0);
         commentMapper.insert(comment);
-        notifyArticleCommented(article, userId, parent, comment.getContent());
     }
 
     /**
@@ -135,6 +134,15 @@ public class CommentService {
                 .set(BlogComment::getStatus, status));
         if (oldStatus != 1 && status == 1) {
             articleMapper.changeCommentCount(comment.getArticleId(), 1);
+            // 审核通过后才通知作者与共创者，避免未展示的评论提前打扰
+            BlogArticle article = articleMapper.selectById(comment.getArticleId());
+            if (article != null) {
+                BlogComment parent = null;
+                if (comment.getParentId() != null && comment.getParentId() > 0) {
+                    parent = commentMapper.selectById(comment.getParentId());
+                }
+                notifyArticleCommented(article, comment.getUserId(), parent, comment.getContent());
+            }
         } else if (oldStatus == 1 && status != 1) {
             articleMapper.changeCommentCount(comment.getArticleId(), -1);
         }

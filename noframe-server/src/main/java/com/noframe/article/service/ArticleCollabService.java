@@ -26,8 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 文章协作：邀请码、协作者管理。
@@ -135,9 +137,19 @@ public class ArticleCollabService {
 
         SysUser user = userMapper.selectById(userId);
         String nickname = user == null || user.getNickname() == null ? "新协作者" : user.getNickname();
-        notificationService.create(article.getAuthorId(), "ARTICLE_COLLAB", "新的文章协作者",
-                nickname + " 加入了文章《" + article.getTitle() + "》的协作",
-                "ARTICLE", article.getId(), "/studio/edit/" + article.getId());
+        Set<Long> recipients = new LinkedHashSet<>();
+        if (article.getAuthorId() != null) {
+            recipients.add(article.getAuthorId());
+        }
+        recipients.addAll(collaboratorMapper.selectUserIdsByArticleId(article.getId()));
+        recipients.remove(null);
+        recipients.remove(userId);
+        if (!recipients.isEmpty()) {
+            // 作者与已有共创者都应知道新成员加入
+            notificationService.createBatch(recipients, "ARTICLE_COLLAB", "新的文章协作者",
+                    nickname + " 加入了文章《" + article.getTitle() + "》的协作",
+                    "ARTICLE", article.getId(), "/studio/edit/" + article.getId());
+        }
         return articleService.detailForUser(article.getId(), userId);
     }
 

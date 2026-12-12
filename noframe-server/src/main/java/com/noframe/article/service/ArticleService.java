@@ -31,8 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 文章服务：前台读取、后台内容维护、用户创作与审核。
@@ -387,12 +389,21 @@ public class ArticleService {
 
         String title = pass ? "文章审核通过" : "文章审核未通过";
         String content = pass
-                ? "你的文章《" + article.getTitle() + "》已通过审核并发布"
-                : "你的文章《" + article.getTitle() + "》未通过审核"
+                ? "文章《" + article.getTitle() + "》已通过审核并发布"
+                : "文章《" + article.getTitle() + "》未通过审核"
                         + (reviewRemark.isEmpty() ? "" : "：" + reviewRemark);
         String link = pass ? "/journal/" + article.getSlug() : "/studio/edit/" + article.getId();
-        notificationService.create(article.getAuthorId(), "ARTICLE_REVIEW", title, content,
-                "ARTICLE", article.getId(), link);
+        Set<Long> recipients = new LinkedHashSet<>();
+        if (article.getAuthorId() != null) {
+            recipients.add(article.getAuthorId());
+        }
+        recipients.addAll(collaboratorMapper.selectUserIdsByArticleId(article.getId()));
+        recipients.remove(null);
+        if (!recipients.isEmpty()) {
+            // 作者与所有共创者都应收到审核结果
+            notificationService.createBatch(recipients, "ARTICLE_REVIEW", title, content,
+                    "ARTICLE", article.getId(), link);
+        }
         return toVO(article, true, reviewerId);
     }
 

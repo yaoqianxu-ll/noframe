@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -109,7 +110,8 @@ class ArticleServiceTest {
         assertEquals(99L, updated.getReviewerId());
         assertNotNull(updated.getPublishTime());
         assertEquals("内容不错", updated.getReviewRemark());
-        verify(notificationService).create(eq(9L), eq("ARTICLE_REVIEW"), eq("文章审核通过"),
+        verify(notificationService).createBatch(argThat(ids -> ids.contains(9L)),
+                eq("ARTICLE_REVIEW"), eq("文章审核通过"),
                 contains("待审核文章"), eq("ARTICLE"), eq(2L), eq("/journal/pending-post"));
     }
 
@@ -130,7 +132,8 @@ class ArticleServiceTest {
         assertEquals(3, captor.getValue().getReviewStatus());
         assertEquals(0, captor.getValue().getStatus());
         assertEquals("请补充来源", captor.getValue().getReviewRemark());
-        verify(notificationService).create(eq(9L), eq("ARTICLE_REVIEW"), eq("文章审核未通过"),
+        verify(notificationService).createBatch(argThat(ids -> ids.contains(9L)),
+                eq("ARTICLE_REVIEW"), eq("文章审核未通过"),
                 contains("请补充来源"), eq("ARTICLE"), eq(3L), eq("/studio/edit/3"));
     }
 

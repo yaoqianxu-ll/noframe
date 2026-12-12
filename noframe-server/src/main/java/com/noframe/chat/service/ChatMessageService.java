@@ -2,6 +2,7 @@ package com.noframe.chat.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.chat.entity.ChatMessage;
 import com.noframe.chat.entity.ChatRoom;
@@ -27,6 +28,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -47,6 +49,7 @@ public class ChatMessageService {
     private final ChatRoomMapper roomMapper;
     private final ChatRoomMemberMapper memberMapper;
     private final BlogArticleMapper articleMapper;
+    private final BlogArticleCollaboratorMapper collaboratorMapper;
     private final SysUserMapper userMapper;
     private final StringRedisTemplate redisTemplate;
     private final ChatPresenceService presenceService;
@@ -119,12 +122,20 @@ public class ChatMessageService {
     public ChatMessageVO shareArticle(Long articleId, Long roomId, Long userId) {
         BlogArticle article = requirePublicArticle(articleId);
         ChatMessageVO message = send(roomId, userId, "ARTICLE", article.getTitle(), article.getId(), null);
-        if (article.getAuthorId() != null && !Objects.equals(article.getAuthorId(), userId)) {
-            SysUser actor = userMapper.selectById(userId);
-            String nickname = actor == null || !StringUtils.hasText(actor.getNickname())
-                    ? "有人" : actor.getNickname();
-            notificationService.create(article.getAuthorId(), "ARTICLE_SHARE", "文章被分享",
-                    nickname + " 在聊天中分享了你的文章《" + article.getTitle() + "》",
+        SysUser actor = userMapper.selectById(userId);
+        String nickname = actor == null || !StringUtils.hasText(actor.getNickname())
+                ? "有人" : actor.getNickname();
+        Set<Long> recipients = new LinkedHashSet<>();
+        if (article.getAuthorId() != null) {
+            recipients.add(article.getAuthorId());
+        }
+        recipients.addAll(collaboratorMapper.selectUserIdsByArticleId(article.getId()));
+        recipients.remove(null);
+        recipients.remove(userId);
+        if (!recipients.isEmpty()) {
+            // 作者与共创者都会收到分享通知
+            notificationService.createBatch(recipients, "ARTICLE_SHARE", "文章被分享",
+                    nickname + " 在聊天中分享了文章《" + article.getTitle() + "》",
                     "ARTICLE", article.getId(), "/journal/" + article.getSlug());
         }
         return message;

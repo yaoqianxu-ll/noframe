@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -159,7 +160,8 @@ class ArticleCollabServiceTest {
         assertEquals(5L, captor.getValue().getArticleId());
         assertEquals(2L, captor.getValue().getUserId());
         assertEquals("EDITOR", captor.getValue().getRole());
-        verify(notificationService).create(eq(7L), eq("ARTICLE_COLLAB"), eq("新的文章协作者"),
+        verify(notificationService).createBatch(argThat(ids -> ids.contains(7L)),
+                eq("ARTICLE_COLLAB"), eq("新的文章协作者"),
                 contains("协作者"), eq("ARTICLE"), eq(5L), eq("/studio/edit/5"));
     }
 
