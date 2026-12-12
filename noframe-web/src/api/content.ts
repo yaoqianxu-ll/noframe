@@ -31,6 +31,8 @@ export interface ArticleVO {
   authorId?: number
   authorNickname?: string
   authorAvatar?: string
+  authorUsername?: string
+  collaboratorCount?: number
   status: number
   isTop: number
   isRecommend: number
@@ -44,6 +46,15 @@ export interface ArticleVO {
   publishTime?: string
   createTime: string
   updateTime: string
+}
+
+export interface ArticleCollaboratorVO {
+  userId: number
+  username: string
+  nickname: string
+  avatar: string
+  role: 'OWNER' | 'EDITOR'
+  createTime?: string
 }
 
 export interface ProjectVO {
@@ -119,6 +130,10 @@ export function searchArticles(keyword: string, page = 1, pageSize = 10) {
 
 export function getArticleBySlug(slug: string) {
   return request<ArticleVO>({ url: `/articles/slug/${slug}` })
+}
+
+export function getArticleCollaborators(id: number) {
+  return request<ArticleCollaboratorVO[]>({ url: `/articles/${id}/collaborators` })
 }
 
 export function listCategories(type?: string) {

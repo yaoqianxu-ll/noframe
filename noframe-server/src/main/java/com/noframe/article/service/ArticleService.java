@@ -87,6 +87,22 @@ public class ArticleService {
         return pagePublic(page, pageSize, null, null, keyword, null);
     }
 
+    /**
+     * 某位作者已发布的文章（公开主页 / 我的发布）。
+     */
+    public PageResult<ArticleVO> pagePublishedByUser(Long authorId, long page, long pageSize) {
+        Page<BlogArticle> result = articleMapper.selectPage(new Page<>(page, pageSize),
+                new LambdaQueryWrapper<BlogArticle>()
+                        .eq(BlogArticle::getAuthorId, authorId)
+                        .eq(BlogArticle::getStatus, 1)
+                        .eq(BlogArticle::getReviewStatus, 2)
+                        .orderByDesc(BlogArticle::getIsTop)
+                        .orderByDesc(BlogArticle::getPublishTime)
+                        .orderByDesc(BlogArticle::getId));
+        return PageResult.of(result.getRecords().stream().map(article -> toVO(article, false)).toList(),
+                result.getTotal(), page, pageSize);
+    }
+
     public ArticleVO publicDetailById(Long id) {
         BlogArticle article = getOrThrow(id);
         if (!isPublic(article)) {

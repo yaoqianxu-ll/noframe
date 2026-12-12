@@ -55,6 +55,11 @@ public class ArticleCollabService {
         if (!Objects.equals(article.getAuthorId(), userId)) {
             throw new BusinessException(ResultCode.FORBIDDEN, "只有作者可以生成邀请码");
         }
+        // 已有未过期的邀请码时直接复用，避免刷新/重复点击产生多份有效码
+        ArticleInviteVO existing = activeInvite(articleId, userId);
+        if (existing != null) {
+            return existing;
+        }
         String code = generateUniqueCode();
         LocalDateTime expiresTime = LocalDateTime.now().plusDays(CODE_EXPIRE_DAYS);
         BlogArticleInvite invite = new BlogArticleInvite();
@@ -68,6 +73,24 @@ public class ArticleCollabService {
         inviteMapper.insert(invite);
         cacheCode(code, articleId);
         return toVO(invite);
+    }
+
+    /**
+     * 当前仍在有效期内的邀请码。刷新编辑页时用它恢复展示，过期后返回 null。
+     */
+    public ArticleInviteVO activeInvite(Long articleId, Long userId) {
+        BlogArticle article = getArticle(articleId);
+        if (!Objects.equals(article.getAuthorId(), userId)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只有作者可以查看邀请码");
+        }
+        BlogArticleInvite invite = inviteMapper.selectOne(new LambdaQueryWrapper<BlogArticleInvite>()
+                .eq(BlogArticleInvite::getArticleId, articleId)
+                .eq(BlogArticleInvite::getStatus, 1)
+                .gt(BlogArticleInvite::getExpiresTime, LocalDateTime.now())
+                .apply("used_count < max_uses")
+                .orderByDesc(BlogArticleInvite::getId)
+                .last("LIMIT 1"));
+        return invite == null ? null : toVO(invite);
     }
 
     @Transactional
@@ -131,6 +154,39 @@ public class ArticleCollabService {
                         .eq(BlogArticleCollaborator::getArticleId, articleId)
                         .orderByAsc(BlogArticleCollaborator::getId))
                 .stream().map(this::toVO).toList();
+    }
+
+    /**
+     * 公开文章详情页的共创者列表（作者 + 协作者）。
+     */
+    public List<ArticleCollaboratorVO> listPublicCollaborators(Long articleId) {
+        BlogArticle article = getArticle(articleId);
+        boolean published = article.getStatus() != null && article.getStatus() == 1
+                && article.getReviewStatus() != null && article.getReviewStatus() == 2;
+        if (!published) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "文章不存在或未发布");
+        }
+        List<ArticleCollaboratorVO> result = new java.util.ArrayList<>(collaboratorMapper.selectList(
+                        new LambdaQueryWrapper<BlogArticleCollaborator>()
+                                .eq(BlogArticleCollaborator::getArticleId, articleId)
+                                .orderByAsc(BlogArticleCollaborator::getId))
+                .stream().map(this::toVO).toList());
+        boolean ownerPresent = result.stream()
+                .anyMatch(person -> Objects.equals(person.getUserId(), article.getAuthorId()));
+        if (!ownerPresent && article.getAuthorId() != null) {
+            SysUser author = userMapper.selectById(article.getAuthorId());
+            if (author != null) {
+                ArticleCollaboratorVO owner = new ArticleCollaboratorVO();
+                owner.setUserId(author.getId());
+                owner.setUsername(author.getUsername());
+                owner.setNickname(author.getNickname());
+                owner.setAvatar(author.getAvatar());
+                owner.setRole("OWNER");
+                owner.setCreateTime(article.getCreateTime());
+                result.add(0, owner);
+            }
+        }
+        return result;
     }
 
     @Transactional

@@ -1,6 +1,8 @@
 package com.noframe.article.controller;
 
+import com.noframe.article.service.ArticleCollabService;
 import com.noframe.article.service.ArticleService;
+import com.noframe.article.vo.ArticleCollaboratorVO;
 import com.noframe.article.vo.ArticleVO;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ArticleController {
 
     private final ArticleService articleService;
+    private final ArticleCollabService articleCollabService;
 
     @GetMapping
     @Operation(summary = "文章分页列表（仅已发布）")
@@ -60,5 +63,11 @@ public class ArticleController {
     @Operation(summary = "按 ID 获取文章详情")
     public Result<ArticleVO> detail(@PathVariable Long id) {
         return Result.ok(articleService.publicDetailById(id));
+    }
+
+    @GetMapping("/{id}/collaborators")
+    @Operation(summary = "文章共创者列表")
+    public Result<java.util.List<ArticleCollaboratorVO>> collaborators(@PathVariable Long id) {
+        return Result.ok(articleCollabService.listPublicCollaborators(id));
     }
 }

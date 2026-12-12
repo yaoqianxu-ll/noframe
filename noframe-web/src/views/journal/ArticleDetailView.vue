@@ -30,19 +30,45 @@
         <p v-if="article.subtitle" class="article-subtitle">{{ article.subtitle }}</p>
 
         <div class="article-meta">
-          <div class="author">
+          <button
+            class="author"
+            type="button"
+            :disabled="!article.authorId"
+            title="查看作者信息"
+            @click="openAuthorProfile"
+          >
             <span class="author-avatar">
               <img v-if="article.authorAvatar" :src="article.authorAvatar" alt="" />
               <template v-else>{{ (article.authorNickname || 'N').slice(0, 1) }}</template>
             </span>
             <span>{{ article.authorNickname || 'NOFRAME' }}</span>
-          </div>
+          </button>
           <span class="divider" />
           <time>{{ formatDate(article.publishTime || article.createTime) }}</time>
           <span class="divider" />
           <span>{{ formatNumber(article.viewCount) }} 阅读</span>
           <span class="divider" />
           <span>{{ readingTime }} 分钟</span>
+          <button
+            v-if="editorCollaborators.length"
+            class="collab-badge"
+            type="button"
+            title="查看全部共创者"
+            @click="collaboratorsOpen = true"
+          >
+            <span class="avatar-stack">
+              <span
+                v-for="person in editorCollaborators.slice(0, 3)"
+                :key="person.userId"
+                class="stack-avatar"
+              >
+                <img v-if="person.avatar" :src="person.avatar" alt="" />
+                <template v-else>{{ (person.nickname || person.username || 'U').slice(0, 1) }}</template>
+              </span>
+            </span>
+            <Users :size="13" />
+            共创 · {{ editorCollaborators.length }} 人
+          </button>
         </div>
 
         <div v-if="article.tags?.length" class="article-tags">
@@ -118,6 +144,16 @@
         :article="article"
         @close="shareOpen = false"
       />
+      <ArticleCollaboratorsDialog
+        :open="collaboratorsOpen"
+        :collaborators="collaborators"
+        @close="collaboratorsOpen = false"
+      />
+      <UserProfileDialog
+        :open="profileOpen"
+        :user-id="profileUserId"
+        @close="profileOpen = false"
+      />
 
       <section v-if="related.length" class="related container-nf">
         <div class="related-head">
@@ -139,11 +175,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle, Share2 } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
-import { getArticleBySlug, pageArticles, type ArticleVO } from '@/api/content'
+import ArticleCollaboratorsDialog from '@/components/journal/ArticleCollaboratorsDialog.vue'
+import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
+import {
+  getArticleBySlug,
+  getArticleCollaborators,
+  pageArticles,
+  type ArticleCollaboratorVO,
+  type ArticleVO,
+} from '@/api/content'
 import {
   favoriteArticle,
   getInteraction,
@@ -168,6 +212,12 @@ const copied = ref(false)
 const shareOpen = ref(false)
 const interaction = ref<InteractionVO | null>(null)
 const interactionFeedback = ref('')
+const collaborators = ref<ArticleCollaboratorVO[]>([])
+const collaboratorsOpen = ref(false)
+const profileOpen = ref(false)
+const profileUserId = ref<number | null>(null)
+
+const editorCollaborators = computed(() => collaborators.value.filter((person) => person.role !== 'OWNER'))
 
 const contentRef = computed(() => article.value?.content)
 const { html, toc } = useMarkdown(contentRef)
@@ -222,6 +272,9 @@ async function load() {
     const data = await getArticleBySlug(slug)
     article.value = data
     interaction.value = await getInteraction(data.id).catch(() => null)
+    if (data.collaboratorCount) {
+      collaborators.value = await getArticleCollaborators(data.id).catch(() => [])
+    }
     if (data.categoryId) {
       const result = await pageArticles({ page: 1, pageSize: 3, categoryId: data.categoryId }).catch(() => null)
       related.value = (result?.records ?? []).filter((item) => item.id !== data.id).slice(0, 2)
@@ -267,6 +320,12 @@ async function toggleFavorite() {
   } catch (e) {
     interactionFeedback.value = (e as Error).message
   }
+}
+
+function openAuthorProfile() {
+  if (!article.value?.authorId) return
+  profileUserId.value = article.value.authorId
+  profileOpen.value = true
 }
 
 async function copyLink() {
@@ -369,7 +428,62 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 0;
   color: rgb(var(--paper-rgb) / 0.65);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.author:hover:not(:disabled) {
+  color: rgb(var(--acid-rgb));
+}
+.author:disabled {
+  cursor: default;
+}
+.collab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 4px;
+  padding: 5px 10px 5px 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--acid-rgb) / 0.85);
+  border: 1px solid rgb(var(--acid-rgb) / 0.3);
+  background: rgb(var(--acid-rgb) / 0.05);
+  transition: border-color 0.2s, background 0.2s;
+}
+.collab-badge:hover {
+  border-color: rgb(var(--acid-rgb) / 0.65);
+  background: rgb(var(--acid-rgb) / 0.1);
+}
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+}
+.stack-avatar {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  margin-left: -6px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--ink-rgb));
+  background: rgb(var(--acid-rgb) / 0.15);
+  color: rgb(var(--acid-rgb));
+  font-size: 8px;
+  font-weight: 700;
+}
+.stack-avatar:first-child {
+  margin-left: 0;
+}
+.stack-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .author-avatar {
   display: grid;
