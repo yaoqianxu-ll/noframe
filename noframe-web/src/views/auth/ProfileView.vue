@@ -3,8 +3,12 @@
     <header class="border-b border-paper/10">
       <div class="container-nf flex items-center justify-between py-5">
         <RouterLink to="/" class="flex items-center gap-3">
-          <span class="grid h-9 w-9 place-items-center bg-acid font-display text-lg font-bold text-ink">N</span>
-          <span class="font-display text-sm font-semibold tracking-[0.3em]">NOFRAME</span>
+          <img v-if="site.siteLogo" :src="site.siteLogo" alt="logo" class="profile-logo" />
+          <img v-else src="/brand-mark.svg" alt="NOFRAME" class="profile-logo" />
+          <span class="logo-text">
+            <strong>{{ site.siteName || 'NOFRAME' }}</strong>
+            <small>{{ site.siteSubtitle || 'PERSONAL DIGITAL LAB' }}</small>
+          </span>
         </RouterLink>
         <div class="flex items-center gap-4">
           <ThemeToggle />
@@ -51,8 +55,8 @@
         </div>
         <div class="flex flex-wrap gap-3">
           <BaseButton variant="ghost" @click="favoritesOpen = true">我的收藏（{{ favorites.length }}）</BaseButton>
-          <BaseButton variant="ghost" @click="handleLogoutAll">退出所有设备</BaseButton>
-          <BaseButton variant="outline" @click="handleLogout">退出登录</BaseButton>
+          <BaseButton variant="ghost" :loading="loggingOut === 'all'" :disabled="!!loggingOut" @click="handleLogoutAll">退出所有设备</BaseButton>
+          <BaseButton variant="outline" :loading="loggingOut === 'one'" :disabled="!!loggingOut" @click="handleLogout">退出登录</BaseButton>
         </div>
       </div>
 
@@ -236,6 +240,34 @@
 </template>
 
 <style scoped>
+.profile-logo {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: contain;
+  box-shadow:
+    0 0 0 1px rgb(var(--paper-rgb) / 0.12),
+    0 6px 18px rgb(0 0 0 / 0.28);
+}
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+}
+.logo-text strong {
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+}
+.logo-text small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
 .avatar-wrap {
   flex: none;
 }
@@ -415,9 +447,11 @@ import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
+import { useSiteStore } from '@/stores/site'
 import { formatDate } from '@/lib/utils'
 
 const auth = useAuthStore()
+const site = useSiteStore()
 const router = useRouter()
 
 const profileForm = reactive({ nickname: auth.user?.nickname || '', bio: auth.user?.bio || '' })
@@ -463,9 +497,11 @@ const profileMessage = ref('')
 const profileError = ref(false)
 const passwordMessage = ref('')
 const passwordError = ref(false)
+const loggingOut = ref<'' | 'one' | 'all'>('')
 
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
+  void site.ensureLoaded()
   void detectDevice()
   await auth.fetchMe()
   if (auth.user) {
@@ -749,13 +785,25 @@ async function saveEmail() {
 }
 
 async function handleLogout() {
-  await auth.logout()
-  router.push('/')
+  if (loggingOut.value) return
+  loggingOut.value = 'one'
+  try {
+    await auth.logout()
+    await router.push('/')
+  } finally {
+    loggingOut.value = ''
+  }
 }
 
 async function handleLogoutAll() {
-  await auth.logoutAll()
-  router.push('/')
+  if (loggingOut.value) return
+  loggingOut.value = 'all'
+  try {
+    await auth.logoutAll()
+    await router.push('/')
+  } finally {
+    loggingOut.value = ''
+  }
 }
 
 onBeforeUnmount(() => {

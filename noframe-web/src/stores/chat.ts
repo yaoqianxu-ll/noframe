@@ -70,11 +70,13 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function upsertRoom(room: ChatRoomVO) {
-    const index = rooms.value.findIndex((item) => item.id === room.id)
+    // 当前正在查看的房间不应再显示未读红点（服务端详情里的 unreadCount 可能仍是旧值）
+    const normalized = room.id === activeRoomId.value ? { ...room, unreadCount: 0 } : room
+    const index = rooms.value.findIndex((item) => item.id === normalized.id)
     if (index >= 0) {
-      rooms.value[index] = { ...rooms.value[index], ...room }
+      rooms.value[index] = { ...rooms.value[index], ...normalized }
     } else {
-      rooms.value = [room, ...rooms.value]
+      rooms.value = [normalized, ...rooms.value]
     }
     sortRooms()
   }
@@ -130,7 +132,8 @@ export const useChatStore = defineStore('chat', () => {
       room.lastMessageId = message.id
       room.lastMessagePreview = previewOf(message)
       room.lastMessageTime = message.createTime
-      if (message.senderId !== auth.user?.id) {
+      // 正在浏览该房间时不再累计未读，避免红点一直挂在当前会话上
+      if (message.senderId !== auth.user?.id && message.roomId !== activeRoomId.value) {
         room.unreadCount = (room.unreadCount || 0) + 1
       }
       sortRooms()
@@ -144,7 +147,9 @@ export const useChatStore = defineStore('chat', () => {
     roomsLoading.value = true
     try {
       const data = await listChatRooms()
-      rooms.value = data
+      rooms.value = data.map((room) =>
+        room.id === activeRoomId.value ? { ...room, unreadCount: 0 } : room,
+      )
     } finally {
       roomsLoading.value = false
     }
