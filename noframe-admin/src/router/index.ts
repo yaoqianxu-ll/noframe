@@ -34,6 +34,7 @@ const router = createRouter({
         { path: 'system/admin-menus', name: 'admin-menus', component: () => import('@/views/system/AdminMenuView.vue'), meta: { title: '后台菜单' } },
         { path: 'system/site', name: 'site-config', component: () => import('@/views/system/SiteConfigView.vue'), meta: { title: '站点配置' } },
         { path: 'system/logs', name: 'logs', component: () => import('@/views/system/LogListView.vue'), meta: { title: '系统日志' } },
+        { path: 'system/backup', name: 'backup', component: () => import('@/views/system/BackupView.vue'), meta: { title: '数据备份' } },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/dashboard' },

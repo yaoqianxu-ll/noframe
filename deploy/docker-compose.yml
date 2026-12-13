@@ -103,10 +103,13 @@ services:
       EASY_ES_ADDRESS: elasticsearch:9200
       EASY_ES_SCHEMA: http
       CHAT_WS_PORT: "8090"
+      BACKUP_DIR: /data/backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
       TZ: Asia/Shanghai
     volumes:
       - uploads:/data/uploads
       - ./logs:/app/logs
+      - ./backups:/data/backups
     depends_on:
       mysql:
         condition: service_healthy

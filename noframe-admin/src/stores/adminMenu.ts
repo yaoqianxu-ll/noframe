@@ -65,6 +65,7 @@ const FALLBACK: AdminMenuVO[] = [
       { id: -72, parentId: -7, label: '后台菜单', routeName: 'admin-menus', icon: 'carbon:grid', sort: 2, status: 1, children: [] },
       { id: -73, parentId: -7, label: '站点配置', routeName: 'site-config', icon: 'carbon:settings-adjust', sort: 3, status: 1, children: [] },
       { id: -74, parentId: -7, label: '系统日志', routeName: 'logs', icon: 'carbon:list', sort: 4, status: 1, children: [] },
+      { id: -75, parentId: -7, label: '数据备份', routeName: 'backup', icon: 'carbon:data-base', sort: 5, status: 1, children: [] },
     ],
   },
 ]

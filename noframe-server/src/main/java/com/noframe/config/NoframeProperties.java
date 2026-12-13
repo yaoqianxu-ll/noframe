@@ -24,6 +24,8 @@ public class NoframeProperties {
 
     private Chat chat = new Chat();
 
+    private Backup backup = new Backup();
+
     @Data
     public static class Mail {
         private boolean enabled = false;
@@ -63,5 +65,15 @@ public class NoframeProperties {
         private int port = 8090;
         private String path = "/ws/chat";
         private int heartbeatSeconds = 90;
+    }
+
+    @Data
+    public static class Backup {
+        /** 备份文件目录（生产环境建议挂载独立磁盘或对象存储同步目录） */
+        private String dir = "./backups";
+        /** 非空时通过 docker exec 在 MySQL 容器内执行 mysqldump / mysql（本地开发无客户端时使用） */
+        private String dockerContainer = "";
+        /** 备份保留天数，<=0 表示不自动清理 */
+        private int retentionDays = 7;
     }
 }

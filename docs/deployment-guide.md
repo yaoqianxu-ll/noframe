@@ -189,6 +189,24 @@ cd deploy
 ./backup/restore.sh /opt/noframe/deploy/backups/noframe-20260101-030000.sql.gz
 ```
 
+### 后台备份面板
+
+管理后台「系统设置 → 数据备份」提供可视化操作：
+
+- 查看备份列表、大小与来源（面板手动 / 恢复前快照 / 定时脚本），可立即备份、下载与删除；
+- 恢复前自动生成 `noframe-pre-restore-*` 快照，并要求输入完整文件名确认；
+- 业务数据（文章、笔记、评论、用户等）可按 CSV / JSON 导出，用户数据不包含密码哈希。
+
+生产镜像已内置 mysql-client，面板直接调用 `mysqldump` / `mysql`。备份目录由 `BACKUP_DIR` 指定：容器内默认 `/data/backups`，已挂载到 `deploy/backups`，与定时脚本共用同一目录和保留策略（`BACKUP_RETENTION_DAYS`，默认 7 天）。
+
+本地开发直接运行后端且未安装 MySQL 客户端时，可在 `noframe-server/.env` 中设置：
+
+```bash
+BACKUP_DOCKER_CONTAINER=noframe-mysql
+```
+
+此时面板通过 `docker exec` 在 MySQL 容器内执行备份与恢复。
+
 ## 8. 升级
 
 ```bash

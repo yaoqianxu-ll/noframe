@@ -156,6 +156,20 @@
 
 > 站点配置分组：`basic/copyright/filing/seo/security/mail/storage/other`。`security` 用于设置登录有效期（天）与无操作超时（分钟，0 表示不启用）；`mail`、`storage`、`security` 不会下发到前台公开配置。
 
+### 数据备份与导出（ADMIN / SUPER_ADMIN）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/admin/backups` | 备份概览与文件列表 |
+| POST | `/api/v1/admin/backups` | 立即备份数据库，返回文件信息 |
+| GET | `/api/v1/admin/backups/{name}/download` | 下载备份文件 |
+| DELETE | `/api/v1/admin/backups/{name}` | 删除备份文件 |
+| POST | `/api/v1/admin/backups/{name}/restore` | 恢复备份，body `{ "confirm": "<完整文件名>" }`，恢复前自动生成快照 |
+| GET | `/api/v1/admin/exports` | 可导出的数据集列表 |
+| GET | `/api/v1/admin/exports/{dataset}` | 导出数据集，`format=csv\|json` |
+
+> 数据集：`articles` / `notes` / `projects` / `labs` / `comments` / `users` / `categories` / `tags` / `files`；用户数据不含密码哈希。
+
 ## 7. 示例
 
 登录：

@@ -43,6 +43,7 @@ application-local.yaml
 logs/
 *.log
 noframe-server/uploads/
+noframe-server/backups/
 
 # ---------- Deployment runtime ----------
 deploy/nginx/certs/*

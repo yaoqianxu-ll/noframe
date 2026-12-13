@@ -162,6 +162,10 @@ noframe:
     port: ${CHAT_WS_PORT:8090}
     path: /ws/chat
     heartbeat-seconds: 90
+  backup:
+    dir: ${BACKUP_DIR:./backups}
+    docker-container: ${BACKUP_DOCKER_CONTAINER:}
+    retention-days: ${BACKUP_RETENTION_DAYS:7}
 
 logging:
   level:

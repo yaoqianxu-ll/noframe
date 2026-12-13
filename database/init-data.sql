@@ -173,7 +173,8 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (18, 7, '前台导航', 'nav-menus', 'carbon:menu', 1, 1),
     (19, 7, '后台菜单', 'admin-menus', 'carbon:grid', 2, 1),
     (20, 7, '站点配置', 'site-config', 'carbon:settings-adjust', 3, 1),
-    (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1);
+    (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1),
+    (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1);
 
 -- ------------------------------------------------------------
 -- 分类与标签
