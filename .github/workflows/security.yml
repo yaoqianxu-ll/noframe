@@ -16,13 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: 安装 gitleaks
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
             | tar -xz gitleaks
       - name: 扫描工作区
-        run: ./gitleaks detect --source . --no-git --redact --verbose --exit-code 1
+        run: ./gitleaks detect --source . --config .gitleaks.toml --no-git --redact --verbose --exit-code 1
 
   dependency-review:
     name: 依赖变更审查
@@ -33,7 +33,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5.0.1
         with:
           fail-on-severity: high

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TotpUtilsTest {
 
     /** RFC 6238 SHA1 测试密钥：ASCII "12345678901234567890" */
-    private static final String SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    private static final String SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // gitleaks:allow RFC 6238 公开测试向量
 
     @Test
     void shouldMatchRfc6238Sha1Vectors() {
