@@ -65,6 +65,28 @@
             <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
             <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
           </button>
+          <Transition name="chat-toast">
+            <button
+              v-if="chatToast"
+              type="button"
+              class="chat-toast"
+              aria-label="打开新消息"
+              @click="openChatToast"
+            >
+              <span class="chat-toast-avatar">
+                <img v-if="chatToast.senderAvatar" :src="chatToast.senderAvatar" alt="" />
+                <template v-else>{{ chatToast.senderNickname.slice(0, 1).toUpperCase() }}</template>
+              </span>
+              <span class="chat-toast-body">
+                <span class="chat-toast-title">
+                  {{ chatToast.senderNickname }}
+                  <span v-if="chatToast.roomName" class="chat-toast-room">{{ chatToast.roomName }}</span>
+                </span>
+                <span class="chat-toast-preview">{{ chatToast.preview || '发来一条新消息' }}</span>
+              </span>
+              <MessageSquare :size="15" class="chat-toast-icon" />
+            </button>
+          </Transition>
           <Transition name="avatar-menu">
             <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
               <div class="avatar-menu-head">
@@ -139,7 +161,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FileText, Menu, MessageSquare, Search, UserRound, Users, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
@@ -147,15 +169,69 @@ import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useRealtimeStore } from '@/stores/realtime'
+import type { ChatMessageVO } from '@/api/chat'
 
 const site = useSiteStore()
 const auth = useAuthStore()
 const chat = useChatStore()
+const realtime = useRealtimeStore()
 const route = useRoute()
+const router = useRouter()
 const scrolled = ref(false)
 const menuOpen = ref(false)
 const avatarMenuOpen = ref(false)
 const avatarWrap = ref<HTMLElement>()
+
+interface ChatToastItem {
+  roomId: number
+  senderNickname: string
+  senderAvatar: string
+  roomName: string
+  preview: string
+}
+
+const chatToast = ref<ChatToastItem | null>(null)
+let chatToastTimer: number | undefined
+let offChatMessage: (() => void) | undefined
+
+function chatPreview(message: ChatMessageVO) {
+  if (message.msgType === 'IMAGE') return '[图片]'
+  if (message.msgType === 'ARTICLE') return `[文章] ${message.articleTitle || ''}`.trim()
+  return message.content || ''
+}
+
+function onIncomingChatMessage(data: unknown) {
+  const message = data as ChatMessageVO | null
+  if (!message || !message.roomId || !auth.isLoggedIn) return
+  if (message.senderId === auth.user?.id) return
+  // 正在查看该聊天室时不需要重复提示
+  if (route.name === 'chat' && chat.activeRoomId === message.roomId) return
+  const room = chat.rooms.find((item) => item.id === message.roomId)
+  chatToast.value = {
+    roomId: message.roomId,
+    senderNickname: message.senderNickname || '新消息',
+    senderAvatar: message.senderAvatar || '',
+    roomName: room && room.displayName !== message.senderNickname ? room.displayName : '',
+    preview: chatPreview(message),
+  }
+  if (chatToastTimer) window.clearTimeout(chatToastTimer)
+  chatToastTimer = window.setTimeout(() => {
+    chatToast.value = null
+    chatToastTimer = undefined
+  }, 2000)
+}
+
+function openChatToast() {
+  if (!chatToast.value) return
+  const roomId = chatToast.value.roomId
+  chatToast.value = null
+  if (chatToastTimer) {
+    window.clearTimeout(chatToastTimer)
+    chatToastTimer = undefined
+  }
+  void router.push({ path: '/chat', query: { room: String(roomId) } })
+}
 
 watch(
   () => route.path,
@@ -192,11 +268,14 @@ onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('click', onDocumentClick)
+  offChatMessage = realtime.on('CHAT_MESSAGE', onIncomingChatMessage)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('click', onDocumentClick)
+  offChatMessage?.()
+  if (chatToastTimer) window.clearTimeout(chatToastTimer)
 })
 </script>
 
@@ -377,6 +456,111 @@ onBeforeUnmount(() => {
 }
 .avatar-wrap {
   position: relative;
+}
+.chat-toast {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--ink-rgb) / 0.98);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.chat-toast::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-left: 1px solid rgb(var(--acid-rgb) / 0.45);
+  border-top: 1px solid rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--ink-rgb));
+}
+.chat-toast:hover {
+  border-color: rgb(var(--acid-rgb));
+}
+.chat-toast-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--acid-rgb) / 0.14);
+  color: rgb(var(--acid-rgb));
+  font-size: 12px;
+  font-weight: 700;
+}
+.chat-toast-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-toast-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-toast-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: rgb(var(--paper-rgb) / 0.9);
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-toast-room {
+  padding: 1px 5px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  color: rgb(var(--paper-rgb) / 0.45);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.chat-toast-preview {
+  overflow: hidden;
+  color: rgb(var(--paper-rgb) / 0.55);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-toast-icon {
+  flex: none;
+  color: rgb(var(--acid-rgb) / 0.7);
+}
+.chat-toast-enter-active,
+.chat-toast-leave-active {
+  transition: opacity 0.18s, transform 0.18s;
+}
+.chat-toast-enter-from,
+.chat-toast-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@media (max-width: 640px) {
+  .chat-toast {
+    width: 240px;
+  }
 }
 .avatar-menu {
   position: absolute;
