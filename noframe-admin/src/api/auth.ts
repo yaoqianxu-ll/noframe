@@ -112,6 +112,14 @@ export function updateProfile(data: { nickname?: string; bio?: string }) {
   return request<UserVO>({ url: '/auth/profile', method: 'PUT', data })
 }
 
+export function sendEmailCode(email: string, scene: 'CHANGE') {
+  return request<void>({ url: '/auth/email/send-code', method: 'POST', data: { email, scene } })
+}
+
+export function changeEmail(data: { newEmail: string; code: string }) {
+  return request<UserVO>({ url: '/auth/email/change', method: 'POST', data })
+}
+
 export function changePassword(data: { oldPassword: string; newPassword: string }) {
   return request<void>({ url: '/auth/password/change', method: 'POST', data })
 }

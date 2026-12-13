@@ -38,8 +38,9 @@ test('后台备份面板展示还原演练', async ({ page }) => {
   await expect(page.getByText('还原演练').first()).toBeVisible({ timeout: 20_000 })
 })
 
-test('个人资料展示两步验证入口', async ({ page }) => {
+test('个人资料展示邮箱与两步验证入口', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/profile')
+  await expect(page.getByText('绑定邮箱').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('两步验证').first()).toBeVisible({ timeout: 20_000 })
 })

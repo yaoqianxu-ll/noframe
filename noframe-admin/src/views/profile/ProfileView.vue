@@ -117,6 +117,51 @@
           </n-grid-item>
         </n-grid>
 
+        <n-card embedded size="small" title="绑定邮箱" class="email-card">
+          <p class="email-current">
+            当前邮箱：<strong>{{ auth.user?.email || '—' }}</strong>
+          </p>
+          <n-form label-placement="top" class="email-form">
+            <n-form-item label="新邮箱">
+              <n-input
+                v-model:value="emailForm.newEmail"
+                placeholder="you@example.com"
+                autocomplete="email"
+                @keyup.enter="saveEmail"
+              />
+            </n-form-item>
+            <n-form-item label="邮箱验证码">
+              <div class="code-row">
+                <n-input
+                  v-model:value="emailForm.code"
+                  placeholder="6 位验证码"
+                  maxlength="6"
+                  inputmode="numeric"
+                  @keyup.enter="saveEmail"
+                />
+                <n-button
+                  :disabled="countdown > 0"
+                  :loading="sendingEmailCode"
+                  @click="sendEmailCodeAction"
+                >
+                  {{ countdown > 0 ? `${countdown}s 后重发` : '发送验证码' }}
+                </n-button>
+              </div>
+            </n-form-item>
+            <n-button
+              type="primary"
+              :loading="savingEmail"
+              :disabled="!emailForm.newEmail.trim() || !emailForm.code.trim()"
+              @click="saveEmail"
+            >
+              保存邮箱
+            </n-button>
+          </n-form>
+          <p class="email-hint">
+            验证码会发送到新邮箱；修改后登录、通知与两步验证找回都使用新邮箱。生产环境请先确认邮件服务已配置。
+          </p>
+        </n-card>
+
         <n-card embedded size="small" title="两步验证" class="twofa-card">
           <div class="twofa-row">
             <div class="twofa-info">
@@ -148,7 +193,7 @@
         </n-card>
 
         <n-alert type="info" :bordered="false" class="avatar-tip">
-          头像、邮箱和登录用户名的修改请前往前台个人中心完成，头像提交后需管理员审核。
+          头像和登录用户名的修改请前往前台个人中心完成，头像提交后需管理员审核。
         </n-alert>
       </n-card>
     </n-spin>
@@ -269,7 +314,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NAlert,
@@ -289,11 +334,13 @@ import {
   useMessage,
 } from 'naive-ui'
 import {
+  changeEmail,
   changePassword,
   disableTwoFactor,
   enableTwoFactor,
   getTwoFactorStatus,
   regenerateRecoveryCodes,
+  sendEmailCode,
   setupTwoFactor,
   updateProfile,
 } from '@/api/auth'
@@ -309,6 +356,11 @@ const savingPassword = ref(false)
 
 const profileForm = reactive({ nickname: '', bio: '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+const emailForm = reactive({ newEmail: '', code: '' })
+const sendingEmailCode = ref(false)
+const savingEmail = ref(false)
+const countdown = ref(0)
+let emailTimer: ReturnType<typeof setInterval> | undefined
 const twoFactor = reactive({ enabled: false, recoveryCodesRemaining: 0 })
 const twoFactorLoading = ref(false)
 const setupVisible = ref(false)
@@ -505,6 +557,67 @@ async function copyRecoveryCodes() {
   }
 }
 
+async function sendEmailCodeAction() {
+  const email = emailForm.newEmail.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    message.warning('请输入正确的新邮箱')
+    return
+  }
+  if (email.toLowerCase() === (auth.user?.email || '').toLowerCase()) {
+    message.warning('新邮箱不能与当前邮箱相同')
+    return
+  }
+  sendingEmailCode.value = true
+  try {
+    await sendEmailCode(email, 'CHANGE')
+    message.success('验证码已发送到新邮箱')
+    countdown.value = 60
+    if (emailTimer) clearInterval(emailTimer)
+    emailTimer = setInterval(() => {
+      countdown.value -= 1
+      if (countdown.value <= 0 && emailTimer) {
+        clearInterval(emailTimer)
+        emailTimer = undefined
+      }
+    }, 1000)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    sendingEmailCode.value = false
+  }
+}
+
+async function saveEmail() {
+  const newEmail = emailForm.newEmail.trim()
+  const code = emailForm.code.trim()
+  if (!newEmail || !code) return
+  if (newEmail.toLowerCase() === (auth.user?.email || '').toLowerCase()) {
+    message.warning('新邮箱不能与当前邮箱相同')
+    return
+  }
+  savingEmail.value = true
+  try {
+    await changeEmail({ newEmail, code })
+    await auth.fetchMe()
+    emailForm.newEmail = ''
+    emailForm.code = ''
+    countdown.value = 0
+    if (emailTimer) {
+      clearInterval(emailTimer)
+      emailTimer = undefined
+    }
+    message.success('绑定邮箱已更新')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    savingEmail.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (emailTimer) clearInterval(emailTimer)
+})
+
 onMounted(async () => {
   try {
     const user = await auth.fetchMe()
@@ -565,6 +678,34 @@ onMounted(async () => {
   margin: 10px 0 0;
   color: var(--a-muted);
   font-size: 12px;
+}
+.email-card {
+  margin-top: 24px;
+}
+.email-current {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.email-current strong {
+  color: var(--a-text);
+}
+.email-form {
+  max-width: 420px;
+}
+.code-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.code-row :deep(.n-input) {
+  flex: 1;
+}
+.email-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--a-muted-2);
 }
 .twofa-card {
   margin-top: 24px;
