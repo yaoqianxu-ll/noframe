@@ -77,7 +77,11 @@ public class SearchService {
             wrapper.and(w -> w
                     .match(SearchDocument::getTitle, keyword, 4.0f)
                     .or().match(SearchDocument::getSummary, keyword, 2.0f)
-                    .or().match(SearchDocument::getContent, keyword));
+                    .or().match(SearchDocument::getContent, keyword)
+                    // 英文前缀命中：types -> TypeScript
+                    .or().matchPhrasePrefixQuery(SearchDocument::getTitle, keyword, 4.0f)
+                    .or().matchPhrasePrefixQuery(SearchDocument::getSummary, keyword, 2.0f)
+                    .or().matchPhrasePrefixQuery(SearchDocument::getContent, keyword));
             if (type != null) {
                 wrapper.eq(SearchDocument::getType, type.name());
             }
@@ -86,10 +90,13 @@ public class SearchService {
             List<SearchResultVO> records = pageInfo.getList().stream()
                     .map(this::toResult)
                     .toList();
+            log.info("Search served by Elasticsearch, keyword={}, type={}, total={}",
+                    keyword, type == null ? "ALL" : type, pageInfo.getTotal());
             return PageResult.of(records, pageInfo.getTotal(), page, pageSize);
         } catch (Exception e) {
             esRetryAfter = System.currentTimeMillis() + ES_COOLDOWN_MILLIS;
-            log.warn("Elasticsearch 检索失败，{} 秒内回退数据库检索：{}", ES_COOLDOWN_MILLIS / 1000, e.getMessage());
+            log.warn("Elasticsearch 检索失败，{} 秒内回退数据库检索：{}", ES_COOLDOWN_MILLIS / 1000,
+                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             return null;
         }
     }
@@ -119,6 +126,8 @@ public class SearchService {
 
     private PageResult<SearchResultVO> searchWithDatabase(String keyword, SearchContentType type,
                                                           long page, long pageSize) {
+        log.info("Search served by MySQL fallback, keyword={}, type={}",
+                keyword, type == null ? "ALL" : type);
         if (type != null) {
             return switch (type) {
                 case ARTICLE -> searchArticles(keyword, page, pageSize);

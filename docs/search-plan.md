@@ -78,6 +78,7 @@
 检索策略：
 
 - 标题权重 4、摘要权重 2、正文权重 1，按 ES 相关度排序；
+- 同时支持英文前缀命中，例如 `types` 可以搜到 `TypeScript`；
 - 关键词使用 standard 分词器，无需安装插件；
 - 返回 `highlightTitle`、`highlightSummary`、`highlightContent`，命中词以
   `[[H]]…[[/H]]` 包裹。前端按标记切分后用纯文本 + `<mark>` 渲染，不使用 `v-html`，避免 XSS。
@@ -144,6 +145,13 @@ Elasticsearch client connected successfully, address=localhost:9200
 ```
 
 若出现 `Elasticsearch client connection failed`，搜索会自动回退 MySQL，请检查 ES 地址与容器状态。
+
+每次搜索还会输出实际使用的检索来源，便于排查：
+
+```text
+Search served by Elasticsearch, keyword=types, type=ALL, total=4
+Search served by MySQL fallback, keyword=types, type=ALL
+```
 
 ```bash
 # 索引状态
