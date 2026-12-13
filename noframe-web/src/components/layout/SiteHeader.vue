@@ -38,7 +38,7 @@
 
       <div class="header-actions">
         <ThemeToggle />
-        <RouterLink to="/search" class="icon-btn" aria-label="搜索">
+        <RouterLink to="/search" class="icon-btn search-btn" aria-label="搜索">
           <Search :size="17" />
         </RouterLink>
         <RouterLink v-if="auth.isLoggedIn" to="/chat" class="icon-btn chat-btn" aria-label="消息中心">
@@ -98,15 +98,17 @@
               <span class="chat-toast-avatar">
                 <img v-if="chatToast.senderAvatar" :src="chatToast.senderAvatar" alt="" />
                 <template v-else>{{ chatToast.senderNickname.slice(0, 1).toUpperCase() }}</template>
+                <span class="chat-toast-badge"><MessageSquare :size="9" /></span>
               </span>
               <span class="chat-toast-body">
                 <span class="chat-toast-title">
-                  {{ chatToast.senderNickname }}
+                  <strong class="chat-toast-sender">{{ chatToast.senderNickname }}</strong>
                   <span v-if="chatToast.roomName" class="chat-toast-room">{{ chatToast.roomName }}</span>
                 </span>
                 <span class="chat-toast-preview">{{ chatToast.preview || '发来一条新消息' }}</span>
+                <span class="chat-toast-hint">点击进入会话</span>
               </span>
-              <MessageSquare :size="15" class="chat-toast-icon" />
+              <ArrowUpRight :size="16" class="chat-toast-arrow" />
             </button>
           </Transition>
         </Teleport>
@@ -155,6 +157,9 @@
             <RouterLink v-if="auth.isLoggedIn" to="/chat" class="mobile-link" @click="menuOpen = false">
               <span>{{ formatIndex(navItems.length + 3) }}</span>
               消息
+              <span v-if="chat.unreadTotal > 0" class="mobile-unread">
+                {{ chat.unreadTotal > 99 ? '99+' : chat.unreadTotal }}
+              </span>
             </RouterLink>
           </nav>
           <div class="mobile-bottom">
@@ -170,7 +175,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { FileText, Menu, MessageSquare, Search, UserRound, Users, X } from 'lucide-vue-next'
+import { ArrowUpRight, FileText, Menu, MessageSquare, Search, UserRound, Users, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
@@ -497,77 +502,126 @@ onBeforeUnmount(() => {
   z-index: 210;
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 300px;
+  gap: 12px;
+  width: 328px;
   max-width: calc(100vw - 32px);
-  padding: 10px 12px;
-  border: 1px solid rgb(var(--acid-rgb) / 0.45);
-  background: rgb(var(--ink-rgb) / 0.98);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+  padding: 12px 14px 12px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
+  background: rgb(var(--ink-rgb));
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 0.45),
+    0 0 0 1px rgb(var(--acid-rgb) / 0.06);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.chat-toast::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: rgb(var(--acid-rgb));
 }
 .chat-toast:hover {
-  border-color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.55);
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 0.5),
+    0 0 0 1px rgb(var(--acid-rgb) / 0.12);
 }
 .chat-toast-avatar {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   flex: none;
-  overflow: hidden;
   border-radius: 999px;
-  border: 1px solid rgb(var(--acid-rgb) / 0.4);
-  background: rgb(var(--acid-rgb) / 0.14);
+  border: 1px solid rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.12);
   color: rgb(var(--acid-rgb));
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
-.chat-toast-avatar img {
+.chat-toast-avatar > img {
   width: 100%;
   height: 100%;
+  border-radius: 999px;
   object-fit: cover;
+}
+.chat-toast-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--ink-rgb));
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
 }
 .chat-toast-body {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .chat-toast-title {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
+}
+.chat-toast-sender {
   overflow: hidden;
-  color: rgb(var(--paper-rgb) / 0.9);
+  color: rgb(var(--paper-rgb) / 0.92);
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .chat-toast-room {
+  flex: none;
+  max-width: 90px;
+  overflow: hidden;
   padding: 1px 5px;
-  border: 1px solid rgb(var(--paper-rgb) / 0.15);
-  color: rgb(var(--paper-rgb) / 0.45);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  color: rgb(var(--paper-rgb) / 0.42);
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   font-weight: 400;
   letter-spacing: 0.08em;
-}
-.chat-toast-preview {
-  overflow: hidden;
-  color: rgb(var(--paper-rgb) / 0.55);
-  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.chat-toast-icon {
+.chat-toast-preview {
+  overflow: hidden;
+  color: rgb(var(--paper-rgb) / 0.58);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-toast-hint {
+  color: rgb(var(--acid-rgb) / 0.55);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.chat-toast-arrow {
   flex: none;
-  color: rgb(var(--acid-rgb) / 0.7);
+  color: rgb(var(--acid-rgb) / 0.6);
+  transition: color 0.2s, transform 0.2s;
+}
+.chat-toast:hover .chat-toast-arrow {
+  color: rgb(var(--acid-rgb));
+  transform: translate(2px, -2px);
 }
 .chat-toast-enter-active,
 .chat-toast-leave-active {
@@ -687,10 +741,25 @@ onBeforeUnmount(() => {
   letter-spacing: -0.03em;
   color: rgb(var(--paper-rgb));
 }
-.mobile-link span {
+.mobile-link > span:first-child {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   color: rgb(var(--acid-rgb));
+}
+.mobile-unread {
+  margin-left: auto;
+  align-self: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  line-height: 1;
 }
 .mobile-icon {
   flex: none;
@@ -715,6 +784,14 @@ onBeforeUnmount(() => {
 @media (max-width: 960px) {
   .desktop-nav {
     display: none;
+  }
+  /* 搜索和消息入口已包含在汉堡菜单中，移动端隐藏图标，避免挤压汉堡按钮 */
+  .search-btn,
+  .chat-btn {
+    display: none;
+  }
+  .header-actions {
+    gap: 10px;
   }
   .menu-btn {
     display: grid;
