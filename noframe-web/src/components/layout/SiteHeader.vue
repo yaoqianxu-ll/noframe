@@ -1,5 +1,5 @@
 <template>
-  <header class="site-header" :class="{ scrolled }">
+  <header ref="headerEl" class="site-header" :class="{ scrolled }">
     <div class="container-nf header-inner">
       <RouterLink to="/" class="logo" @click="menuOpen = false">
         <img v-if="site.siteLogo" :src="site.siteLogo" alt="logo" class="logo-image" />
@@ -117,47 +117,53 @@
       </div>
     </div>
 
-    <Transition name="menu">
-      <div v-if="menuOpen" class="mobile-menu">
-        <nav class="mobile-nav">
-          <template v-for="(item, index) in navItems" :key="item.path">
-            <a
-              v-if="isExternal(item.path)"
-              :href="item.path"
-              class="mobile-link"
-              target="_blank"
-              rel="noopener noreferrer"
-              @click="menuOpen = false"
-            >
-              <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
-              <span v-else>{{ formatIndex(index + 1) }}</span>
-              {{ item.label }}
-            </a>
-            <RouterLink v-else :to="item.path" class="mobile-link" @click="menuOpen = false">
-              <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
-              <span v-else>{{ formatIndex(index + 1) }}</span>
-              {{ item.label }}
+    <Teleport to="body">
+      <Transition name="menu">
+        <div
+          v-if="menuOpen"
+          class="mobile-menu"
+          :style="{ top: `${mobileMenuTop}px` }"
+        >
+          <nav class="mobile-nav">
+            <template v-for="(item, index) in navItems" :key="item.path">
+              <a
+                v-if="isExternal(item.path)"
+                :href="item.path"
+                class="mobile-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                @click="menuOpen = false"
+              >
+                <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
+                <span v-else>{{ formatIndex(index + 1) }}</span>
+                {{ item.label }}
+              </a>
+              <RouterLink v-else :to="item.path" class="mobile-link" @click="menuOpen = false">
+                <NavIcon v-if="item.icon" :name="item.icon" :size="22" class="mobile-icon" />
+                <span v-else>{{ formatIndex(index + 1) }}</span>
+                {{ item.label }}
+              </RouterLink>
+            </template>
+            <RouterLink to="/search" class="mobile-link" @click="menuOpen = false">
+              <span>{{ formatIndex(navItems.length + 1) }}</span>
+              搜索
             </RouterLink>
-          </template>
-          <RouterLink to="/search" class="mobile-link" @click="menuOpen = false">
-            <span>{{ formatIndex(navItems.length + 1) }}</span>
-            搜索
-          </RouterLink>
-          <RouterLink v-if="auth.isLoggedIn" to="/studio" class="mobile-link" @click="menuOpen = false">
-            <span>{{ formatIndex(navItems.length + 2) }}</span>
-            创作中心
-          </RouterLink>
-          <RouterLink v-if="auth.isLoggedIn" to="/chat" class="mobile-link" @click="menuOpen = false">
-            <span>{{ formatIndex(navItems.length + 3) }}</span>
-            消息
-          </RouterLink>
-        </nav>
-        <div class="mobile-bottom">
-          <RouterLink v-if="!auth.isLoggedIn" to="/login" @click="menuOpen = false">登录 / 注册 →</RouterLink>
-          <RouterLink v-else to="/profile" @click="menuOpen = false">个人中心 →</RouterLink>
+            <RouterLink v-if="auth.isLoggedIn" to="/studio" class="mobile-link" @click="menuOpen = false">
+              <span>{{ formatIndex(navItems.length + 2) }}</span>
+              创作中心
+            </RouterLink>
+            <RouterLink v-if="auth.isLoggedIn" to="/chat" class="mobile-link" @click="menuOpen = false">
+              <span>{{ formatIndex(navItems.length + 3) }}</span>
+              消息
+            </RouterLink>
+          </nav>
+          <div class="mobile-bottom">
+            <RouterLink v-if="!auth.isLoggedIn" to="/login" @click="menuOpen = false">登录 / 注册 →</RouterLink>
+            <RouterLink v-else to="/profile" @click="menuOpen = false">个人中心 →</RouterLink>
+          </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </header>
 </template>
 
@@ -172,6 +178,7 @@ import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useRealtimeStore } from '@/stores/realtime'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import type { ChatMessageVO } from '@/api/chat'
 
 const site = useSiteStore()
@@ -184,6 +191,10 @@ const scrolled = ref(false)
 const menuOpen = ref(false)
 const avatarMenuOpen = ref(false)
 const avatarWrap = ref<HTMLElement>()
+const headerEl = ref<HTMLElement>()
+const mobileMenuTop = ref(76)
+
+useBodyScrollLock(() => menuOpen.value)
 
 interface ChatToastItem {
   roomId: number
@@ -239,8 +250,26 @@ watch(
   () => route.path,
   () => {
     avatarMenuOpen.value = false
+    menuOpen.value = false
   },
 )
+
+function updateMobileMenuTop() {
+  if (menuOpen.value && headerEl.value) {
+    mobileMenuTop.value = Math.max(76, Math.round(headerEl.value.getBoundingClientRect().bottom))
+  }
+}
+
+watch(menuOpen, (open) => {
+  if (open) updateMobileMenuTop()
+})
+
+function onResize() {
+  if (window.innerWidth > 960) {
+    menuOpen.value = false
+  }
+  updateMobileMenuTop()
+}
 
 function onDocumentClick(event: MouseEvent) {
   if (!avatarWrap.value?.contains(event.target as Node)) {
@@ -269,12 +298,14 @@ function onScroll() {
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize)
   document.addEventListener('click', onDocumentClick)
   offChatMessage = realtime.on('CHAT_MESSAGE', onIncomingChatMessage)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
   document.removeEventListener('click', onDocumentClick)
   offChatMessage?.()
   if (chatToastTimer) window.clearTimeout(chatToastTimer)
@@ -627,14 +658,18 @@ onBeforeUnmount(() => {
 }
 .mobile-menu {
   position: fixed;
-  inset: 76px 0 0;
-  z-index: 49;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 32px 24px 48px;
-  background: rgb(var(--ink-rgb) / 0.98);
-  backdrop-filter: blur(20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 32px 24px calc(48px + env(safe-area-inset-bottom));
+  background: rgb(var(--ink-rgb));
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
 }
 .mobile-nav {
   display: flex;
