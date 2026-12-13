@@ -10,6 +10,7 @@ import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
 import com.noframe.auth.dto.SendCodeRequest;
+import com.noframe.auth.dto.TwoFactorLoginRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.service.AuthService;
 import com.noframe.auth.service.EmailCodeService;
@@ -62,6 +63,13 @@ public class AuthController {
     public Result<LoginVO> adminLogin(@Valid @RequestBody AdminLoginRequest request,
                                       HttpServletRequest servletRequest) {
         return Result.ok(authService.adminLogin(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
+    }
+
+    @PostMapping("/admin/login/2fa")
+    @Operation(summary = "管理端两步验证登录")
+    public Result<LoginVO> adminLogin2fa(@Valid @RequestBody TwoFactorLoginRequest request,
+                                         HttpServletRequest servletRequest) {
+        return Result.ok(authService.adminLogin2fa(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
     }
 
     @PostMapping("/login/password")

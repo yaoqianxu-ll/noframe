@@ -82,4 +82,19 @@ public final class RedisKeys {
     public static String friendRate(Long userId) {
         return "noframe:friend:rate:" + userId;
     }
+
+    /** 管理端 TOTP 待确认密钥 */
+    public static String adminTotpSetup(Long userId) {
+        return "noframe:auth:2fa:setup:" + userId;
+    }
+
+    /** 管理端 TOTP 登录挑战 */
+    public static String adminTotpLogin(String token) {
+        return "noframe:auth:2fa:login:" + token;
+    }
+
+    /** 管理端 TOTP 登录挑战错误次数 */
+    public static String adminTotpLoginAttempts(String token) {
+        return "noframe:auth:2fa:login:attempts:" + token;
+    }
 }

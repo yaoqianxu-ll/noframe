@@ -40,4 +40,13 @@ public class SysUser extends BaseEntity {
     private Integer status;
 
     private LocalDateTime lastLoginTime;
+
+    /** 管理端 TOTP 密钥（Base32） */
+    private String totpSecret;
+
+    /** 是否启用两步验证：1 启用，0 关闭 */
+    private Integer totpEnabled;
+
+    /** 一次性恢复码的 BCrypt 哈希，换行分隔 */
+    private String totpRecoveryCodes;
 }

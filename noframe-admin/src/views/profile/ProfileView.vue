@@ -117,11 +117,110 @@
           </n-grid-item>
         </n-grid>
 
+        <n-card embedded size="small" title="两步验证" class="twofa-card">
+          <div class="twofa-row">
+            <div class="twofa-info">
+              <div class="twofa-status">
+                <n-tag size="small" :type="twoFactor.enabled ? 'success' : 'default'" :bordered="false">
+                  {{ twoFactor.enabled ? '已启用' : '未启用' }}
+                </n-tag>
+                <span v-if="twoFactor.enabled" class="twofa-meta">
+                  剩余 {{ twoFactor.recoveryCodesRemaining }} 个恢复码
+                </span>
+              </div>
+              <p>启用后登录后台需要输入身份验证器中的 6 位动态码，密码泄露时仍能保护管理端。</p>
+            </div>
+            <n-button v-if="!twoFactor.enabled" type="primary" :loading="twoFactorLoading" @click="openSetup">
+              启用
+            </n-button>
+            <n-button v-else type="error" ghost @click="openDisable">关闭</n-button>
+          </div>
+        </n-card>
+
         <n-alert type="info" :bordered="false" class="avatar-tip">
           头像、邮箱和登录用户名的修改请前往前台个人中心完成，头像提交后需管理员审核。
         </n-alert>
       </n-card>
     </n-spin>
+
+    <n-modal v-model:show="setupVisible" preset="card" title="启用两步验证" style="width: 560px">
+      <div class="twofa-setup">
+        <p class="twofa-step">1. 使用 Google Authenticator、1Password、微软身份验证器等扫描二维码</p>
+        <div class="qr-wrap">
+          <n-qr-code :value="setupData.otpauthUri" :size="180" />
+        </div>
+        <p class="twofa-step">
+          无法扫码时手动输入密钥：<code>{{ setupData.secret }}</code>
+        </p>
+        <p class="twofa-step">2. 输入验证器当前显示的 6 位动态码</p>
+        <n-input
+          v-model:value="setupCode"
+          placeholder="6 位动态码"
+          maxlength="6"
+          @keyup.enter="confirmEnable"
+        />
+      </div>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="setupVisible = false">取消</n-button>
+          <n-button
+            type="primary"
+            :loading="twoFactorLoading"
+            :disabled="setupCode.trim().length < 6"
+            @click="confirmEnable"
+          >
+            确认启用
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
+
+    <n-modal v-model:show="recoveryVisible" preset="card" title="保存恢复码" style="width: 560px" :mask-closable="false">
+      <n-alert type="warning" :bordered="false">
+        以下恢复码只会显示这一次。每个恢复码可使用一次，请在丢失身份验证器时用它登录。
+      </n-alert>
+      <div class="recovery-grid">
+        <code v-for="item in recoveryCodes" :key="item">{{ item }}</code>
+      </div>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="copyRecoveryCodes">复制全部</n-button>
+          <n-button type="primary" @click="recoveryVisible = false">我已保存</n-button>
+        </div>
+      </template>
+    </n-modal>
+
+    <n-modal v-model:show="disableVisible" preset="card" title="关闭两步验证" style="width: 480px">
+      <n-alert type="warning" :bordered="false">
+        关闭后登录后台将只校验密码，请确认你已妥善保存账号信息。
+      </n-alert>
+      <n-form label-placement="top" class="twofa-disable-form">
+        <n-form-item label="当前密码">
+          <n-input
+            v-model:value="disableForm.password"
+            type="password"
+            show-password-on="click"
+            placeholder="请输入当前密码"
+          />
+        </n-form-item>
+        <n-form-item label="动态码 / 恢复码">
+          <n-input v-model:value="disableForm.code" placeholder="000000 或恢复码" maxlength="32" />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="disableVisible = false">取消</n-button>
+          <n-button
+            type="error"
+            :loading="twoFactorLoading"
+            :disabled="!disableForm.password || !disableForm.code"
+            @click="confirmDisable"
+          >
+            确认关闭
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
@@ -139,11 +238,20 @@ import {
   NGrid,
   NGridItem,
   NInput,
+  NModal,
+  NQrCode,
   NSpin,
   NTag,
   useMessage,
 } from 'naive-ui'
-import { changePassword, updateProfile } from '@/api/auth'
+import {
+  changePassword,
+  disableTwoFactor,
+  enableTwoFactor,
+  getTwoFactorStatus,
+  setupTwoFactor,
+  updateProfile,
+} from '@/api/auth'
 import { useAdminAuthStore } from '@/stores/auth'
 
 const auth = useAdminAuthStore()
@@ -156,6 +264,15 @@ const savingPassword = ref(false)
 
 const profileForm = reactive({ nickname: '', bio: '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+const twoFactor = reactive({ enabled: false, recoveryCodesRemaining: 0 })
+const twoFactorLoading = ref(false)
+const setupVisible = ref(false)
+const setupData = reactive({ secret: '', otpauthUri: '', issuer: '', account: '' })
+const setupCode = ref('')
+const recoveryVisible = ref(false)
+const recoveryCodes = ref<string[]>([])
+const disableVisible = ref(false)
+const disableForm = reactive({ password: '', code: '' })
 
 const initial = computed(() => {
   const name = auth.user?.nickname || auth.user?.username || auth.user?.email || '管'
@@ -233,6 +350,86 @@ async function savePassword() {
   }
 }
 
+async function loadTwoFactorStatus() {
+  try {
+    const status = await getTwoFactorStatus()
+    twoFactor.enabled = status.enabled
+    twoFactor.recoveryCodesRemaining = status.recoveryCodesRemaining
+  } catch {
+    // 状态加载失败不阻塞资料页
+  }
+}
+
+async function openSetup() {
+  twoFactorLoading.value = true
+  try {
+    const data = await setupTwoFactor()
+    Object.assign(setupData, data)
+    setupCode.value = ''
+    setupVisible.value = true
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    twoFactorLoading.value = false
+  }
+}
+
+async function confirmEnable() {
+  if (setupCode.value.trim().length < 6) {
+    message.warning('请输入 6 位动态码')
+    return
+  }
+  twoFactorLoading.value = true
+  try {
+    const result = await enableTwoFactor(setupCode.value.trim())
+    recoveryCodes.value = result.recoveryCodes
+    setupVisible.value = false
+    recoveryVisible.value = true
+    twoFactor.enabled = true
+    twoFactor.recoveryCodesRemaining = result.recoveryCodes.length
+    await auth.fetchMe()
+    message.success('两步验证已启用')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    twoFactorLoading.value = false
+  }
+}
+
+function openDisable() {
+  disableForm.password = ''
+  disableForm.code = ''
+  disableVisible.value = true
+}
+
+async function confirmDisable() {
+  if (!disableForm.password || !disableForm.code) return
+  twoFactorLoading.value = true
+  try {
+    await disableTwoFactor({ password: disableForm.password, code: disableForm.code.trim() })
+    disableVisible.value = false
+    disableForm.password = ''
+    disableForm.code = ''
+    twoFactor.enabled = false
+    twoFactor.recoveryCodesRemaining = 0
+    await auth.fetchMe()
+    message.success('两步验证已关闭')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    twoFactorLoading.value = false
+  }
+}
+
+async function copyRecoveryCodes() {
+  try {
+    await navigator.clipboard.writeText(recoveryCodes.value.join('\n'))
+    message.success('恢复码已复制')
+  } catch {
+    message.warning('复制失败，请手动记录')
+  }
+}
+
 onMounted(async () => {
   try {
     const user = await auth.fetchMe()
@@ -242,6 +439,7 @@ onMounted(async () => {
       return
     }
     fillProfileForm()
+    await loadTwoFactorStatus()
   } finally {
     loading.value = false
   }
@@ -292,6 +490,72 @@ onMounted(async () => {
   margin: 10px 0 0;
   color: var(--a-muted);
   font-size: 12px;
+}
+.twofa-card {
+  margin-top: 24px;
+}
+.twofa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.twofa-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.twofa-meta {
+  font-size: 12px;
+  color: var(--a-muted-2);
+}
+.twofa-info p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--a-muted);
+}
+.twofa-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.twofa-step {
+  margin: 0;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.twofa-step code {
+  color: var(--a-text);
+  word-break: break-all;
+}
+.qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+.recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.recovery-grid code {
+  padding: 8px 10px;
+  border: 1px solid var(--a-border-soft);
+  border-radius: 8px;
+  background: var(--a-panel-2);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.twofa-disable-form {
+  margin-top: 16px;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .avatar-tip {
   margin-top: 24px;

@@ -11,6 +11,7 @@ export interface UserVO {
   bio: string
   status: number
   roles: string[]
+  totpEnabled?: boolean
   lastLoginTime?: string
   createTime?: string
 }
@@ -19,6 +20,25 @@ export interface LoginVO {
   token: string
   tokenName: string
   user: UserVO
+  require2fa?: boolean
+  challengeToken?: string
+  challengeExpiresIn?: number
+}
+
+export interface TwoFactorStatusVO {
+  enabled: boolean
+  recoveryCodesRemaining: number
+}
+
+export interface TwoFactorSetupVO {
+  secret: string
+  otpauthUri: string
+  issuer: string
+  account: string
+}
+
+export interface TwoFactorEnableVO {
+  recoveryCodes: string[]
 }
 
 export interface LoginLogVO {
@@ -42,6 +62,26 @@ export function loginByPassword(data: { email: string; password: string }) {
 
 export function adminLogin(data: { username: string; password: string }) {
   return request<LoginVO>({ url: '/auth/admin/login', method: 'POST', data })
+}
+
+export function adminLogin2fa(data: { challengeToken: string; code: string }) {
+  return request<LoginVO>({ url: '/auth/admin/login/2fa', method: 'POST', data })
+}
+
+export function getTwoFactorStatus() {
+  return request<TwoFactorStatusVO>({ url: '/admin/2fa/status' })
+}
+
+export function setupTwoFactor() {
+  return request<TwoFactorSetupVO>({ url: '/admin/2fa/setup', method: 'POST' })
+}
+
+export function enableTwoFactor(code: string) {
+  return request<TwoFactorEnableVO>({ url: '/admin/2fa/enable', method: 'POST', data: { code } })
+}
+
+export function disableTwoFactor(data: { password: string; code: string }) {
+  return request<void>({ url: '/admin/2fa/disable', method: 'POST', data })
 }
 
 export function getMe() {

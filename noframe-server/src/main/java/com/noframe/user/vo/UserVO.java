@@ -33,6 +33,8 @@ public class UserVO {
 
     private List<String> roles;
 
+    private Boolean totpEnabled;
+
     private LocalDateTime lastLoginTime;
 
     private LocalDateTime createTime;

@@ -28,24 +28,52 @@
 
       <div class="login-form-panel">
         <div class="form-box">
-          <h2>登录管理后台</h2>
-          <p class="sub">使用管理员账号密码继续</p>
+          <template v-if="step === 1">
+            <h2>登录管理后台</h2>
+            <p class="sub">使用管理员账号密码继续</p>
 
-          <n-form ref="formRef" :model="form" :rules="rules" @submit.prevent="submit">
-            <n-form-item path="username" label="账号">
-              <n-input v-model:value="form.username" placeholder="admin" size="large" @keydown.enter.prevent="submit" />
-            </n-form-item>
-            <n-form-item path="password" label="密码">
-              <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="请输入密码" size="large" @keydown.enter.prevent="submit" />
-            </n-form-item>
-            <p v-if="error" class="error-text">{{ error }}</p>
-            <n-button type="primary" block size="large" :loading="loading" attr-type="submit">
-              进入控制台
-            </n-button>
-          </n-form>
+            <n-form ref="formRef" :model="form" :rules="rules" @submit.prevent="submit">
+              <n-form-item path="username" label="账号">
+                <n-input v-model:value="form.username" placeholder="admin" size="large" @keydown.enter.prevent="submit" />
+              </n-form-item>
+              <n-form-item path="password" label="密码">
+                <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="请输入密码" size="large" @keydown.enter.prevent="submit" />
+              </n-form-item>
+              <p v-if="error" class="error-text">{{ error }}</p>
+              <n-button type="primary" block size="large" :loading="loading" attr-type="submit">
+                进入控制台
+              </n-button>
+            </n-form>
 
-          <p v-if="isLocal" class="tip local-tip">本地默认账号：admin / admin123</p>
-          <p v-else class="tip">普通用户账号无法登录管理后台</p>
+            <p v-if="isLocal" class="tip local-tip">本地默认账号：admin / admin123</p>
+            <p v-else class="tip">普通用户账号无法登录管理后台</p>
+          </template>
+
+          <template v-else>
+            <h2>两步验证</h2>
+            <p class="sub">请输入身份验证器中的 6 位动态码，或使用一次性恢复码</p>
+
+            <n-form @submit.prevent="submit2fa">
+              <n-form-item label="动态码 / 恢复码">
+                <n-input
+                  v-model:value="totpCode"
+                  placeholder="000000 或恢复码"
+                  size="large"
+                  maxlength="32"
+                  autofocus
+                  @keydown.enter.prevent="submit2fa"
+                />
+              </n-form-item>
+              <p v-if="error" class="error-text">{{ error }}</p>
+              <n-button type="primary" block size="large" :loading="loading" attr-type="submit">
+                验证并登录
+              </n-button>
+              <n-button quaternary block size="large" class="back-button" :disabled="loading" @click="backToPassword">
+                返回账号密码
+              </n-button>
+            </n-form>
+            <p class="tip">动态码每 30 秒刷新；恢复码使用后立即失效。</p>
+          </template>
         </div>
       </div>
     </div>
@@ -66,6 +94,9 @@ const message = useMessage()
 const formRef = ref<FormInst | null>(null)
 const loading = ref(false)
 const error = ref('')
+const step = ref<1 | 2>(1)
+const challengeToken = ref('')
+const totpCode = ref('')
 
 const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 const form = reactive({
@@ -86,15 +117,48 @@ async function submit() {
   }
   loading.value = true
   try {
-    await auth.login(form.username, form.password)
-    message.success('登录成功')
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
-    await router.push(redirect)
+    const result = await auth.login(form.username, form.password)
+    if (result.require2fa) {
+      challengeToken.value = result.challengeToken || ''
+      step.value = 2
+      error.value = ''
+      return
+    }
+    await finishLogin()
   } catch (e) {
     error.value = (e as Error).message
   } finally {
     loading.value = false
   }
+}
+
+async function submit2fa() {
+  error.value = ''
+  if (!totpCode.value.trim()) {
+    error.value = '请输入动态码或恢复码'
+    return
+  }
+  loading.value = true
+  try {
+    await auth.verify2fa(challengeToken.value, totpCode.value.trim())
+    await finishLogin()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+function backToPassword() {
+  step.value = 1
+  totpCode.value = ''
+  error.value = ''
+}
+
+async function finishLogin() {
+  message.success('登录成功')
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+  await router.push(redirect)
 }
 </script>
 
@@ -330,6 +394,9 @@ async function submit() {
   font-size: 9px;
   letter-spacing: 0.3em;
   color: var(--a-muted-3);
+}
+.back-button {
+  margin-top: 8px;
 }
 .login-form-panel {
   position: relative;

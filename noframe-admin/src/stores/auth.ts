@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { LoginVO, UserVO } from '@/api/auth'
-import { adminLogin, getMe, logoutApi } from '@/api/auth'
+import { adminLogin, adminLogin2fa, getMe, logoutApi } from '@/api/auth'
 
 const TOKEN_KEY = 'noframe_admin_token'
 const USER_KEY = 'noframe_admin_user'
@@ -38,15 +38,33 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
+  function applyLogin(data: LoginVO) {
+    const roles = data.user?.roles || []
+    if (!roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN')) {
+      throw new Error('该账号没有后台访问权限')
+    }
+    setSession(data)
+  }
+
   async function login(username: string, password: string) {
     loading.value = true
     try {
       const data = await adminLogin({ username, password })
-      const roles = data.user.roles || []
-      if (!roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN')) {
-        throw new Error('该账号没有后台访问权限')
+      if (data.require2fa) {
+        return data
       }
-      setSession(data)
+      applyLogin(data)
+      return data
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verify2fa(challengeToken: string, code: string) {
+    loading.value = true
+    try {
+      const data = await adminLogin2fa({ challengeToken, code })
+      applyLogin(data)
       return data
     } finally {
       loading.value = false
@@ -86,6 +104,7 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     setSession,
     clearSession,
     login,
+    verify2fa,
     fetchMe,
     logout,
   }

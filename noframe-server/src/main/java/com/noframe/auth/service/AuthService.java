@@ -12,6 +12,7 @@ import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
+import com.noframe.auth.dto.TwoFactorLoginRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.entity.SysLoginLog;
 import com.noframe.auth.mapper.SysLoginLogMapper;
@@ -50,6 +51,7 @@ public class AuthService {
     private final EmailCodeService emailCodeService;
     private final LoginDeviceService loginDeviceService;
     private final PasswordEncoder passwordEncoder;
+    private final TwoFactorService twoFactorService;
 
     @Transactional
     public LoginVO register(RegisterRequest request, String ip, String userAgent) {
@@ -107,7 +109,31 @@ public class AuthService {
             saveLoginLog(user.getId(), request.getUsername(), ip, userAgent, "ADMIN", false, "无后台权限");
             throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
         }
+        if (twoFactorService.isEnabled(user)) {
+            String challengeToken = twoFactorService.createLoginChallenge(user.getId());
+            LoginVO challenge = new LoginVO();
+            challenge.setRequire2fa(true);
+            challenge.setChallengeToken(challengeToken);
+            challenge.setChallengeExpiresIn(300L);
+            challenge.setTokenName("Authorization");
+            return challenge;
+        }
         return issueToken(user, ip, userAgent, "ADMIN");
+    }
+
+    /**
+     * 管理端两步验证登录：校验一次性挑战与动态码后签发令牌。
+     */
+    public LoginVO adminLogin2fa(TwoFactorLoginRequest request, String ip, String userAgent) {
+        SysUser user = twoFactorService.verifyLoginChallenge(request.getChallengeToken(), request.getCode());
+        boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
+                .map(SysRole::getCode)
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+        if (!isAdmin) {
+            saveLoginLog(user.getId(), user.getUsername(), ip, userAgent, "ADMIN_2FA", false, "无后台权限");
+            throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
+        }
+        return issueToken(user, ip, userAgent, "ADMIN_2FA");
     }
 
     public LoginVO loginByPassword(PasswordLoginRequest request, String ip, String userAgent) {
@@ -326,6 +352,7 @@ public class AuthService {
         vo.setAvatarReviewStatus(user.getAvatarReviewStatus());
         vo.setBio(user.getBio());
         vo.setStatus(user.getStatus());
+        vo.setTotpEnabled(twoFactorService.isEnabled(user));
         vo.setLastLoginTime(user.getLastLoginTime());
         vo.setCreateTime(user.getCreateTime());
         vo.setRoles(roleMapper.selectByUserId(user.getId()).stream().map(SysRole::getCode).toList());
