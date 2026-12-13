@@ -9,6 +9,7 @@ import com.noframe.auth.service.TwoFactorService;
 import com.noframe.auth.vo.TwoFactorEnableVO;
 import com.noframe.auth.vo.TwoFactorSetupVO;
 import com.noframe.auth.vo.TwoFactorStatusVO;
+import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,18 +40,21 @@ public class AdminTwoFactorController {
     }
 
     @PostMapping("/setup")
+    @RateLimit(key = "admin:2fa:setup", limit = 10, windowSeconds = 60, byUser = true)
     @Operation(summary = "生成待确认密钥与扫码 URI")
     public Result<TwoFactorSetupVO> setup() {
         return Result.ok(twoFactorService.setup(StpUtil.getLoginIdAsLong()));
     }
 
     @PostMapping("/enable")
+    @RateLimit(key = "admin:2fa:enable", limit = 10, windowSeconds = 60, byUser = true)
     @Operation(summary = "校验动态码并启用两步验证")
     public Result<TwoFactorEnableVO> enable(@Valid @RequestBody TwoFactorCodeRequest request) {
         return Result.ok(twoFactorService.enable(StpUtil.getLoginIdAsLong(), request.getCode()));
     }
 
     @PostMapping("/disable")
+    @RateLimit(key = "admin:2fa:disable", limit = 10, windowSeconds = 60, byUser = true)
     @Operation(summary = "关闭两步验证（需密码与动态码）")
     public Result<Void> disable(@Valid @RequestBody TwoFactorDisableRequest request) {
         twoFactorService.disable(StpUtil.getLoginIdAsLong(), request.getPassword(), request.getCode());

@@ -5,6 +5,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.auth.dto.AvatarUploadPolicyRequest;
 import com.noframe.auth.service.AuthService;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.Result;
 import com.noframe.file.dto.CompleteUploadRequest;
 import com.noframe.file.dto.UploadPolicyRequest;
@@ -40,6 +41,7 @@ public class UserAvatarController {
     private final AuthService authService;
 
     @PostMapping("/upload-policy")
+    @RateLimit(key = "avatar:upload-policy", limit = 20, windowSeconds = 60, byUser = true)
     @Operation(summary = "申请头像上传凭证")
     public Result<UploadPolicyVO> uploadPolicy(@Valid @RequestBody AvatarUploadPolicyRequest request) {
         UploadPolicyRequest policyRequest = new UploadPolicyRequest();
@@ -56,6 +58,7 @@ public class UserAvatarController {
     }
 
     @PostMapping("/local-upload")
+    @RateLimit(key = "avatar:local-upload", limit = 20, windowSeconds = 60, byUser = true)
     @Operation(summary = "本地存储模式上传头像")
     public Result<Map<String, String>> localUpload(@RequestParam("ticket") String ticket,
                                                    @RequestPart("file") MultipartFile file) {
@@ -63,6 +66,7 @@ public class UserAvatarController {
     }
 
     @PostMapping("/complete")
+    @RateLimit(key = "avatar:complete", limit = 20, windowSeconds = 60, byUser = true)
     @Operation(summary = "头像上传完成，提交管理员审核")
     public Result<UserVO> complete(@Valid @RequestBody CompleteUploadRequest request) {
         Long userId = StpUtil.getLoginIdAsLong();

@@ -17,6 +17,7 @@ import com.noframe.auth.service.EmailCodeService;
 import com.noframe.auth.vo.LoginDeviceVO;
 import com.noframe.auth.vo.LoginLogVO;
 import com.noframe.auth.vo.LoginVO;
+import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
 import com.noframe.common.util.IpUtils;
@@ -53,12 +54,14 @@ public class AuthController {
     private final EmailCodeService emailCodeService;
 
     @PostMapping("/register")
+    @RateLimit(key = "auth:register", limit = 5, windowSeconds = 60)
     @Operation(summary = "邮箱注册（注册后自动登录）")
     public Result<LoginVO> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
         return Result.ok(authService.register(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
     }
 
     @PostMapping("/admin/login")
+    @RateLimit(key = "auth:admin-login", limit = 10, windowSeconds = 60)
     @Operation(summary = "管理端用户名密码登录")
     public Result<LoginVO> adminLogin(@Valid @RequestBody AdminLoginRequest request,
                                       HttpServletRequest servletRequest) {
@@ -66,6 +69,7 @@ public class AuthController {
     }
 
     @PostMapping("/admin/login/2fa")
+    @RateLimit(key = "auth:admin-2fa", limit = 10, windowSeconds = 60)
     @Operation(summary = "管理端两步验证登录")
     public Result<LoginVO> adminLogin2fa(@Valid @RequestBody TwoFactorLoginRequest request,
                                          HttpServletRequest servletRequest) {
@@ -73,6 +77,7 @@ public class AuthController {
     }
 
     @PostMapping("/login/password")
+    @RateLimit(key = "auth:login-password", limit = 10, windowSeconds = 60)
     @Operation(summary = "邮箱或用户名密码登录")
     public Result<LoginVO> loginByPassword(@Valid @RequestBody PasswordLoginRequest request,
                                            HttpServletRequest servletRequest) {
@@ -80,6 +85,7 @@ public class AuthController {
     }
 
     @PostMapping("/login/code")
+    @RateLimit(key = "auth:login-code", limit = 10, windowSeconds = 60)
     @Operation(summary = "邮箱验证码登录")
     public Result<LoginVO> loginByCode(@Valid @RequestBody CodeLoginRequest request,
                                        HttpServletRequest servletRequest) {
@@ -87,6 +93,7 @@ public class AuthController {
     }
 
     @PostMapping("/email/send-code")
+    @RateLimit(key = "auth:send-code", limit = 5, windowSeconds = 60)
     @Operation(summary = "发送邮箱验证码")
     public Result<Void> sendCode(@Valid @RequestBody SendCodeRequest request, HttpServletRequest servletRequest) {
         emailCodeService.sendCode(request.getEmail(), request.getScene(), IpUtils.getClientIp(servletRequest));
@@ -94,6 +101,7 @@ public class AuthController {
     }
 
     @PostMapping("/password/reset")
+    @RateLimit(key = "auth:reset-password", limit = 5, windowSeconds = 60)
     @Operation(summary = "通过邮箱验证码重置密码")
     public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
@@ -102,6 +110,7 @@ public class AuthController {
 
     @PostMapping("/password/change")
     @SaCheckLogin
+    @RateLimit(key = "auth:change-password", limit = 5, windowSeconds = 60, byUser = true)
     @Operation(summary = "修改当前账号密码")
     public Result<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(request);
@@ -140,6 +149,7 @@ public class AuthController {
 
     @PostMapping("/email/change")
     @SaCheckLogin
+    @RateLimit(key = "auth:change-email", limit = 5, windowSeconds = 60, byUser = true)
     @Operation(summary = "通过邮箱验证码修改绑定邮箱")
     public Result<UserVO> changeEmail(@Valid @RequestBody ChangeEmailRequest request) {
         return Result.ok(authService.changeEmail(request));
@@ -147,6 +157,7 @@ public class AuthController {
 
     @PostMapping("/username/change")
     @SaCheckLogin
+    @RateLimit(key = "auth:change-username", limit = 5, windowSeconds = 60, byUser = true)
     @Operation(summary = "通过邮箱验证码修改登录用户名")
     public Result<UserVO> changeUsername(@Valid @RequestBody ChangeUsernameRequest request) {
         return Result.ok(authService.changeUsername(request));

@@ -5,6 +5,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.service.CommentService;
 import com.noframe.comment.vo.CommentVO;
+import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,6 +39,7 @@ public class ArticleCommentController {
 
     @PostMapping("/comments")
     @SaCheckLogin
+    @RateLimit(key = "comment:create", limit = 20, windowSeconds = 60, byUser = true)
     @Operation(summary = "发表评论或回复（需审核）")
     public Result<Void> create(@Valid @RequestBody CreateCommentRequest request) {
         commentService.create(StpUtil.getLoginIdAsLong(), request);

@@ -3,6 +3,7 @@ package com.noframe.file.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.Result;
 import com.noframe.file.dto.CompleteUploadRequest;
 import com.noframe.file.dto.UploadPolicyRequest;
@@ -41,6 +42,7 @@ public class UserFileController {
     private final FileService fileService;
 
     @PostMapping("/upload-policy")
+    @RateLimit(key = "file:upload-policy", limit = 30, windowSeconds = 60, byUser = true)
     @Operation(summary = "申请上传凭证")
     public Result<UploadPolicyVO> uploadPolicy(@Valid @RequestBody UploadPolicyRequest request) {
         if (!ALLOWED_CATEGORIES.contains(request.getCategory())) {
@@ -51,6 +53,7 @@ public class UserFileController {
     }
 
     @PostMapping("/local-upload")
+    @RateLimit(key = "file:local-upload", limit = 30, windowSeconds = 60, byUser = true)
     @Operation(summary = "本地存储模式上传文件")
     public Result<Map<String, String>> localUpload(@RequestParam("ticket") String ticket,
                                                    @RequestPart("file") MultipartFile file) {
@@ -58,6 +61,7 @@ public class UserFileController {
     }
 
     @PostMapping("/complete")
+    @RateLimit(key = "file:complete", limit = 30, windowSeconds = 60, byUser = true)
     @Operation(summary = "上传完成，保存文件记录")
     public Result<FileVO> complete(@Valid @RequestBody CompleteUploadRequest request) {
         return Result.ok(fileService.completeUpload(request.getTicket(), StpUtil.getLoginIdAsLong()));
