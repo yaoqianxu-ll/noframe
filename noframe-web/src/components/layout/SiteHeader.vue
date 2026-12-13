@@ -98,7 +98,6 @@
               <span class="chat-toast-avatar">
                 <img v-if="chatToast.senderAvatar" :src="chatToast.senderAvatar" alt="" />
                 <template v-else>{{ chatToast.senderNickname.slice(0, 1).toUpperCase() }}</template>
-                <span class="chat-toast-badge"><MessageSquare :size="9" /></span>
               </span>
               <span class="chat-toast-body">
                 <span class="chat-toast-title">
@@ -537,7 +536,8 @@ onBeforeUnmount(() => {
   width: 38px;
   height: 38px;
   flex: none;
-  border-radius: 999px;
+  overflow: hidden;
+  border-radius: 50%;
   border: 1px solid rgb(var(--acid-rgb) / 0.45);
   background: rgb(var(--acid-rgb) / 0.12);
   color: rgb(var(--acid-rgb));
@@ -545,23 +545,12 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 .chat-toast-avatar > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 50%;
   object-fit: cover;
-}
-.chat-toast-badge {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: 2px solid rgb(var(--ink-rgb));
-  background: rgb(var(--acid-rgb));
-  color: rgb(var(--on-acid-rgb));
 }
 .chat-toast-body {
   display: flex;
