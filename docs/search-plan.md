@@ -137,6 +137,14 @@ EASY_ES_PASSWORD=
 
 ## 9. 验证
 
+后端启动日志出现下面这行，表示 Easy-Es 已成功连上 Elasticsearch：
+
+```text
+Elasticsearch client connected successfully, address=localhost:9200
+```
+
+若出现 `Elasticsearch client connection failed`，搜索会自动回退 MySQL，请检查 ES 地址与容器状态。
+
 ```bash
 # 索引状态
 curl "http://localhost:9200/_cat/indices?v"

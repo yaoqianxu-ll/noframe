@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.easyes.core.conditions.select.LambdaEsQueryWrapper;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -45,12 +46,25 @@ public class SearchIndexService {
     private final BlogNoteMapper noteMapper;
     private final BlogProjectMapper projectMapper;
 
+    @Value("${easy-es.address:localhost:9200}")
+    private String esAddress;
+
     /**
-     * 启动后异步补齐索引，首次部署即可检索已有内容；ES 不可用时静默跳过。
+     * 启动后先探测 Elasticsearch 连接并打印状态，再异步补齐索引。
      */
     @EventListener(ApplicationReadyEvent.class)
     public void warmUp() {
-        if (!enabled()) {
+        SearchDocumentMapper mapper = mapperProvider.getIfAvailable();
+        if (mapper == null) {
+            log.info("Easy-Es disabled, site search will use MySQL fallback");
+            return;
+        }
+        try {
+            mapper.existsIndex("noframe_search");
+            log.info("Elasticsearch client connected successfully, address={}", esAddress);
+        } catch (Exception e) {
+            log.warn("Elasticsearch client connection failed, site search will use MySQL fallback: {}",
+                    e.getMessage());
             return;
         }
         CompletableFuture.runAsync(this::syncIfEmpty);
