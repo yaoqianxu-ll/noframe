@@ -47,24 +47,45 @@
         </RouterLink>
         <NotificationBell v-if="auth.isLoggedIn" />
         <RouterLink v-if="!auth.isLoggedIn" to="/login" class="login-link">登录</RouterLink>
-        <div
-          v-else
-          ref="avatarWrap"
-          class="avatar-wrap"
-          @mouseenter="avatarMenuOpen = true"
-          @mouseleave="avatarMenuOpen = false"
-        >
-          <button
-            type="button"
-            class="avatar"
-            :title="auth.displayName"
-            aria-haspopup="menu"
-            :aria-expanded="avatarMenuOpen"
-            @click.stop="avatarMenuOpen = !avatarMenuOpen"
+        <div v-else class="avatar-area">
+          <div
+            ref="avatarWrap"
+            class="avatar-wrap"
+            @mouseenter="avatarMenuOpen = true"
+            @mouseleave="avatarMenuOpen = false"
           >
-            <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
-            <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
-          </button>
+            <button
+              type="button"
+              class="avatar"
+              :title="auth.displayName"
+              aria-haspopup="menu"
+              :aria-expanded="avatarMenuOpen"
+              @click.stop="avatarMenuOpen = !avatarMenuOpen"
+            >
+              <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
+              <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
+            </button>
+            <Transition name="avatar-menu">
+              <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
+                <div class="avatar-menu-head">
+                  <strong>{{ auth.displayName }}</strong>
+                  <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
+                </div>
+                <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
+                  <UserRound :size="15" />
+                  个人主页
+                </RouterLink>
+                <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
+                  <FileText :size="15" />
+                  我的发布
+                </RouterLink>
+                <RouterLink to="/friends" role="menuitem" @click="avatarMenuOpen = false">
+                  <Users :size="15" />
+                  我的好友列表
+                </RouterLink>
+              </div>
+            </Transition>
+          </div>
           <Transition name="chat-toast">
             <button
               v-if="chatToast"
@@ -86,26 +107,6 @@
               </span>
               <MessageSquare :size="15" class="chat-toast-icon" />
             </button>
-          </Transition>
-          <Transition name="avatar-menu">
-            <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
-              <div class="avatar-menu-head">
-                <strong>{{ auth.displayName }}</strong>
-                <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
-              </div>
-              <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
-                <UserRound :size="15" />
-                个人主页
-              </RouterLink>
-              <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
-                <FileText :size="15" />
-                我的发布
-              </RouterLink>
-              <RouterLink to="/friends" role="menuitem" @click="avatarMenuOpen = false">
-                <Users :size="15" />
-                我的好友列表
-              </RouterLink>
-            </div>
           </Transition>
         </div>
         <button class="menu-btn" aria-label="打开菜单" @click="menuOpen = !menuOpen">
@@ -453,6 +454,11 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.avatar-area {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 .avatar-wrap {
   position: relative;
