@@ -47,45 +47,46 @@
         </RouterLink>
         <NotificationBell v-if="auth.isLoggedIn" />
         <RouterLink v-if="!auth.isLoggedIn" to="/login" class="login-link">登录</RouterLink>
-        <div v-else class="avatar-area">
-          <div
-            ref="avatarWrap"
-            class="avatar-wrap"
-            @mouseenter="avatarMenuOpen = true"
-            @mouseleave="avatarMenuOpen = false"
+        <div
+          v-else
+          ref="avatarWrap"
+          class="avatar-wrap"
+          @mouseenter="avatarMenuOpen = true"
+          @mouseleave="avatarMenuOpen = false"
+        >
+          <button
+            type="button"
+            class="avatar"
+            :title="auth.displayName"
+            aria-haspopup="menu"
+            :aria-expanded="avatarMenuOpen"
+            @click.stop="avatarMenuOpen = !avatarMenuOpen"
           >
-            <button
-              type="button"
-              class="avatar"
-              :title="auth.displayName"
-              aria-haspopup="menu"
-              :aria-expanded="avatarMenuOpen"
-              @click.stop="avatarMenuOpen = !avatarMenuOpen"
-            >
-              <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
-              <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
-            </button>
-            <Transition name="avatar-menu">
-              <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
-                <div class="avatar-menu-head">
-                  <strong>{{ auth.displayName }}</strong>
-                  <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
-                </div>
-                <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
-                  <UserRound :size="15" />
-                  个人主页
-                </RouterLink>
-                <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
-                  <FileText :size="15" />
-                  我的发布
-                </RouterLink>
-                <RouterLink to="/friends" role="menuitem" @click="avatarMenuOpen = false">
-                  <Users :size="15" />
-                  我的好友列表
-                </RouterLink>
+            <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" />
+            <span v-else>{{ auth.displayName.slice(0, 1).toUpperCase() }}</span>
+          </button>
+          <Transition name="avatar-menu">
+            <div v-if="avatarMenuOpen" class="avatar-menu" role="menu">
+              <div class="avatar-menu-head">
+                <strong>{{ auth.displayName }}</strong>
+                <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
               </div>
-            </Transition>
-          </div>
+              <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
+                <UserRound :size="15" />
+                个人主页
+              </RouterLink>
+              <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
+                <FileText :size="15" />
+                我的发布
+              </RouterLink>
+              <RouterLink to="/friends" role="menuitem" @click="avatarMenuOpen = false">
+                <Users :size="15" />
+                我的好友列表
+              </RouterLink>
+            </div>
+          </Transition>
+        </div>
+        <Teleport to="body">
           <Transition name="chat-toast">
             <button
               v-if="chatToast"
@@ -108,7 +109,7 @@
               <MessageSquare :size="15" class="chat-toast-icon" />
             </button>
           </Transition>
-        </div>
+        </Teleport>
         <button class="menu-btn" aria-label="打开菜单" @click="menuOpen = !menuOpen">
           <X v-if="menuOpen" :size="20" />
           <Menu v-else :size="20" />
@@ -455,23 +456,18 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: cover;
 }
-.avatar-area {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
 .avatar-wrap {
   position: relative;
 }
 .chat-toast {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-  z-index: 70;
+  position: fixed;
+  top: 92px;
+  right: 24px;
+  z-index: 210;
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 288px;
+  width: 300px;
   max-width: calc(100vw - 32px);
   padding: 10px 12px;
   border: 1px solid rgb(var(--acid-rgb) / 0.45);
@@ -479,19 +475,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s, transform 0.2s;
-}
-.chat-toast::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  right: 14px;
-  width: 10px;
-  height: 10px;
-  transform: rotate(45deg);
-  border-left: 1px solid rgb(var(--acid-rgb) / 0.45);
-  border-top: 1px solid rgb(var(--acid-rgb) / 0.45);
-  background: rgb(var(--ink-rgb));
+  transition: border-color 0.2s;
 }
 .chat-toast:hover {
   border-color: rgb(var(--acid-rgb));
@@ -556,16 +540,18 @@ onBeforeUnmount(() => {
 }
 .chat-toast-enter-active,
 .chat-toast-leave-active {
-  transition: opacity 0.18s, transform 0.18s;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .chat-toast-enter-from,
 .chat-toast-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateX(calc(100% + 32px));
 }
 @media (max-width: 640px) {
   .chat-toast {
-    width: 240px;
+    top: 84px;
+    right: 16px;
+    width: calc(100vw - 32px);
   }
 }
 .avatar-menu {
