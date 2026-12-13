@@ -95,7 +95,7 @@
               aria-label="打开新消息"
               @click="openChatToast"
             >
-              <span class="chat-toast-avatar">
+              <span class="chat-toast-avatar avatar">
                 <img v-if="chatToast.senderAvatar" :src="chatToast.senderAvatar" alt="" />
                 <template v-else>{{ chatToast.senderNickname.slice(0, 1).toUpperCase() }}</template>
               </span>
@@ -530,28 +530,8 @@ onBeforeUnmount(() => {
     0 0 0 1px rgb(var(--acid-rgb) / 0.12);
 }
 .chat-toast-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
   flex: none;
   margin-top: 1px;
-  overflow: hidden;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--acid-rgb) / 0.4);
-  background: rgb(var(--acid-rgb) / 0.14);
-  color: rgb(var(--acid-rgb));
-  font-size: 13px;
-  font-weight: 700;
-}
-.chat-toast-avatar > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
 }
 .chat-toast-body {
   display: flex;
