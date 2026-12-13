@@ -33,6 +33,16 @@
                 <n-button :loading="testingMail" @click="sendTestMailAction">保存并发送测试邮件</n-button>
               </div>
             </div>
+            <div v-if="group.key === 'alert'" class="mail-panel">
+              <div class="storage-hint">
+                告警链路：Prometheus → Alertmanager → 后端 → 飞书 / 钉钉。
+                启用并填写 Webhook 地址后生效；留空则回退到 deploy/.env 的 ALERT_WEBHOOK_* 配置。
+                Webhook 地址与加签密钥不会回显；Alertmanager 调用后端所用的 ALERT_WEBHOOK_TOKEN 仍需在 deploy/.env 配置。
+              </div>
+              <div class="mail-test">
+                <n-button :loading="testingAlert" @click="sendTestAlertAction">保存并发送测试告警</n-button>
+              </div>
+            </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
                 <div class="config-label">
@@ -97,7 +107,7 @@ import {
   NTabs,
   useMessage,
 } from 'naive-ui'
-import { getSiteConfigs, sendTestMail, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
+import { getSiteConfigs, sendTestAlert, sendTestMail, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
 import { uploadFile } from '@/api/files'
 
 const message = useMessage()
@@ -109,6 +119,7 @@ const configs = ref<SiteConfigVO[]>([])
 const values = reactive<Record<string, string>>({})
 const testEmail = ref('')
 const testingMail = ref(false)
+const testingAlert = ref(false)
 
 const groupOrder = [
   { key: 'basic', label: '基本配置' },
@@ -119,6 +130,7 @@ const groupOrder = [
   { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
   { key: 'storage', label: '存储配置' },
+  { key: 'alert', label: '告警配置' },
   { key: 'other', label: '其他配置' },
 ]
 
@@ -186,6 +198,22 @@ async function sendTestMailAction() {
     message.error((e as Error).message)
   } finally {
     testingMail.value = false
+  }
+}
+
+async function sendTestAlertAction() {
+  testingAlert.value = true
+  try {
+    // 先保存当前配置，确保测试使用最新告警参数
+    await updateSiteConfigs(
+      configs.value.map((item) => ({ configKey: item.configKey, configValue: values[item.configKey] ?? '' })),
+    )
+    await sendTestAlert()
+    message.success('测试告警已发送，请检查飞书 / 钉钉')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    testingAlert.value = false
   }
 }
 

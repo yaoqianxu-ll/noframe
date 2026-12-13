@@ -2,6 +2,7 @@ package com.noframe.observability;
 
 import com.noframe.common.exception.BusinessException;
 import com.noframe.config.NoframeProperties;
+import com.noframe.site.service.SiteConfigService;
 import com.noframe.webhook.entity.UserWebhook;
 import com.noframe.webhook.service.WebhookSender;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class AlertWebhookService {
 
     private final NoframeProperties properties;
     private final WebhookSender webhookSender;
+    private final SiteConfigService siteConfigService;
 
     public void handle(String authorization, AlertmanagerPayload payload) {
         verifyToken(authorization);
@@ -36,21 +38,54 @@ public class AlertWebhookService {
         }
         String title = buildTitle(payload);
         String content = truncate(buildContent(payload));
-        NoframeProperties.Alert alert = properties.getAlert();
-        if (!alert.isEnabled() || !StringUtils.hasText(alert.getWebhookUrl())) {
+        SiteConfigService.AlertSettings alert = resolveSettings();
+        if (!alert.enabled() || !StringUtils.hasText(alert.webhookUrl())) {
             log.info("告警转发未启用：{} | {}", title, content);
             return;
         }
         try {
-            UserWebhook webhook = new UserWebhook();
-            webhook.setType(alert.getType());
-            webhook.setWebhookUrl(alert.getWebhookUrl());
-            webhook.setSecret(alert.getSecret());
-            webhookSender.send(webhook, title, content, payload.externalURL());
+            send(alert, title, content, payload.externalURL());
         } catch (RuntimeException e) {
             // 转发失败不向 Alertmanager 抛错，避免无效机器人地址导致无限重试
             log.warn("告警转发失败: {}", e.getMessage());
         }
+    }
+
+    /**
+     * 后台「系统配置 → 告警配置」的测试入口，失败时直接返回原因。
+     */
+    public void sendTest() {
+        SiteConfigService.AlertSettings alert = resolveSettings();
+        if (!alert.enabled() || !StringUtils.hasText(alert.webhookUrl())) {
+            throw new BusinessException(400, "请先在系统配置中启用告警并填写 Webhook 地址");
+        }
+        try {
+            send(alert, "NOFRAME 告警测试",
+                    "这是一条来自 NOFRAME 管理后台的测试告警。收到即表示 Webhook 配置已生效。", null);
+        } catch (RuntimeException e) {
+            throw new BusinessException(500, "测试告警发送失败：" + e.getMessage());
+        }
+    }
+
+    private void send(SiteConfigService.AlertSettings alert, String title, String content, String link) {
+        UserWebhook webhook = new UserWebhook();
+        webhook.setType(alert.type() == null ? "" : alert.type().trim().toUpperCase());
+        webhook.setWebhookUrl(alert.webhookUrl().trim());
+        webhook.setSecret(alert.secret() == null ? "" : alert.secret().trim());
+        webhookSender.send(webhook, title, content, link);
+    }
+
+    /**
+     * 系统配置优先；Webhook 地址留空时回退到环境变量，兼容已有部署。
+     */
+    private SiteConfigService.AlertSettings resolveSettings() {
+        SiteConfigService.AlertSettings db = siteConfigService.getAlertSettings();
+        if (StringUtils.hasText(db.webhookUrl())) {
+            return db;
+        }
+        NoframeProperties.Alert env = properties.getAlert();
+        return new SiteConfigService.AlertSettings(env.isEnabled(), env.getType(),
+                env.getWebhookUrl(), env.getSecret());
     }
 
     private void verifyToken(String authorization) {

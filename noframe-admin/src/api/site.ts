@@ -101,6 +101,10 @@ export function sendTestMail(email: string) {
   return request<void>({ url: '/admin/mail/test', method: 'POST', data: { email } })
 }
 
+export function sendTestAlert() {
+  return request<void>({ url: '/admin/site/configs/alert/test', method: 'POST', timeout: 30000 })
+}
+
 export function getFooter() {
   return request<FooterVO>({ url: '/site/footer' })
 }

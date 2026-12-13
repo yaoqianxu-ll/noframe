@@ -256,6 +256,7 @@ docker compose logs -f mysql
 | 上传失败（OSS） | 检查 Bucket CORS、STS/AccessKey 权限与 `OSS_PUBLIC_BASE_URL` |
 | 数据库连接失败 | 确认 `.env` 密码与 MySQL 数据卷初始化状态 |
 | 前端 404 | Nginx `try_files` 是否包含 `$uri/index.html` |
+| 管理员丢失两步验证 | 登录页点击「用绑定邮箱验证码重置两步验证」；邮箱不可用时在服务器执行 `deploy/backup/reset-2fa.sh admin` |
 
 ## 10. 可观测性
 
@@ -276,14 +277,17 @@ docker compose --profile observability up -d
 - 三个 Web 端口默认只绑定 `127.0.0.1`，远程查看请使用 SSH 隧道，不要直接暴露到公网；
 - 指标覆盖 HTTP 流量与 P95、JVM 堆 / GC、HikariCP 连接池、慢 SQL、WebSocket 在线用户、RabbitMQ 队列积压；
 - 慢 SQL 阈值由 `SQL_SLOW_THRESHOLD_MS` 控制（默认 500ms），日志只记录 Mapper 语句 ID，不记录参数；
-- 告警链路：Prometheus → Alertmanager → 后端 `/api/v1/internal/alerts/alertmanager` → 飞书 / 钉钉。需要在 `.env` 中设置：
+- 告警链路：Prometheus → Alertmanager → 后端 `/api/v1/internal/alerts/alertmanager` → 飞书 / 钉钉；
+- 飞书 / 钉钉的启用状态、类型、Webhook 地址与加签密钥可在管理后台「系统配置 → 告警配置」维护，保存后可直接发送测试告警；
+- Webhook 地址留空时回退到 `.env` 的 `ALERT_WEBHOOK_*`；接收端令牌必须配置在 `.env`：
 
 ```bash
 ALERT_WEBHOOK_TOKEN=change-this-alert-token   # 必须，Alertmanager 与后端共用
-ALERT_WEBHOOK_ENABLED=true
+# 以下为可选的兜底配置；后台「告警配置」填写后会优先生效
+ALERT_WEBHOOK_ENABLED=false
 ALERT_WEBHOOK_TYPE=DINGTALK                   # 或 FEISHU
-ALERT_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=...
-ALERT_WEBHOOK_SECRET=                          # 机器人加签密钥，可选
+ALERT_WEBHOOK_URL=
+ALERT_WEBHOOK_SECRET=
 ```
 
 ## 11. 安全检查

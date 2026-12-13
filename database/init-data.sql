@@ -125,6 +125,15 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('mail', 'mail_from', '', 'text', '发件人邮箱', 6),
     ('mail', 'mail_ssl', 'true', 'boolean', '是否使用 SSL（关闭则使用 STARTTLS）', 7);
 -- ------------------------------------------------------------
+-- 告警配置（Prometheus / Alertmanager 告警转发到飞书 / 钉钉）
+-- Webhook 地址或密钥留空时回退到环境变量 ALERT_WEBHOOK_*
+-- ------------------------------------------------------------
+INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES
+    ('alert', 'alert_webhook_enabled', 'false', 'boolean', '是否启用告警转发', 1),
+    ('alert', 'alert_webhook_type', 'DINGTALK', 'text', '机器人类型：FEISHU 或 DINGTALK', 2),
+    ('alert', 'alert_webhook_url', '', 'password', '机器人 Webhook 地址（已配置时不会回显，留空表示不修改）', 3),
+    ('alert', 'alert_webhook_secret', '', 'password', '机器人加签密钥（可选，已配置时不会回显）', 4);
+-- ------------------------------------------------------------
 -- 安全配置（登录有效期 / 无操作超时）
 -- ------------------------------------------------------------
 INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES

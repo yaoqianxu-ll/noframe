@@ -179,7 +179,7 @@ CREATE TABLE `sys_email_code` (
 DROP TABLE IF EXISTS `sys_site_config`;
 CREATE TABLE `sys_site_config` (
     `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `config_group` VARCHAR(32)  NOT NULL COMMENT '配置分组：basic/copyright/filing/seo/map/other/storage/mail/security',
+    `config_group` VARCHAR(32)  NOT NULL COMMENT '配置分组：basic/copyright/filing/seo/map/other/storage/mail/security/alert',
     `config_key`   VARCHAR(64)  NOT NULL COMMENT '配置键',
     `config_value` TEXT COMMENT '配置值',
     `config_type`  VARCHAR(16)  NOT NULL DEFAULT 'text' COMMENT '值类型：text/textarea/image/boolean/number/json',

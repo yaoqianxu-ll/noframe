@@ -32,8 +32,10 @@ public class SiteConfigService {
     private static final String STORAGE_GROUP = "storage";
     private static final String MAIL_GROUP = "mail";
     private static final String SECURITY_GROUP = "security";
+    private static final String ALERT_GROUP = "alert";
     private static final java.util.Set<String> SECRET_KEYS =
-            java.util.Set.of("oss_access_key_secret", "mail_password");
+            java.util.Set.of("oss_access_key_secret", "mail_password",
+                    "alert_webhook_url", "alert_webhook_secret");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
@@ -49,9 +51,9 @@ public class SiteConfigService {
         Map<String, Map<String, String>> grouped = new LinkedHashMap<>();
         GROUP_ORDER.forEach(group -> grouped.put(group, new LinkedHashMap<>()));
         for (SysSiteConfig config : configs) {
-            // 存储 / 邮件配置包含密钥，安全配置仅后台可见，禁止下发到前台
+            // 存储 / 邮件 / 告警配置包含密钥，安全配置仅后台可见，禁止下发到前台
             if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())
-                    || SECURITY_GROUP.equals(config.getConfigGroup())) {
+                    || SECURITY_GROUP.equals(config.getConfigGroup()) || ALERT_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())
@@ -85,6 +87,25 @@ public class SiteConfigService {
                     .set(SysSiteConfig::getConfigValue, item.getConfigValue() == null ? "" : item.getConfigValue()));
         }
         sessionConfigService.apply();
+    }
+
+    /**
+     * 告警转发配置：优先读取系统配置，Webhook 地址为空时回退到环境变量。
+     */
+    public AlertSettings getAlertSettings() {
+        Map<String, String> values = new LinkedHashMap<>();
+        configMapper.selectList(new LambdaQueryWrapper<SysSiteConfig>()
+                        .eq(SysSiteConfig::getConfigGroup, ALERT_GROUP))
+                .forEach(config -> values.put(config.getConfigKey(),
+                        config.getConfigValue() == null ? "" : config.getConfigValue()));
+        return new AlertSettings(
+                parseBoolean(values.get("alert_webhook_enabled"), false),
+                values.getOrDefault("alert_webhook_type", "DINGTALK"),
+                values.getOrDefault("alert_webhook_url", ""),
+                values.getOrDefault("alert_webhook_secret", ""));
+    }
+
+    public record AlertSettings(boolean enabled, String type, String webhookUrl, String secret) {
     }
 
     /**
