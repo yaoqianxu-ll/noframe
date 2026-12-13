@@ -33,4 +33,7 @@ public class UserProfileVO {
 
     /** 已发布文章数 */
     private Long articleCount;
+
+    /** IP 属地（省份简称），无法识别时为空 */
+    private String location;
 }

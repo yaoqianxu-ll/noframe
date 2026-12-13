@@ -11,6 +11,7 @@ export interface UserProfileVO {
   lastOnlineTime?: string
   createTime: string
   articleCount: number
+  location?: string
 }
 
 export function getUserProfile(id: number) {

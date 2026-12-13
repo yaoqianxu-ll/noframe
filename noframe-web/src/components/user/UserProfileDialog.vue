@@ -20,6 +20,7 @@
               <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
               <div class="tags">
                 <span :class="{ online: profile.online }">{{ profile.online ? '当前在线' : lastOnlineLabel }}</span>
+                <span v-if="profile.location">IP 属地 {{ profile.location }}</span>
                 <span>{{ profile.articleCount || 0 }} 篇文章</span>
               </div>
             </div>
