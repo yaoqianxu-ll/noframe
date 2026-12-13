@@ -630,6 +630,26 @@ CREATE TABLE `sys_notification` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户通知表';
 
 -- ------------------------------------------------------------
+-- 文章推送 Webhook
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `sys_user_webhook`;
+CREATE TABLE `sys_user_webhook` (
+    `id`               BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`          BIGINT        NOT NULL COMMENT '用户 ID',
+    `type`             VARCHAR(16)   NOT NULL COMMENT '机器人类型：FEISHU/DINGTALK',
+    `webhook_url`      VARCHAR(1000) NOT NULL COMMENT 'Webhook 地址',
+    `secret`           VARCHAR(255)  NOT NULL DEFAULT '' COMMENT '签名密钥',
+    `enabled`          TINYINT       NOT NULL DEFAULT 1 COMMENT '是否启用：1是 0否',
+    `last_push_time`   DATETIME      DEFAULT NULL COMMENT '最近推送时间',
+    `last_push_status` TINYINT       DEFAULT NULL COMMENT '最近推送结果：1成功 0失败',
+    `create_time`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_user_webhook_user` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户文章推送 Webhook 配置';
+
+-- ------------------------------------------------------------
 -- 访问统计
 -- ------------------------------------------------------------
 

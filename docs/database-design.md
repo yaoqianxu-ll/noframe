@@ -67,6 +67,7 @@
 | `chat_message` | 消息（TEXT / IMAGE / ARTICLE / SYSTEM），`client_msg_id` 幂等 | `uk_client_msg_id`、`idx_room_id, id` |
 | `sys_notice` | 管理端通知 / 公告 | `idx_status, publish_time` |
 | `sys_notification` | 用户通知（审核、协作、入群邀请、公告） | `idx_user_id, read_status, id`、`idx_biz_type, biz_id` |
+| `sys_user_webhook` | 用户文章推送 Webhook（飞书 / 钉钉） | `uk_user_id` |
 
 ### 互动与统计
 

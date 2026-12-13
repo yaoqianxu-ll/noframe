@@ -1,6 +1,6 @@
 # ============================================================
 # NOFRAME 边缘 Nginx：HTTP -> HTTPS、博客 / 管理后台双域名
-# /api、/uploads、/sitemap.xml、/robots.txt 统一转发到后端
+# /api、/uploads、/sitemap.xml、/robots.txt、/feed.xml、/atom.xml 统一转发到后端
 # ============================================================
 
 upstream noframe_server {
@@ -90,6 +90,24 @@ server {
 
     location = /robots.txt {
         proxy_pass http://noframe_server/robots.txt;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /feed.xml {
+        proxy_pass http://noframe_server/feed.xml;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /rss.xml {
+        proxy_pass http://noframe_server/rss.xml;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /atom.xml {
+        proxy_pass http://noframe_server/atom.xml;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
     }

@@ -104,6 +104,7 @@ docker compose --env-file .env up -d --build
 > ```bash
 > docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261211_social_realtime.sql
 > docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261212_chat_private_key.sql
+> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261213_article_webhook_push.sql
 > ```
 >
 > 如需重建数据库：`docker compose down -v`（会删除全部数据）。

@@ -8,6 +8,7 @@ import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.entity.BlogArticleCollaborator;
 import com.noframe.article.entity.BlogArticleInvite;
 import com.noframe.article.entity.BlogArticleTag;
+import com.noframe.article.event.ArticlePublishedEvent;
 import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleInviteMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
@@ -28,6 +29,7 @@ import com.noframe.tag.vo.TagVO;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -54,6 +56,7 @@ public class ArticleService {
     private final BlogArticleInviteMapper inviteMapper;
     private final NotificationService notificationService;
     private final SearchIndexService searchIndexService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
@@ -180,12 +183,16 @@ public class ArticleService {
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
         searchIndexService.syncArticleAfterCommit(article.getId());
+        if (isPublic(article)) {
+            publishArticlePublished(article);
+        }
         return toVO(article, true);
     }
 
     @Transactional
     public ArticleVO update(Long id, ArticleRequest request) {
         BlogArticle article = getOrThrow(id);
+        boolean wasPublic = isPublic(article);
         validateCategory(request.getCategoryId());
         applyRequest(article, request);
         if (article.getReviewStatus() == null) {
@@ -197,6 +204,9 @@ public class ArticleService {
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
         searchIndexService.syncArticleAfterCommit(id);
+        if (!wasPublic && isPublic(article)) {
+            publishArticlePublished(article);
+        }
         return toVO(article, true);
     }
 
@@ -214,16 +224,25 @@ public class ArticleService {
 
     public void updateStatus(Long id, Integer status) {
         BlogArticle article = getOrThrow(id);
+        boolean wasPublic = isPublic(article);
         LambdaUpdateWrapper<BlogArticle> wrapper = new LambdaUpdateWrapper<BlogArticle>()
                 .eq(BlogArticle::getId, id)
                 .set(BlogArticle::getStatus, status);
+        LocalDateTime publishTime = article.getPublishTime();
         if (status == 1) {
             wrapper.set(BlogArticle::getReviewStatus, 2);
-            if (article.getPublishTime() == null) {
-                wrapper.set(BlogArticle::getPublishTime, LocalDateTime.now());
+            if (publishTime == null) {
+                publishTime = LocalDateTime.now();
+                wrapper.set(BlogArticle::getPublishTime, publishTime);
             }
         }
         articleMapper.update(null, wrapper);
+        if (!wasPublic && status == 1) {
+            article.setStatus(1);
+            article.setReviewStatus(2);
+            article.setPublishTime(publishTime);
+            publishArticlePublished(article);
+        }
         searchIndexService.syncArticleAfterCommit(id);
     }
 
@@ -385,6 +404,7 @@ public class ArticleService {
         if (article.getReviewStatus() == null || article.getReviewStatus() != 1) {
             throw new BusinessException("该文章不在待审核状态");
         }
+        boolean wasPublic = isPublic(article);
         LocalDateTime now = LocalDateTime.now();
         String reviewRemark = remark == null ? "" : remark.trim();
         article.setReviewStatus(pass ? 2 : 3);
@@ -397,6 +417,9 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
         searchIndexService.syncArticleAfterCommit(id);
+        if (!wasPublic && isPublic(article)) {
+            publishArticlePublished(article);
+        }
 
         String title = pass ? "文章审核通过" : "文章审核未通过";
         String content = pass
@@ -441,6 +464,11 @@ public class ArticleService {
     private boolean isPublic(BlogArticle article) {
         return article.getStatus() != null && article.getStatus() == 1
                 && article.getReviewStatus() != null && article.getReviewStatus() == 2;
+    }
+
+    private void publishArticlePublished(BlogArticle article) {
+        eventPublisher.publishEvent(new ArticlePublishedEvent(article.getId(), article.getTitle(),
+                article.getSlug(), article.getSummary(), article.getPublishTime()));
     }
 
     private void increaseViewCount(Long id) {

@@ -249,6 +249,17 @@ curl http://localhost:8080/api/v1/admin/users \
 | POST | `/api/v1/notifications/{id}/read` | 单条已读 |
 | POST | `/api/v1/notifications/read-all` | 全部已读 |
 
+### 文章推送 Webhook（登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/webhooks/me` | 获取当前用户的推送配置（密钥不回显） |
+| PUT | `/api/v1/webhooks/me` | 保存配置；`type` 为 `FEISHU` / `DINGTALK`，`url` 仅允许官方机器人域名 |
+| DELETE | `/api/v1/webhooks/me` | 删除配置 |
+| POST | `/api/v1/webhooks/me/test` | 发送测试消息 |
+
+> 文章首次发布（含审核通过、后台直接发布）后，服务端发布事件并经 RabbitMQ `noframe.article.exchange` 异步推送到所有启用配置的群机器人。
+
 ### 通知管理（ADMIN / SUPER_ADMIN）
 
 | 方法 | 路径 | 说明 |

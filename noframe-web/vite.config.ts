@@ -23,6 +23,18 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
       },
+      '/feed.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/rss.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/atom.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
       '/ws': {
         target: wsTarget,
         changeOrigin: true,
@@ -38,6 +50,18 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/uploads': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/feed.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/rss.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/atom.xml': {
         target: apiTarget,
         changeOrigin: true,
       },

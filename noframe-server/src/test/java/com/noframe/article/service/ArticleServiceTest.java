@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.entity.BlogArticle;
+import com.noframe.article.event.ArticlePublishedEvent;
 import com.noframe.article.entity.BlogArticleCollaborator;
 import com.noframe.article.entity.BlogArticleTag;
 import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 
@@ -63,6 +65,8 @@ class ArticleServiceTest {
     private NotificationService notificationService;
     @Mock
     private SearchIndexService searchIndexService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private ArticleService service;
 
@@ -77,7 +81,8 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ArticleService(articleMapper, articleTagMapper, tagMapper, categoryMapper,
-                userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService);
+                userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService,
+                eventPublisher);
     }
 
     @Test
@@ -116,6 +121,7 @@ class ArticleServiceTest {
         verify(notificationService).createBatch(argThat(ids -> ids.contains(9L)),
                 eq("ARTICLE_REVIEW"), eq("文章审核通过"),
                 contains("待审核文章"), eq("ARTICLE"), eq(2L), eq("/journal/pending-post"));
+        verify(eventPublisher).publishEvent(any(ArticlePublishedEvent.class));
     }
 
     @Test

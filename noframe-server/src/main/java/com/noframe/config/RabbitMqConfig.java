@@ -32,6 +32,12 @@ public class RabbitMqConfig {
     public static final String NOTIFY_DLQ = "noframe.notify.dead.queue";
     public static final String NOTIFY_DEAD_ROUTING_KEY = "notify.dead";
 
+    public static final String ARTICLE_EXCHANGE = "noframe.article.exchange";
+    public static final String ARTICLE_QUEUE = "noframe.article.push.queue";
+    public static final String ARTICLE_ROUTING_KEY = "article.push";
+    public static final String ARTICLE_DLQ = "noframe.article.dead.queue";
+    public static final String ARTICLE_DEAD_ROUTING_KEY = "article.dead";
+
     public static final String DLX_EXCHANGE = "noframe.dlx.exchange";
 
     @Bean
@@ -95,6 +101,35 @@ public class RabbitMqConfig {
     public Binding notifyPushBinding(@Qualifier("notifyPushQueue") Queue queue,
                                      @Qualifier("notifyExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(NOTIFY_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange articleExchange() {
+        return new DirectExchange(ARTICLE_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue articleDeadQueue() {
+        return QueueBuilder.durable(ARTICLE_DLQ).build();
+    }
+
+    @Bean
+    public Binding articleDeadBinding(Queue articleDeadQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(articleDeadQueue).to(deadLetterExchange).with(ARTICLE_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue articlePushQueue() {
+        return QueueBuilder.durable(ARTICLE_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(ARTICLE_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding articlePushBinding(@Qualifier("articlePushQueue") Queue queue,
+                                      @Qualifier("articleExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(ARTICLE_ROUTING_KEY);
     }
 
     /**

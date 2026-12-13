@@ -193,6 +193,84 @@
         </section>
       </div>
 
+      <section class="mt-16 border-t border-paper/10 pt-12">
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <h2 class="font-display text-2xl font-semibold">文章推送</h2>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-fog">
+              配置飞书或钉钉群机器人 Webhook。新文章发布后，系统会通过消息队列异步推送消息到群里。
+            </p>
+          </div>
+          <span
+            class="font-mono text-[10px] uppercase tracking-[0.2em]"
+            :class="webhook?.enabled ? 'text-acid' : 'text-paper/35'"
+          >
+            {{ webhook?.enabled ? 'PUSH ON' : 'PUSH OFF' }}
+          </span>
+        </div>
+
+        <form class="mt-8 max-w-3xl space-y-5" @submit.prevent="saveWebhook">
+          <div class="grid gap-5 md:grid-cols-[200px_1fr]">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">机器人类型</label>
+              <select v-model="webhookForm.type" class="webhook-select">
+                <option value="FEISHU">飞书</option>
+                <option value="DINGTALK">钉钉</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">Webhook 地址</label>
+              <BaseInput
+                v-model="webhookForm.url"
+                type="url"
+                maxlength="1000"
+                placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
+              />
+            </div>
+          </div>
+          <div>
+            <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">签名密钥（可选）</label>
+            <BaseInput
+              v-model="webhookForm.secret"
+              type="password"
+              autocomplete="new-password"
+              maxlength="255"
+              :placeholder="webhook?.secretSet ? '已设置，留空保持不变' : '机器人开启加签时填写'"
+            />
+            <p class="mt-2 text-[11px] leading-relaxed text-paper/35">
+              飞书：群设置 → 群机器人 → 添加自定义机器人；钉钉：群设置 → 机器人 → 自定义。
+              若启用了签名校验，请填写对应密钥；若使用关键词校验，建议将关键词设为 NOFRAME。
+            </p>
+          </div>
+          <label class="flex cursor-pointer items-center gap-3 text-sm text-fog">
+            <input v-model="webhookForm.enabled" type="checkbox" class="h-4 w-4 accent-acid" />
+            启用新文章推送
+          </label>
+          <div class="flex flex-wrap items-center gap-4">
+            <BaseButton type="submit" :loading="savingWebhook">保存配置</BaseButton>
+            <BaseButton
+              type="button"
+              variant="outline"
+              :loading="testingWebhook"
+              :disabled="!webhook || !webhook.enabled"
+              @click="testWebhook"
+            >
+              发送测试
+            </BaseButton>
+            <BaseButton v-if="webhook" type="button" variant="ghost" @click="removeWebhook">删除配置</BaseButton>
+            <span v-if="webhookMessage" class="text-xs" :class="webhookError ? 'text-ember' : 'text-acid'">
+              {{ webhookMessage }}
+            </span>
+          </div>
+          <p v-if="webhook" class="font-mono text-[10px] uppercase tracking-[0.14em] text-paper/30">
+            {{ webhook.enabled ? '已启用' : '已停用' }}
+            <template v-if="webhook.lastPushTime"> · 最近推送 {{ formatDate(webhook.lastPushTime) }}</template>
+            <template v-if="webhook.lastPushStatus != null">
+              · {{ webhook.lastPushStatus === 1 ? '成功' : '失败' }}
+            </template>
+          </p>
+        </form>
+      </section>
     </main>
 
     <Teleport to="body">
@@ -325,6 +403,26 @@
 .avatar-status.rejected {
   color: rgb(var(--ember-rgb));
 }
+.webhook-select {
+  height: 48px;
+  width: 100%;
+  appearance: none;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  background: rgb(var(--ink-rgb));
+  padding: 0 16px;
+  color: rgb(var(--paper-rgb));
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.webhook-select:focus {
+  border-color: rgb(var(--acid-rgb));
+}
+.webhook-select option {
+  background: rgb(var(--ink-rgb));
+  color: rgb(var(--paper-rgb));
+}
 .device-icon {
   display: grid;
   place-items: center;
@@ -445,6 +543,14 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { changeEmail, changePassword, changeUsername, getMyDevices, sendEmailCode, updateProfile, type LoginDeviceVO } from '@/api/auth'
 import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
+import {
+  deleteMyWebhook,
+  getMyWebhook,
+  saveMyWebhook,
+  testMyWebhook,
+  type UserWebhookVO,
+  type WebhookType,
+} from '@/api/webhook'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
@@ -481,6 +587,17 @@ let emailTimer: ReturnType<typeof setInterval> | undefined
 const favorites = ref<ArticleVO[]>([])
 const favoritesLoading = ref(true)
 const favoritesOpen = ref(false)
+const webhook = ref<UserWebhookVO | null>(null)
+const webhookForm = reactive<{ type: WebhookType; url: string; secret: string; enabled: boolean }>({
+  type: 'FEISHU',
+  url: '',
+  secret: '',
+  enabled: true,
+})
+const savingWebhook = ref(false)
+const testingWebhook = ref(false)
+const webhookMessage = ref('')
+const webhookError = ref(false)
 
 watch(favoritesOpen, (open) => {
   document.body.style.overflow = open ? 'hidden' : ''
@@ -510,6 +627,7 @@ onMounted(async () => {
     usernameForm.username = auth.user.username || ''
   }
   await loadDevices()
+  void loadWebhook()
   devicesTimer = setInterval(() => {
     deviceNow.value = Date.now()
   }, 30000)
@@ -671,6 +789,84 @@ function remainingLabel(item: LoginDeviceItem) {
   if (days > 0) return `${days} 天 ${hours} 小时后过期`
   if (hours > 0) return `${hours} 小时 ${minutes} 分后过期`
   return `${Math.max(1, minutes)} 分钟后过期`
+}
+
+async function loadWebhook() {
+  try {
+    const data = await getMyWebhook()
+    webhook.value = data
+    if (data) {
+      webhookForm.type = data.type
+      webhookForm.url = data.url
+      webhookForm.enabled = data.enabled
+      webhookForm.secret = ''
+    }
+  } catch {
+    // 保留当前展示，避免网络抖动清空已加载的配置
+  }
+}
+
+async function saveWebhook() {
+  webhookMessage.value = ''
+  webhookError.value = false
+  const url = webhookForm.url.trim()
+  if (!url) {
+    webhookError.value = true
+    webhookMessage.value = '请填写 Webhook 地址'
+    return
+  }
+  savingWebhook.value = true
+  try {
+    const saved = await saveMyWebhook({
+      type: webhookForm.type,
+      url,
+      secret: webhookForm.secret.trim(),
+      enabled: webhookForm.enabled,
+    })
+    webhook.value = saved
+    webhookForm.url = saved.url
+    webhookForm.secret = ''
+    webhookMessage.value = '推送配置已保存'
+  } catch (e) {
+    webhookError.value = true
+    webhookMessage.value = (e as Error).message
+  } finally {
+    savingWebhook.value = false
+  }
+}
+
+async function testWebhook() {
+  webhookMessage.value = ''
+  webhookError.value = false
+  testingWebhook.value = true
+  try {
+    await testMyWebhook()
+    webhookMessage.value = '测试消息已发送，请查看群消息'
+    await loadWebhook()
+  } catch (e) {
+    webhookError.value = true
+    webhookMessage.value = (e as Error).message
+  } finally {
+    testingWebhook.value = false
+  }
+}
+
+async function removeWebhook() {
+  if (!window.confirm('删除后不再接收新文章推送，确定继续？')) return
+  webhookMessage.value = ''
+  webhookError.value = false
+  try {
+    await deleteMyWebhook()
+    webhook.value = null
+    webhookForm.type = 'FEISHU'
+    webhookForm.url = ''
+    webhookForm.secret = ''
+    webhookForm.enabled = true
+    webhookMessage.value = '推送配置已删除'
+  } catch (e) {
+    webhookError.value = true
+    webhookMessage.value = (e as Error).message
+  }
 }
 
 async function detectDevice() {
