@@ -1042,26 +1042,33 @@ function cancelRecording() {
 }
 
 async function finalizeRecording(mimeType: string) {
-  const duration = Math.max(1, Math.round((Date.now() - recordStartedAt) / 1000))
+  const elapsedDuration = Math.max(1, Math.round((Date.now() - recordStartedAt) / 1000))
   const cancelled = recordCancelled
   const chunks = recordChunks
   recordChunks = []
   releaseRecordingStream()
   mediaRecorder = null
   if (cancelled || chunks.length === 0) return
-  const blob = new Blob(chunks, { type: mimeType || 'audio/webm' })
-  if (!blob.size) return
+  const rawBlob = new Blob(chunks, { type: mimeType || 'audio/webm' })
+  if (!rawBlob.size) return
   uploadingVoice.value = true
   nearBottom = true
   try {
-    const type = blob.type || mimeType || ''
-    const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
-    const file = new File([blob], `voice-${Date.now()}.${extension}`, { type: type || 'audio/webm' })
+    // 浏览器录音常见为 WebM/Opus，iOS Safari 兼容性差；统一转成 WAV 后再上传
+    const converted = await convertToWav(rawBlob).catch(() => null)
+    const uploadBlob = converted?.blob ?? rawBlob
+    const duration = converted ? Math.max(1, Math.round(converted.duration)) : elapsedDuration
+    const type = uploadBlob.type || rawBlob.type || mimeType || 'audio/webm'
+    const extension = type.includes('wav') ? 'wav'
+      : type.includes('mp4') ? 'm4a'
+        : type.includes('ogg') ? 'ogg'
+          : 'webm'
+    const file = new File([uploadBlob], `voice-${Date.now()}.${extension}`, { type })
     const uploaded = await uploadFile(file, 'chat', 'chat-voice')
     await chat.sendMessage({
       msgType: 'VOICE',
       content: uploaded.url,
-      extra: JSON.stringify({ duration, size: blob.size }),
+      extra: JSON.stringify({ duration, size: uploadBlob.size }),
     })
     await pinToBottomAfterRender()
   } catch (error) {
@@ -1069,6 +1076,77 @@ async function finalizeRecording(mimeType: string) {
   } finally {
     uploadingVoice.value = false
   }
+}
+
+/**
+ * 将浏览器录音解码后转成 16kHz 单声道 PCM WAV。
+ * WAV 在 iOS Safari、Android、桌面浏览器上都能稳定播放。
+ */
+async function convertToWav(blob: Blob): Promise<{ blob: Blob; duration: number }> {
+  const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
+  if (!AudioContextClass) throw new Error('浏览器不支持音频转换')
+  const context: AudioContext = new AudioContextClass()
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer())
+    const pcm = downsampleToPcm16(decoded, 16000)
+    return {
+      blob: new Blob([createWavHeader(pcm.byteLength, 16000), pcm], { type: 'audio/wav' }),
+      duration: decoded.duration,
+    }
+  } finally {
+    void context.close?.()
+  }
+}
+
+function downsampleToPcm16(buffer: AudioBuffer, sampleRate: number): ArrayBuffer {
+  const channels = buffer.numberOfChannels
+  const length = Math.max(1, Math.floor(buffer.duration * sampleRate))
+  const result = new Int16Array(length)
+  const channelData: Float32Array[] = []
+  for (let channel = 0; channel < channels; channel++) {
+    channelData.push(buffer.getChannelData(channel))
+  }
+  const ratio = buffer.sampleRate / sampleRate
+  for (let i = 0; i < length; i++) {
+    const position = i * ratio
+    const index = Math.floor(position)
+    const fraction = position - index
+    let sample = 0
+    for (let channel = 0; channel < channels; channel++) {
+      const data = channelData[channel]
+      const current = data[Math.min(index, data.length - 1)] || 0
+      const next = data[Math.min(index + 1, data.length - 1)] || 0
+      sample += current + (next - current) * fraction
+    }
+    sample /= channels
+    const clamped = Math.max(-1, Math.min(1, sample))
+    result[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff
+  }
+  return result.buffer
+}
+
+function createWavHeader(dataLength: number, sampleRate: number): ArrayBuffer {
+  const header = new ArrayBuffer(44)
+  const view = new DataView(header)
+  const writeString = (offset: number, value: string) => {
+    for (let i = 0; i < value.length; i++) {
+      view.setUint8(offset + i, value.charCodeAt(i))
+    }
+  }
+  writeString(0, 'RIFF')
+  view.setUint32(4, 36 + dataLength, true)
+  writeString(8, 'WAVE')
+  writeString(12, 'fmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  writeString(36, 'data')
+  view.setUint32(40, dataLength, true)
+  return header
 }
 
 function stopRecordTimer() {

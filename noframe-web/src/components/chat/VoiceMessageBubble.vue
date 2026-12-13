@@ -3,8 +3,8 @@
     <button
       type="button"
       class="voice-trigger"
-      :disabled="!safeSrc || failed"
-      :title="failed ? '语音加载失败' : playing ? '暂停' : '播放语音'"
+      :disabled="!safeSrc"
+      :title="playing ? '暂停' : failed ? '点击重试' : '播放语音'"
       @click="toggle"
     >
       <span class="voice-icon">
@@ -23,7 +23,7 @@
     <audio
       ref="audioEl"
       :src="safeSrc"
-      preload="metadata"
+      preload="none"
       @loadedmetadata="onLoadedMetadata"
       @timeupdate="onTimeUpdate"
       @ended="onEnded"
@@ -31,7 +31,7 @@
       @play="onPlay"
       @error="onError"
     />
-    <p v-if="failed" class="voice-error">语音加载失败</p>
+    <p v-if="failed" class="voice-error" @click="toggle">语音加载失败，点击重试</p>
   </div>
 </template>
 
@@ -87,7 +87,11 @@ function onPause() {
 function onEnded() {
   playing.value = false
   current.value = 0
-  if (audioEl.value) audioEl.value.currentTime = 0
+  try {
+    if (audioEl.value) audioEl.value.currentTime = 0
+  } catch {
+    // iOS 在部分状态下重置 currentTime 会抛异常，忽略即可
+  }
 }
 
 function onError() {
@@ -97,13 +101,22 @@ function onError() {
 
 async function toggle() {
   const audio = audioEl.value
-  if (!audio || !safeSrc.value || failed.value) return
+  if (!audio || !safeSrc.value) return
   if (playing.value) {
     audio.pause()
     return
   }
+  if (failed.value) {
+    failed.value = false
+    try {
+      audio.load()
+    } catch {
+      // 忽略重新加载异常，继续尝试播放
+    }
+  }
   try {
     await audio.play()
+    failed.value = false
   } catch {
     failed.value = true
   }
@@ -169,6 +182,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 10px;
   color: rgb(var(--ember-rgb));
+  cursor: pointer;
 }
 audio {
   display: none;
