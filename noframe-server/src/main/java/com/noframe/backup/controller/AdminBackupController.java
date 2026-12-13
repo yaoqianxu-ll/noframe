@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
 import com.noframe.backup.dto.RestoreRequest;
 import com.noframe.backup.service.BackupService;
+import com.noframe.backup.vo.BackupDrillVO;
 import com.noframe.backup.vo.BackupOverviewVO;
 import com.noframe.backup.vo.BackupVO;
 import com.noframe.backup.vo.RestoreResultVO;
@@ -78,5 +79,17 @@ public class AdminBackupController {
     public Result<RestoreResultVO> restore(@PathVariable String name,
                                            @Valid @RequestBody RestoreRequest request) {
         return Result.ok(backupService.restore(name, request.getConfirm()));
+    }
+
+    @PostMapping("/{name}/drill")
+    @Operation(summary = "还原演练：恢复到临时库并校验，不影响生产数据")
+    public Result<BackupDrillVO> drill(@PathVariable String name) {
+        return Result.ok(backupService.drill(name));
+    }
+
+    @PostMapping("/drill-latest")
+    @Operation(summary = "演练最新一份备份")
+    public Result<BackupDrillVO> drillLatest() {
+        return Result.ok(backupService.drillLatest());
     }
 }

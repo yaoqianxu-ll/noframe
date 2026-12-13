@@ -102,6 +102,55 @@
         <p class="schedule-hint">任务在服务端每 30 秒检查一次；执行结果会记录在上次执行状态中。</p>
       </n-card>
 
+      <n-card class="drill-card">
+        <template #header>
+          <div class="card-head">
+            <span>还原演练</span>
+            <n-button
+              size="small"
+              type="primary"
+              ghost
+              :loading="drillingLatest"
+              :disabled="!hasBackups || Boolean(drilling)"
+              @click="handleDrillLatest"
+            >
+              演练最新备份
+            </n-button>
+          </div>
+        </template>
+        <n-alert v-if="!overview?.lastDrill" type="info" :bordered="false">
+          还没有演练记录。演练会把备份恢复到临时数据库，校验表数量与核心表行数后自动删除临时库，不影响生产数据。
+        </n-alert>
+        <div v-else class="drill-result">
+          <div class="drill-head">
+            <n-tag
+              :type="overview.lastDrill.status === 'SUCCESS' ? 'success' : 'error'"
+              size="small"
+              :bordered="false"
+            >
+              {{ overview.lastDrill.status === 'SUCCESS' ? '演练通过' : '演练失败' }}
+            </n-tag>
+            <code>{{ overview.lastDrill.backupName }}</code>
+            <span class="drill-meta">
+              {{ overview.lastDrill.createTime }} · 耗时 {{ formatDuration(overview.lastDrill.durationMs) }}
+            </span>
+          </div>
+          <p class="drill-message">{{ overview.lastDrill.message }}</p>
+          <p v-if="overview.lastDrill.status === 'SUCCESS'" class="drill-meta">
+            {{ overview.lastDrill.tableCount }} 张表 · 核心表 {{ overview.lastDrill.totalRows }} 行
+          </p>
+        </div>
+        <n-data-table
+          v-if="overview?.recentDrills?.length"
+          class="drill-table"
+          :columns="drillColumns"
+          :data="overview.recentDrills"
+          :bordered="false"
+          :pagination="false"
+          :row-key="(row: BackupDrillVO) => row.id"
+        />
+      </n-card>
+
       <n-card>
         <template #header>
           <div class="card-head">
@@ -244,6 +293,8 @@ import {
   deleteScheduledTask,
   downloadBackup,
   downloadExport,
+  drillBackup,
+  drillLatestBackup,
   getBackupOverview,
   listExportDatasets,
   listScheduledTasks,
@@ -251,6 +302,7 @@ import {
   runScheduledTaskNow,
   updateScheduledTask,
   updateScheduledTaskStatus,
+  type BackupDrillVO,
   type BackupOverviewVO,
   type BackupVO,
   type ExportDatasetVO,
@@ -264,6 +316,8 @@ const loading = ref(false)
 const creating = ref(false)
 const restoring = ref(false)
 const exporting = ref('')
+const drilling = ref('')
+const drillingLatest = ref(false)
 const overview = ref<BackupOverviewVO | null>(null)
 const datasets = ref<ExportDatasetVO[]>([])
 const restoreVisible = ref(false)
@@ -332,7 +386,7 @@ const columns = computed<DataTableColumns<BackupVO>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 190,
+    width: 240,
     render: (row) =>
       h(
         NSpace,
@@ -340,6 +394,17 @@ const columns = computed<DataTableColumns<BackupVO>>(() => [
         {
           default: () => [
             h(NButton, { size: 'tiny', quaternary: true, onClick: () => handleDownload(row.name) }, { default: () => '下载' }),
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                quaternary: true,
+                loading: drilling.value === row.name,
+                disabled: Boolean(drilling) || drillingLatest.value,
+                onClick: () => handleDrill(row.name),
+              },
+              { default: () => '演练' },
+            ),
             h(
               NButton,
               { size: 'tiny', quaternary: true, type: 'warning' as const, onClick: () => openRestore(row.name) },
@@ -353,6 +418,47 @@ const columns = computed<DataTableColumns<BackupVO>>(() => [
           ],
         },
       ),
+  },
+])
+
+const drillColumns = computed<DataTableColumns<BackupDrillVO>>(() => [
+  {
+    title: '演练时间',
+    key: 'createTime',
+    width: 170,
+  },
+  {
+    title: '备份文件',
+    key: 'backupName',
+    render: (row) => h('code', { class: 'file-name' }, row.backupName),
+  },
+  {
+    title: '结果',
+    key: 'status',
+    width: 90,
+    render: (row) =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: row.status === 'SUCCESS' ? 'success' : 'error' },
+        { default: () => (row.status === 'SUCCESS' ? '通过' : '失败') },
+      ),
+  },
+  {
+    title: '表 / 行',
+    key: 'tableCount',
+    width: 140,
+    render: (row) => (row.status === 'SUCCESS' ? `${row.tableCount} 表 / ${row.totalRows} 行` : '—'),
+  },
+  {
+    title: '耗时',
+    key: 'durationMs',
+    width: 90,
+    render: (row) => formatDuration(row.durationMs),
+  },
+  {
+    title: '说明',
+    key: 'message',
+    ellipsis: { tooltip: true },
   },
 ])
 
@@ -484,6 +590,13 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`
 }
 
+function formatDuration(ms: number) {
+  if (!ms) return '0 秒'
+  if (ms < 1000) return `${ms} 毫秒`
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)} 秒`
+  return `${Math.floor(ms / 60000)} 分 ${Math.round((ms % 60000) / 1000)} 秒`
+}
+
 async function load() {
   loading.value = true
   try {
@@ -563,6 +676,30 @@ async function handleRestore() {
   }
 }
 
+async function handleDrill(name: string) {
+  drilling.value = name
+  try {
+    const result = await drillBackup(name)
+    message.success(`演练通过：${result.tableCount} 张表，核心表 ${result.totalRows} 行`)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    drilling.value = ''
+    await load()
+  }
+}
+async function handleDrillLatest() {
+  drillingLatest.value = true
+  try {
+    const result = await drillLatestBackup()
+    message.success(`演练通过：${result.tableCount} 张表，核心表 ${result.totalRows} 行`)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    drillingLatest.value = false
+    await load()
+  }
+}
 async function handleExport(dataset: string, format: 'csv' | 'json') {
   exporting.value = `${dataset}:${format}`
   try {
@@ -799,6 +936,40 @@ onMounted(load)
 }
 .schedule-card {
   margin-bottom: 16px;
+}
+.drill-card {
+  margin-bottom: 16px;
+}
+.drill-result {
+  padding: 12px 14px;
+  border: 1px solid var(--a-border-soft);
+  border-radius: 10px;
+  background: var(--a-panel-2);
+}
+.drill-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.drill-head code {
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--a-text);
+}
+.drill-meta {
+  font-size: 11px;
+  color: var(--a-muted-2);
+}
+.drill-message {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--a-muted);
+  word-break: break-all;
+}
+.drill-table {
+  margin-top: 12px;
 }
 .schedule-hint {
   margin: 12px 0 0;

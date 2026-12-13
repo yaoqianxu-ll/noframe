@@ -79,3 +79,12 @@ groups:
         annotations:
           summary: "NOFRAME 消息队列积压"
           description: "RabbitMQ 队列消息总数持续 10 分钟超过 1000 条。"
+
+      - alert: NoframeBackupDrillFailed
+        expr: noframe_backup_drill_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME 备份还原演练失败"
+          description: "最近一次备份还原演练未通过，请登录后台「数据备份」查看详情。"

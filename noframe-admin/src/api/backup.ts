@@ -7,11 +7,24 @@ export interface BackupVO {
   type: 'manual' | 'snapshot' | 'auto' | string
 }
 
+export interface BackupDrillVO {
+  id: number
+  backupName: string
+  status: 'SUCCESS' | 'FAILED'
+  message: string
+  tableCount: number
+  totalRows: number
+  durationMs: number
+  createTime: string
+}
+
 export interface BackupOverviewVO {
   items: BackupVO[]
   retentionDays: number
   directory: string
   toolAvailable: boolean
+  lastDrill: BackupDrillVO | null
+  recentDrills: BackupDrillVO[]
 }
 
 export interface RestoreResultVO {
@@ -63,6 +76,22 @@ export function restoreBackup(name: string) {
     url: `/admin/backups/${encodeURIComponent(name)}/restore`,
     method: 'POST',
     data: { confirm: name },
+    timeout: 600000,
+  })
+}
+
+export function drillBackup(name: string) {
+  return request<BackupDrillVO>({
+    url: `/admin/backups/${encodeURIComponent(name)}/drill`,
+    method: 'POST',
+    timeout: 600000,
+  })
+}
+
+export function drillLatestBackup() {
+  return request<BackupDrillVO>({
+    url: '/admin/backups/drill-latest',
+    method: 'POST',
     timeout: 600000,
   })
 }

@@ -208,6 +208,22 @@ BACKUP_DOCKER_CONTAINER=noframe-mysql
 
 此时面板通过 `docker exec` 在 MySQL 容器内执行备份与恢复。
 
+### 还原演练
+
+备份面板提供「还原演练」：把备份恢复到临时数据库，校验表数量与核心表行数，完成后自动删除临时库，不会影响生产数据。
+
+- 手动演练：备份文件行点击「演练」，或点击「演练最新备份」；
+- 自动演练：默认每周日 04:00 执行，可通过 `BACKUP_VERIFY_CRON` 调整，`BACKUP_VERIFY_ENABLED=false` 关闭；
+- 演练结果写入 `sys_backup_drill` 表并在面板展示，失败时 Prometheus 告警规则 `NoframeBackupDrillFailed` 会触发；
+- 演练需要 `CREATE DATABASE` / `DROP DATABASE` 权限。建议在 `.env` 配置专用账号：
+
+```bash
+BACKUP_VERIFY_DB_USERNAME=noframe_verify
+BACKUP_VERIFY_DB_PASSWORD=change-this-password
+```
+
+> 未配置专用账号时复用业务账号；业务账号通常没有建库权限，演练会记录失败原因，不影响正常备份。
+
 ## 8. 升级
 
 ```bash
@@ -218,7 +234,8 @@ docker compose --env-file .env up -d --build
 ```
 
 - 升级前先备份数据库。
-- 数据库结构变更放入 `database/migration/` 并手动执行。
+- 数据库结构变更放入 `noframe-server/src/main/resources/db/migration/`，命名 `V<版本>__<说明>.sql`，后端启动时由 Flyway 自动执行；已有库以 `schema.sql` 为基线（`baseline-version: 20261213000000`），无需手动执行。
+- 如需临时关闭自动迁移（例如手工排查），设置 `FLYWAY_ENABLED=false`。
 - 后端启动日志出现 `Started NoFrameApplication` 视为成功。
 
 ## 9. 日志与排障
@@ -240,6 +257,35 @@ docker compose logs -f mysql
 | 数据库连接失败 | 确认 `.env` 密码与 MySQL 数据卷初始化状态 |
 | 前端 404 | Nginx `try_files` 是否包含 `$uri/index.html` |
 
-## 10. 安全检查
+## 10. 可观测性
+
+可观测性组件默认不启动，需要时执行：
+
+```bash
+cd deploy
+docker compose --profile observability up -d
+```
+
+| 服务 | 地址 | 说明 |
+| --- | --- | --- |
+| Prometheus | <http://127.0.0.1:9090> | 抓取后端与 RabbitMQ 指标 |
+| Grafana | <http://127.0.0.1:3000> | 内置「NOFRAME 运行概览」仪表盘 |
+| Alertmanager | <http://127.0.0.1:9093> | 告警分组、抑制与转发 |
+| 后端管理端口 | `server:8081` | `/actuator/prometheus`，仅 Docker 内网 |
+
+- 三个 Web 端口默认只绑定 `127.0.0.1`，远程查看请使用 SSH 隧道，不要直接暴露到公网；
+- 指标覆盖 HTTP 流量与 P95、JVM 堆 / GC、HikariCP 连接池、慢 SQL、WebSocket 在线用户、RabbitMQ 队列积压；
+- 慢 SQL 阈值由 `SQL_SLOW_THRESHOLD_MS` 控制（默认 500ms），日志只记录 Mapper 语句 ID，不记录参数；
+- 告警链路：Prometheus → Alertmanager → 后端 `/api/v1/internal/alerts/alertmanager` → 飞书 / 钉钉。需要在 `.env` 中设置：
+
+```bash
+ALERT_WEBHOOK_TOKEN=change-this-alert-token   # 必须，Alertmanager 与后端共用
+ALERT_WEBHOOK_ENABLED=true
+ALERT_WEBHOOK_TYPE=DINGTALK                   # 或 FEISHU
+ALERT_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=...
+ALERT_WEBHOOK_SECRET=                          # 机器人加签密钥，可选
+```
+
+## 11. 安全检查
 
 上线前请逐项完成 [security-checklist.md](security-checklist.md)。

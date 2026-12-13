@@ -88,6 +88,14 @@ spring:
           auth: true
           ssl:
             enable: true
+  # 已有数据库（含 schema.sql 初始化）以 20261213000000 为基线，之后的结构变更自动执行；
+  # 新增迁移脚本放在 src/main/resources/db/migration，命名为 V<版本>__<说明>.sql。
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: 20261213000000
+    validate-on-migrate: true
+    locations: classpath:db/migration
   servlet:
     multipart:
       max-file-size: 100MB
@@ -197,6 +205,11 @@ noframe:
     docker-container: ${BACKUP_DOCKER_CONTAINER:}
     retention-days: ${BACKUP_RETENTION_DAYS:7}
     schedule-check-ms: ${BACKUP_SCHEDULE_CHECK_MS:30000}
+    # 还原演练：把备份恢复到临时库，校验表数量与核心表行数后自动删除临时库
+    verify-enabled: ${BACKUP_VERIFY_ENABLED:true}
+    verify-cron: ${BACKUP_VERIFY_CRON:0 0 4 * * SUN}
+    verify-username: ${BACKUP_VERIFY_DB_USERNAME:}
+    verify-password: ${BACKUP_VERIFY_DB_PASSWORD:}
 
 logging:
   level:
