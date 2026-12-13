@@ -5,6 +5,9 @@
       <div class="row-meta">
         <span v-if="article.categoryName" class="category">{{ article.categoryName }}</span>
         <span>{{ formatDate(article.publishTime || article.createTime) }}</span>
+        <span v-if="article.location" class="row-location">
+          <MapPin :size="11" /> 发布地址 {{ article.location }}
+        </span>
         <span>{{ formatNumber(article.viewCount) }} 阅读</span>
       </div>
       <h3 class="row-title">{{ article.title }}</h3>
@@ -22,7 +25,7 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
-import { ArrowUpRight } from 'lucide-vue-next'
+import { ArrowUpRight, MapPin } from 'lucide-vue-next'
 import type { ArticleVO } from '@/api/content'
 import { formatDate, formatNumber } from '@/lib/utils'
 
@@ -58,8 +61,10 @@ defineProps<{ article: ArticleVO; index: number }>()
 }
 .row-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+  row-gap: 6px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
@@ -68,6 +73,11 @@ defineProps<{ article: ArticleVO; index: number }>()
 }
 .row-meta .category {
   color: rgb(var(--acid-rgb));
+}
+.row-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .row-title {
   margin: 12px 0 8px;

@@ -49,6 +49,12 @@
           <span>{{ formatNumber(article.viewCount) }} 阅读</span>
           <span class="divider" />
           <span>{{ readingTime }} 分钟</span>
+          <template v-if="article.location">
+            <span class="divider" />
+            <span class="meta-location">
+              <MapPin :size="12" /> 发布地址 {{ article.location }}
+            </span>
+          </template>
           <button
             v-if="editorCollaborators.length"
             class="collab-badge"
@@ -166,6 +172,9 @@
         <div class="related-grid">
           <RouterLink v-for="item in related" :key="item.id" :to="`/journal/${item.slug}`" class="related-card group">
             <span class="related-meta">{{ item.categoryName || 'JOURNAL' }} · {{ formatDate(item.publishTime || item.createTime) }}</span>
+            <span v-if="item.location" class="related-location">
+              <MapPin :size="10" /> 发布地址 {{ item.location }}
+            </span>
             <h3>{{ item.title }}</h3>
             <span class="related-link">阅读 <ArrowUpRight :size="14" /></span>
           </RouterLink>
@@ -178,7 +187,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MessageCircle, Share2, Users } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
@@ -439,6 +448,11 @@ onMounted(load)
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.4);
+}
+.meta-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .author {
   display: flex;
@@ -711,6 +725,16 @@ onMounted(load)
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.3);
+}
+.related-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.3);
 }
 .related-card h3 {

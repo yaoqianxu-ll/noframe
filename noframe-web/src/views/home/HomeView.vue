@@ -169,6 +169,9 @@
             <div class="featured-meta">
               <span>{{ articles[0].categoryName || 'JOURNAL' }}</span>
               <span>{{ formatDate(articles[0].publishTime || articles[0].createTime) }}</span>
+              <span v-if="articles[0].location" class="meta-location">
+                <MapPin :size="10" /> 发布地址 {{ articles[0].location }}
+              </span>
             </div>
             <h3>{{ articles[0].title }}</h3>
             <p>{{ articles[0].summary }}</p>
@@ -188,6 +191,9 @@
               <div class="side-meta">
                 <span>{{ article.categoryName || 'JOURNAL' }}</span>
                 <span>{{ formatDate(article.publishTime || article.createTime) }}</span>
+                <span v-if="article.location" class="meta-location">
+                  <MapPin :size="9" /> 发布地址 {{ article.location }}
+                </span>
               </div>
               <h4>{{ article.title }}</h4>
               <p>{{ article.summary }}</p>
@@ -272,7 +278,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowUpRight } from 'lucide-vue-next'
+import { ArrowUpRight, MapPin } from 'lucide-vue-next'
 import Aurora from '@/components/bits/vuebits/Aurora.vue'
 import LightRays from '@/components/bits/vuebits/LightRays.vue'
 import Particles from '@/components/bits/vuebits/Particles.vue'
@@ -902,7 +908,9 @@ onBeforeUnmount(() => {
 }
 .featured-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
+  row-gap: 6px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
@@ -967,12 +975,19 @@ onBeforeUnmount(() => {
 }
 .side-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+  row-gap: 4px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgb(var(--paper-rgb) / 0.32);
+}
+.meta-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .side-meta span:first-child {
   color: rgb(var(--acid-rgb));

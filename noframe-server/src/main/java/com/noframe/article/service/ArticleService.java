@@ -28,6 +28,7 @@ import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
+import com.noframe.user.service.UserLocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,7 @@ public class ArticleService {
     private final NotificationService notificationService;
     private final SearchIndexService searchIndexService;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserLocationService userLocationService;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
@@ -587,6 +589,7 @@ public class ArticleService {
                 vo.setAuthorAvatar(author.getAvatar());
                 vo.setAuthorUsername(author.getUsername());
             }
+            vo.setLocation(userLocationService.resolve(article.getAuthorId()));
         }
         vo.setStatus(article.getStatus());
         vo.setReviewStatus(article.getReviewStatus());

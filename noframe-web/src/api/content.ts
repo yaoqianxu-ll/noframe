@@ -32,6 +32,7 @@ export interface ArticleVO {
   authorNickname?: string
   authorAvatar?: string
   authorUsername?: string
+  location?: string
   collaboratorCount?: number
   status: number
   isTop: number

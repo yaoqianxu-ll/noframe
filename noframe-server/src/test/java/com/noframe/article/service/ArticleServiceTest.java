@@ -17,6 +17,7 @@ import com.noframe.notification.service.NotificationService;
 import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.user.mapper.SysUserMapper;
+import com.noframe.user.service.UserLocationService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,8 @@ class ArticleServiceTest {
     private SearchIndexService searchIndexService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private UserLocationService userLocationService;
 
     private ArticleService service;
 
@@ -82,7 +85,7 @@ class ArticleServiceTest {
     void setUp() {
         service = new ArticleService(articleMapper, articleTagMapper, tagMapper, categoryMapper,
                 userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService,
-                eventPublisher);
+                eventPublisher, userLocationService);
     }
 
     @Test

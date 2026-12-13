@@ -44,6 +44,9 @@ public class ArticleVO {
 
     private String authorUsername;
 
+    /** 作者 IP 属地（省份简称） */
+    private String location;
+
     private Integer status;
 
     private Integer reviewStatus;
