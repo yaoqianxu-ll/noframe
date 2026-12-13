@@ -6,6 +6,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.lionsoul.ip2region.xdb.Searcher;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -40,12 +41,20 @@ public class IpLocationService {
     private static final Charset GBK = Charset.forName("GBK");
     private static final String PCONLINE_URL =
             "https://whois.pconline.com.cn/ipJson.jsp?json=true&ip=";
+    private static final String PCONLINE_CURRENT_URL =
+            "https://whois.pconline.com.cn/ipJson.jsp?json=true";
+    private static final long LOCAL_AUTO_TTL_MS = 10 * 60 * 1000L;
 
     /** 省份后缀按长度从长到短匹配，保证「广西壮族自治区」等能正确截断 */
     private static final List<String> PROVINCE_SUFFIXES = List.of(
             "壮族自治区", "回族自治区", "维吾尔自治区", "特别行政区", "自治区", "省", "市");
 
+    @Value("${noframe.ip-location.local-fallback:}")
+    private String localFallback;
+
     private volatile Searcher searcher;
+    private volatile String autoLocalLocation;
+    private volatile long autoLocalExpireAt;
 
     @PostConstruct
     public void init() {
@@ -80,7 +89,7 @@ public class IpLocationService {
         }
         String value = ip.trim();
         if (isPrivateIp(value)) {
-            return PRIVATE;
+            return resolveLocalFallback();
         }
         if (!value.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
             return null;
@@ -99,9 +108,32 @@ public class IpLocationService {
         }
     }
 
+    private String resolveLocalFallback() {
+        String fallback = localFallback == null ? "" : localFallback.trim();
+        if (!StringUtils.hasText(fallback)) {
+            return PRIVATE;
+        }
+        if (!"auto".equalsIgnoreCase(fallback)) {
+            return normalize(fallback);
+        }
+        long now = System.currentTimeMillis();
+        String cached = autoLocalLocation;
+        if (cached != null && autoLocalExpireAt > now) {
+            return cached;
+        }
+        String location = lookupPconline(PCONLINE_CURRENT_URL, "current");
+        String result = location == null ? PRIVATE : location;
+        autoLocalLocation = result;
+        autoLocalExpireAt = now + LOCAL_AUTO_TTL_MS;
+        return result;
+    }
+
     private String lookupFromPconline(String ip) {
+        return lookupPconline(PCONLINE_URL + URLEncoder.encode(ip, StandardCharsets.UTF_8), ip);
+    }
+
+    private String lookupPconline(String url, String tag) {
         try {
-            String url = PCONLINE_URL + URLEncoder.encode(ip, StandardCharsets.UTF_8);
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(3))
                     .header("User-Agent", "NOFRAME/1.0")
@@ -120,7 +152,7 @@ public class IpLocationService {
             String city = body.path("city").asText("").trim();
             return StringUtils.hasText(city) && !isUnknown(city) ? normalize(city) : null;
         } catch (Exception e) {
-            log.debug("在线 IP 属地查询失败: ip={}, error={}", ip, e.getMessage());
+            log.debug("在线 IP 属地查询失败: ip={}, error={}", tag, e.getMessage());
             return null;
         }
     }

@@ -131,6 +131,9 @@ springdoc:
 noframe:
   site-url: ${SITE_URL:http://localhost:5173}
   admin-url: ${ADMIN_URL:http://localhost:5174}
+  ip-location:
+    # 本地/内网 IP 的兜底属地；填 auto 表示自动识别本机当前公网 IP 的省份
+    local-fallback: ${IP_LOCATION_LOCAL_FALLBACK:}
   mail:
     enabled: ${MAIL_ENABLED:false}
     host: ${MAIL_HOST:}
