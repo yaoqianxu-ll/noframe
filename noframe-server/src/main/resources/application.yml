@@ -18,6 +18,10 @@ management:
       show-details: never
       probes:
         enabled: true
+  health:
+    # 邮件是可选能力，SMTP 不可用不应把整个服务标记为 DOWN
+    mail:
+      enabled: ${MAIL_HEALTH_ENABLED:false}
   metrics:
     tags:
       application: noframe-server

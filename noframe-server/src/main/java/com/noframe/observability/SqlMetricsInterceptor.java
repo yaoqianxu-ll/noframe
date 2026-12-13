@@ -13,7 +13,6 @@ import org.apache.ibatis.plugin.Plugin;
 import org.apache.ibatis.plugin.Signature;
 import org.apache.ibatis.session.ResultHandler;
 import org.apache.ibatis.session.RowBounds;
-import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Properties;
@@ -26,7 +25,6 @@ import java.util.concurrent.TimeUnit;
  * <p>只记录 Mapper 语句 ID，不记录 SQL 参数，避免邮箱、密码哈希等敏感数据进入日志。</p>
  */
 @Slf4j
-@Component
 @Intercepts({
         @Signature(type = Executor.class, method = "query",
                 args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class}),
