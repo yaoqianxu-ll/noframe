@@ -2,8 +2,16 @@
   <div>
     <section v-reveal class="container-nf search-hero">
       <LightRays />
-      <p class="eyebrow mb-6">SEARCH THE ARCHIVE</p>
-      <h1 class="display-title text-[clamp(56px,9vw,130px)]">SEARCH<span class="text-acid">.</span></h1>
+      <div class="search-heading">
+        <div>
+          <p class="eyebrow">SEARCH THE ARCHIVE</p>
+          <h1 class="search-title">SEARCH<span class="text-acid">.</span></h1>
+        </div>
+        <p class="search-intro">
+          全文检索文章、笔记与作品<br />
+          输入关键词，从档案中找到你需要的片段。
+        </p>
+      </div>
       <form class="search-form" @submit.prevent="runSearch(keyword, 1, activeType)">
         <Search :size="20" />
         <input
@@ -33,7 +41,7 @@
       </div>
     </section>
 
-    <section v-reveal class="container-nf result-area">
+    <section ref="resultArea" v-reveal class="container-nf result-area">
       <div v-if="loading" class="loading-list">
         <div v-for="i in 3" :key="i" class="skeleton-row" />
       </div>
@@ -71,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import SearchResultRow from '@/components/SearchResultRow.vue'
@@ -97,6 +105,7 @@ const pageSize = 10
 const loading = ref(false)
 const searched = ref(false)
 const tags = ref<TagVO[]>([])
+const resultArea = ref<HTMLElement | null>(null)
 
 const typeFilters: { value: SearchContentType; label: string }[] = [
   { value: 'ALL', label: '全部' },
@@ -136,6 +145,17 @@ async function runSearch(value: string, targetPage = 1, type: SearchContentType 
   } finally {
     loading.value = false
   }
+  await revealResults()
+}
+
+async function revealResults() {
+  await nextTick()
+  const element = resultArea.value
+  if (!element) return
+  // 小屏或长页面下自动把结果带到视口，避免搜索后还要手动向下滚动
+  if (element.getBoundingClientRect().top > window.innerHeight - 140) {
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 function changeType(type: SearchContentType) {
@@ -172,15 +192,38 @@ onMounted(async () => {
 .search-hero {
   position: relative;
   isolation: isolate;
-  padding-top: 72px;
-  padding-bottom: 40px;
+  padding-top: 32px;
+  padding-bottom: 20px;
+}
+.search-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+.search-title {
+  margin: 10px 0 0;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(32px, 4.2vw, 56px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper-rgb));
+}
+.search-intro {
+  max-width: 320px;
+  margin: 0 0 6px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.8;
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 .search-form {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-top: 44px;
-  padding: 16px 22px;
+  margin-top: 20px;
+  padding: 12px 18px;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
   color: rgb(var(--paper-rgb) / 0.4);
   transition: border-color 0.2s;
@@ -194,14 +237,14 @@ onMounted(async () => {
   border: 0;
   outline: none;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: clamp(20px, 2.6vw, 32px);
+  font-size: clamp(18px, 2.2vw, 26px);
   color: rgb(var(--paper-rgb));
 }
 .search-form input::placeholder {
   color: rgb(var(--paper-rgb) / 0.25);
 }
 .search-form button {
-  padding: 10px 24px;
+  padding: 8px 20px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
   font-family: 'JetBrains Mono', monospace;
@@ -218,10 +261,10 @@ onMounted(async () => {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 22px;
+  margin-top: 14px;
 }
 .type-filter button {
-  padding: 8px 18px;
+  padding: 7px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
@@ -243,7 +286,7 @@ onMounted(async () => {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 24px;
+  margin-top: 14px;
 }
 .suggestion-label {
   font-family: 'JetBrains Mono', monospace;
@@ -261,8 +304,9 @@ onMounted(async () => {
   color: rgb(var(--acid-rgb));
 }
 .result-area {
-  margin-top: 40px;
+  margin-top: 20px;
   min-height: 320px;
+  scroll-margin-top: 96px;
 }
 .result-head {
   padding-bottom: 16px;
@@ -320,7 +364,17 @@ onMounted(async () => {
 }
 @media (max-width: 768px) {
   .search-hero {
-    padding-top: 40px;
+    padding-top: 24px;
+  }
+  .search-heading {
+    display: block;
+  }
+  .search-intro {
+    margin-top: 10px;
+    text-align: left;
+  }
+  .search-title {
+    font-size: 34px;
   }
 }
 </style>
