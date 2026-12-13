@@ -220,7 +220,11 @@ cd noframe-web && npm run prerender
 
 # E2E（需后端、前台 5173、后台 5174 已启动）
 cd noframe-web && npx playwright install chromium && npm run test:e2e
+# 若本地 admin 已开启两步验证，额外传入密钥：
+# E2E_ADMIN_TOTP_SECRET=<Base32 密钥> npm run test:e2e
 ```
+
+> **Lighthouse 是什么**：Google 开源的 Web 质量审计工具，用真实浏览器打开页面，从性能、无障碍、最佳实践、SEO 四个维度打分（0–100）。CI 每晚对首页跑一次并生成 HTML / JSON 报告，阈值见 `noframe-web/.lighthouserc.cjs`；它不影响站点运行，是发布前的质量参考。
 
 ## 生产部署
 
