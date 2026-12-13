@@ -24,6 +24,28 @@ export interface ExportDatasetVO {
   description: string
 }
 
+export interface ScheduledTaskVO {
+  id: number
+  name: string
+  taskType: string
+  dailyTime: string
+  cronExpression: string
+  retentionDays: number
+  status: number
+  lastRunTime: string | null
+  lastStatus: 'SUCCESS' | 'FAILED' | null
+  lastMessage: string | null
+  nextRunTime: string | null
+  createTime: string
+}
+
+export interface ScheduledTaskPayload {
+  name: string
+  dailyTime: string
+  retentionDays: number
+  status: number
+}
+
 export function getBackupOverview() {
   return request<BackupOverviewVO>({ url: '/admin/backups' })
 }
@@ -47,6 +69,30 @@ export function restoreBackup(name: string) {
 
 export function listExportDatasets() {
   return request<ExportDatasetVO[]>({ url: '/admin/exports' })
+}
+
+export function listScheduledTasks() {
+  return request<ScheduledTaskVO[]>({ url: '/admin/scheduled-tasks' })
+}
+
+export function createScheduledTask(data: ScheduledTaskPayload) {
+  return request<ScheduledTaskVO>({ url: '/admin/scheduled-tasks', method: 'POST', data })
+}
+
+export function updateScheduledTask(id: number, data: ScheduledTaskPayload) {
+  return request<ScheduledTaskVO>({ url: `/admin/scheduled-tasks/${id}`, method: 'PUT', data })
+}
+
+export function updateScheduledTaskStatus(id: number, status: number) {
+  return request<void>({ url: `/admin/scheduled-tasks/${id}/status`, method: 'PATCH', data: { status } })
+}
+
+export function deleteScheduledTask(id: number) {
+  return request<void>({ url: `/admin/scheduled-tasks/${id}`, method: 'DELETE' })
+}
+
+export function runScheduledTaskNow(id: number) {
+  return request<ScheduledTaskVO>({ url: `/admin/scheduled-tasks/${id}/run`, method: 'POST', timeout: 300000 })
 }
 
 function parseFilename(disposition: string, fallback: string) {

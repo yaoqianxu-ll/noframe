@@ -46,6 +46,7 @@ public class BackupService {
     private static final Pattern JDBC_URL = Pattern.compile("jdbc:mysql://([^/:?]+)(?::(\\d+))?/([^?;/]+)");
     private static final DateTimeFormatter FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final String PANEL_PREFIX = "noframe-panel-";
+    private static final String SCHEDULED_PREFIX = "noframe-scheduled-";
     private static final String SNAPSHOT_PREFIX = "noframe-pre-restore-";
     private static final int MAX_ERROR_LENGTH = 500;
     private static final long TOOL_CHECK_TTL_MILLIS = 60_000L;
@@ -70,7 +71,19 @@ public class BackupService {
     public BackupVO create() {
         acquireLock();
         try {
-            return doCreate(nextFileName(PANEL_PREFIX));
+            return doCreate(nextFileName(PANEL_PREFIX), properties.getBackup().getRetentionDays());
+        } finally {
+            running.set(false);
+        }
+    }
+
+    /**
+     * 定时任务触发的备份：使用任务配置的保留天数清理过期文件。
+     */
+    public BackupVO createScheduled(int retentionDays) {
+        acquireLock();
+        try {
+            return doCreate(nextFileName(SCHEDULED_PREFIX), retentionDays);
         } finally {
             running.set(false);
         }
@@ -84,7 +97,7 @@ public class BackupService {
         acquireLock();
         try {
             String snapshot = nextFileName(SNAPSHOT_PREFIX);
-            doCreate(snapshot);
+            doCreate(snapshot, properties.getBackup().getRetentionDays());
             executeRestore(file);
             log.info("数据库恢复完成: {}（恢复前快照 {}）", file.getFileName(), snapshot);
             RestoreResultVO result = new RestoreResultVO();
@@ -119,7 +132,7 @@ public class BackupService {
         }
     }
 
-    private BackupVO doCreate(String fileName) {
+    private BackupVO doCreate(String fileName, int retentionDays) {
         Path dir = ensureDir();
         Path target = dir.resolve(fileName);
         Path temp = dir.resolve(fileName + ".part");
@@ -141,7 +154,7 @@ public class BackupService {
             }
             Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
             success = true;
-            cleanupExpired(dir);
+            cleanupExpired(dir, retentionDays);
             log.info("数据库备份完成: {}", target);
             return toVO(target);
         } catch (IOException e) {
@@ -267,6 +280,8 @@ public class BackupService {
         vo.setCreateTime(lastModified(path));
         if (name.startsWith(PANEL_PREFIX)) {
             vo.setType("manual");
+        } else if (name.startsWith(SCHEDULED_PREFIX)) {
+            vo.setType("scheduled");
         } else if (name.startsWith(SNAPSHOT_PREFIX)) {
             vo.setType("snapshot");
         } else {
@@ -331,8 +346,7 @@ public class BackupService {
         return dir;
     }
 
-    private void cleanupExpired(Path dir) {
-        int retentionDays = properties.getBackup().getRetentionDays();
+    private void cleanupExpired(Path dir, int retentionDays) {
         if (retentionDays <= 0) {
             return;
         }

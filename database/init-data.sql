@@ -177,6 +177,12 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1);
 
 -- ------------------------------------------------------------
+-- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）
+-- ------------------------------------------------------------
+INSERT INTO `sys_scheduled_task` (`name`, `task_type`, `cron_expression`, `retention_days`, `status`) VALUES
+    ('每日数据库备份', 'BACKUP', '0 0 3 * * ?', 7, 0);
+
+-- ------------------------------------------------------------
 -- 分类与标签
 -- ------------------------------------------------------------
 INSERT INTO `blog_category` (`id`, `name`, `slug`, `description`, `type`, `sort`, `status`) VALUES

@@ -38,6 +38,7 @@
 | `sys_site_config` | 配置中心（basic/copyright/filing/seo/other） | `uk_sys_site_config_key`、`idx_group` |
 | `sys_nav_menu` | 前台导航菜单（名称、地址、图标、排序、显隐） | `idx_status_sort` |
 | `sys_admin_menu` | 管理端（后台）菜单（分组、路由、图标、排序、显隐） | `uk_route_name`、`idx_parent_sort` |
+| `sys_scheduled_task` | 定时任务（每日数据库备份计划、执行结果与下次执行时间） | `idx_status_next` |
 | `sys_banner` | Banner 运营位 | `idx_position_status_sort` |
 | `sys_file` | OSS / 本地文件记录 | `uk_object_key`、`idx_category`、`idx_business` |
 
@@ -107,7 +108,8 @@
 
 - 后续变更放入 `database/migration/`，按日期命名，例如 `20261210_add_xxx.sql`。
 - 社交与实时能力迁移：`database/migration/20261211_social_realtime.sql`、`database/migration/20261212_chat_private_key.sql`。
-- 数据备份菜单迁移：`database/migration/20261213_backup_menu.sql`。
+- 数据备份菜单迁移：`database/migration/20261213_backup_menu.sql`（含连接字符集修复）。
+- 定时备份任务迁移：`database/migration/20261213_scheduled_task.sql`。
 - 备份脚本：`deploy/backup/backup.sh`（保留 7 天，可配置）。
 - 恢复脚本：`deploy/backup/restore.sh <backup.sql.gz>`。
 - 管理后台「系统设置 → 数据备份」提供可视化备份 / 下载 / 恢复与业务数据导出，文件默认位于 `deploy/backups/`。

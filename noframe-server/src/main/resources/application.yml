@@ -166,6 +166,7 @@ noframe:
     dir: ${BACKUP_DIR:./backups}
     docker-container: ${BACKUP_DOCKER_CONTAINER:}
     retention-days: ${BACKUP_RETENTION_DAYS:7}
+    schedule-check-ms: ${BACKUP_SCHEDULE_CHECK_MS:30000}
 
 logging:
   level:

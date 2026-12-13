@@ -75,5 +75,7 @@ public class NoframeProperties {
         private String dockerContainer = "";
         /** 备份保留天数，<=0 表示不自动清理 */
         private int retentionDays = 7;
+        /** 定时任务扫描间隔（毫秒） */
+        private long scheduleCheckMs = 30000;
     }
 }

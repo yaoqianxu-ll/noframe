@@ -85,6 +85,23 @@
         </n-card>
       </div>
 
+      <n-card class="schedule-card">
+        <template #header>
+          <div class="card-head">
+            <span>定时备份</span>
+            <n-button size="small" type="primary" ghost @click="openCreateTask">＋ 新建任务</n-button>
+          </div>
+        </template>
+        <n-data-table
+          :columns="taskColumns"
+          :data="tasks"
+          :bordered="false"
+          :pagination="false"
+          :row-key="(row: ScheduledTaskVO) => row.id"
+        />
+        <p class="schedule-hint">任务在服务端每 30 秒检查一次；执行结果会记录在上次执行状态中。</p>
+      </n-card>
+
       <n-card>
         <template #header>
           <div class="card-head">
@@ -161,21 +178,59 @@
         </div>
       </template>
     </n-modal>
+
+    <n-modal
+      v-model:show="taskModalVisible"
+      preset="card"
+      :title="taskForm.id ? '编辑定时任务' : '新建定时任务'"
+      style="width: 520px"
+    >
+      <n-form label-placement="top">
+        <n-form-item label="任务名称">
+          <n-input v-model:value="taskForm.name" maxlength="64" placeholder="每日数据库备份" />
+        </n-form-item>
+        <n-form-item label="每天执行时间">
+          <n-time-picker
+            v-model:formatted-value="taskForm.dailyTime"
+            format="HH:mm"
+            style="width: 160px"
+          />
+        </n-form-item>
+        <n-form-item label="备份保留天数">
+          <n-input-number v-model:value="taskForm.retentionDays" :min="1" :max="365" style="width: 160px" />
+        </n-form-item>
+        <n-form-item label="启用任务">
+          <n-switch v-model:value="taskForm.enabled" />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="taskModalVisible = false">取消</n-button>
+          <n-button type="primary" :loading="savingTask" @click="handleSaveTask">保存</n-button>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import {
   NAlert,
   NButton,
   NCard,
   NDataTable,
   NEmpty,
+  NForm,
+  NFormItem,
   NInput,
+  NInputNumber,
   NModal,
   NSpace,
+  NSwitch,
   NTag,
+  NTimePicker,
+  NTooltip,
   useDialog,
   useMessage,
   type DataTableColumns,
@@ -184,15 +239,22 @@ import { Icon } from '@iconify/vue'
 import EChart from '@/components/EChart.vue'
 import {
   createBackup,
+  createScheduledTask,
   deleteBackup,
+  deleteScheduledTask,
   downloadBackup,
   downloadExport,
   getBackupOverview,
   listExportDatasets,
+  listScheduledTasks,
   restoreBackup,
+  runScheduledTaskNow,
+  updateScheduledTask,
+  updateScheduledTaskStatus,
   type BackupOverviewVO,
   type BackupVO,
   type ExportDatasetVO,
+  type ScheduledTaskVO,
 } from '@/api/backup'
 
 const message = useMessage()
@@ -207,6 +269,23 @@ const datasets = ref<ExportDatasetVO[]>([])
 const restoreVisible = ref(false)
 const restoreName = ref('')
 const restoreConfirm = ref('')
+const tasks = ref<ScheduledTaskVO[]>([])
+const taskModalVisible = ref(false)
+const savingTask = ref(false)
+const togglingTaskId = ref(0)
+const runningTaskId = ref(0)
+const taskForm = reactive<{
+  id?: number
+  name: string
+  dailyTime: string | null
+  retentionDays: number
+  enabled: boolean
+}>({
+  name: '每日数据库备份',
+  dailyTime: '03:00',
+  retentionDays: 7,
+  enabled: true,
+})
 
 const totalSize = computed(() => (overview.value?.items || []).reduce((sum, item) => sum + item.size, 0))
 const totalSizeText = computed(() => formatSize(totalSize.value))
@@ -219,6 +298,7 @@ const latestTimeText = computed(() => {
 
 const typeMeta = (type: string): { label: string; tagType: 'default' | 'success' | 'warning' | 'info' } => {
   if (type === 'manual') return { label: '面板手动', tagType: 'success' }
+  if (type === 'scheduled') return { label: '定时任务', tagType: 'default' }
   if (type === 'snapshot') return { label: '恢复前快照', tagType: 'warning' }
   return { label: '定时脚本', tagType: 'info' }
 }
@@ -276,6 +356,87 @@ const columns = computed<DataTableColumns<BackupVO>>(() => [
   },
 ])
 
+const taskColumns = computed<DataTableColumns<ScheduledTaskVO>>(() => [
+  {
+    title: '任务名称',
+    key: 'name',
+    width: 180,
+    render: (row) => h('span', { class: 'task-name' }, row.name),
+  },
+  {
+    title: '执行时间',
+    key: 'dailyTime',
+    width: 110,
+    render: (row) => `每天 ${row.dailyTime}`,
+  },
+  {
+    title: '保留',
+    key: 'retentionDays',
+    width: 80,
+    render: (row) => `${row.retentionDays} 天`,
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    render: (row) =>
+      h(NSwitch, {
+        value: row.status === 1,
+        loading: togglingTaskId.value === row.id,
+        onUpdateValue: (value: boolean) => handleTaskStatus(row, value),
+      }),
+  },
+  {
+    title: '上次执行',
+    key: 'lastRunTime',
+    width: 190,
+    render: (row) => renderLastRun(row),
+  },
+  {
+    title: '下次执行',
+    key: 'nextRunTime',
+    width: 170,
+    render: (row) => row.nextRunTime || '—',
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 190,
+    render: (row) =>
+      h(
+        NSpace,
+        { size: 4 },
+        {
+          default: () => [
+            h(NButton, { size: 'tiny', quaternary: true, onClick: () => openEditTask(row) }, { default: () => '编辑' }),
+            h(
+              NButton,
+              { size: 'tiny', quaternary: true, loading: runningTaskId.value === row.id, onClick: () => handleRunTask(row) },
+              { default: () => '执行' },
+            ),
+            h(
+              NButton,
+              { size: 'tiny', quaternary: true, type: 'error' as const, onClick: () => handleDeleteTask(row) },
+              { default: () => '删除' },
+            ),
+          ],
+        },
+      ),
+  },
+])
+
+function renderLastRun(row: ScheduledTaskVO) {
+  if (!row.lastRunTime) return '—'
+  const statusTag =
+    row.lastStatus === 'SUCCESS'
+      ? h(NTag, { size: 'tiny', bordered: false, type: 'success' }, { default: () => '成功' })
+      : row.lastStatus === 'FAILED'
+        ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '失败' })
+        : null
+  const content = h('div', { class: 'last-run' }, [h('span', row.lastRunTime), statusTag])
+  return row.lastMessage ? h(NTooltip, null, { trigger: () => content, default: () => row.lastMessage }) : content
+}
+
 const chartOption = computed(() => {
   const labels: string[] = []
   const values: number[] = []
@@ -326,9 +487,14 @@ function formatSize(bytes: number) {
 async function load() {
   loading.value = true
   try {
-    const [data, exportList] = await Promise.all([getBackupOverview(), listExportDatasets()])
+    const [data, exportList, taskList] = await Promise.all([
+      getBackupOverview(),
+      listExportDatasets(),
+      listScheduledTasks(),
+    ])
     overview.value = data
     datasets.value = exportList
+    tasks.value = taskList
   } catch (e) {
     message.error((e as Error).message)
   } finally {
@@ -407,6 +573,105 @@ async function handleExport(dataset: string, format: 'csv' | 'json') {
   } finally {
     exporting.value = ''
   }
+}
+
+function openCreateTask() {
+  taskForm.id = undefined
+  taskForm.name = '每日数据库备份'
+  taskForm.dailyTime = '03:00'
+  taskForm.retentionDays = 7
+  taskForm.enabled = true
+  taskModalVisible.value = true
+}
+
+function openEditTask(row: ScheduledTaskVO) {
+  taskForm.id = row.id
+  taskForm.name = row.name
+  taskForm.dailyTime = row.dailyTime
+  taskForm.retentionDays = row.retentionDays
+  taskForm.enabled = row.status === 1
+  taskModalVisible.value = true
+}
+
+async function handleSaveTask() {
+  const name = taskForm.name.trim()
+  if (!name) {
+    message.warning('请输入任务名称')
+    return
+  }
+  if (!taskForm.dailyTime) {
+    message.warning('请选择每天执行时间')
+    return
+  }
+  savingTask.value = true
+  const payload = {
+    name,
+    dailyTime: taskForm.dailyTime,
+    retentionDays: taskForm.retentionDays || 7,
+    status: taskForm.enabled ? 1 : 0,
+  }
+  try {
+    if (taskForm.id) {
+      await updateScheduledTask(taskForm.id, payload)
+    } else {
+      await createScheduledTask(payload)
+    }
+    message.success('定时任务已保存')
+    taskModalVisible.value = false
+    await load()
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    savingTask.value = false
+  }
+}
+
+async function handleTaskStatus(row: ScheduledTaskVO, enabled: boolean) {
+  togglingTaskId.value = row.id
+  try {
+    await updateScheduledTaskStatus(row.id, enabled ? 1 : 0)
+    message.success(enabled ? '任务已启用' : '任务已停用')
+    await load()
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    togglingTaskId.value = 0
+  }
+}
+
+async function handleRunTask(row: ScheduledTaskVO) {
+  runningTaskId.value = row.id
+  try {
+    const updated = await runScheduledTaskNow(row.id)
+    if (updated.lastStatus === 'SUCCESS') {
+      message.success(updated.lastMessage || '执行成功')
+    } else {
+      message.error(updated.lastMessage || '执行失败')
+    }
+    await load()
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    runningTaskId.value = 0
+  }
+}
+
+function handleDeleteTask(row: ScheduledTaskVO) {
+  dialog.warning({
+    title: '删除定时任务',
+    content: `确定删除「${row.name}」？已生成的备份文件不会被删除。`,
+    positiveText: '删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await deleteScheduledTask(row.id)
+        message.success('定时任务已删除')
+        await load()
+      } catch (e) {
+        message.error((e as Error).message)
+      }
+    },
+  })
 }
 
 onMounted(load)
@@ -531,6 +796,24 @@ onMounted(load)
 .file-name {
   font-size: 12px;
   word-break: break-all;
+}
+.schedule-card {
+  margin-bottom: 16px;
+}
+.schedule-hint {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: var(--a-muted-2);
+}
+.task-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.last-run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
 }
 .export-card {
   margin-top: 16px;

@@ -167,8 +167,13 @@
 | POST | `/api/v1/admin/backups/{name}/restore` | 恢复备份，body `{ "confirm": "<完整文件名>" }`，恢复前自动生成快照 |
 | GET | `/api/v1/admin/exports` | 可导出的数据集列表 |
 | GET | `/api/v1/admin/exports/{dataset}` | 导出数据集，`format=csv\|json` |
+| GET / POST | `/api/v1/admin/scheduled-tasks` | 定时备份任务列表 / 新建 |
+| PUT / DELETE | `/api/v1/admin/scheduled-tasks/{id}` | 编辑 / 删除定时任务 |
+| PATCH | `/api/v1/admin/scheduled-tasks/{id}/status` | 启用 / 停用定时任务 |
+| POST | `/api/v1/admin/scheduled-tasks/{id}/run` | 立即执行一次 |
 
 > 数据集：`articles` / `notes` / `projects` / `labs` / `comments` / `users` / `categories` / `tags` / `files`；用户数据不含密码哈希。
+> 定时任务请求使用 `dailyTime`（`HH:mm`）与 `retentionDays`；服务端每 30 秒检查一次到期任务，并记录上次执行结果与下次执行时间。
 
 ## 7. 示例
 
