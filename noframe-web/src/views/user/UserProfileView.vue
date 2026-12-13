@@ -12,11 +12,13 @@
           <div class="identity-main">
             <p class="eyebrow">USER / 个人资料</p>
             <h1 class="display-title mt-3 text-5xl md:text-6xl">{{ profile.nickname || profile.username }}</h1>
-            <p v-if="profile.username" class="username">@{{ profile.username }}</p>
+            <p v-if="profile.username" class="username">
+              @{{ profile.username }}
+              <span v-if="profile.location" class="location">· {{ profile.location }}</span>
+            </p>
             <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
             <div class="facts">
               <span :class="{ online: profile.online }">{{ profile.online ? '当前在线' : lastOnlineLabel }}</span>
-              <span v-if="profile.location">IP 属地 {{ profile.location }}</span>
               <span>{{ profile.articleCount || 0 }} 篇文章</span>
               <span>加入于 {{ formatDate(profile.createTime) }}</span>
             </div>
@@ -186,6 +188,10 @@ onMounted(load)
   font-size: 11px;
   letter-spacing: 0.06em;
   color: rgb(var(--paper-rgb) / 0.35);
+}
+.username .location {
+  margin-left: 4px;
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .bio {
   max-width: 560px;

@@ -17,7 +17,10 @@
               <ChatAvatar :src="member?.avatar" :name="member?.nickname || member?.username" :size="76" :online="member?.online" />
             </button>
             <h3>{{ member?.nickname || member?.username }}</h3>
-            <p class="username">@{{ member?.username || 'member' }}</p>
+            <p class="username">
+              @{{ member?.username || 'member' }}
+              <span v-if="location" class="location">· {{ location }}</span>
+            </p>
             <div class="tags">
               <span>{{ roleLabel }}</span>
               <span :class="{ online: member?.online }">{{ member?.online ? '在线' : lastOnlineLabel }}</span>
@@ -56,12 +59,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChatAvatar from './ChatAvatar.vue'
 import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
+import { getUserProfile } from '@/api/user'
 import type { ChatMemberVO } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -81,6 +85,24 @@ const router = useRouter()
 const error = ref('')
 const profileOpen = ref(false)
 const messaging = ref(false)
+const location = ref('')
+
+watch(
+  () => [props.open, props.member?.userId] as const,
+  async ([open, userId]) => {
+    location.value = ''
+    if (!open || !userId) return
+    try {
+      const profile = await getUserProfile(userId)
+      if (props.open && props.member?.userId === userId) {
+        location.value = profile.location || ''
+      }
+    } catch {
+      location.value = ''
+    }
+  },
+  { immediate: true },
+)
 
 const roleLabel = computed(() => {
   if (props.member?.role === 'OWNER') return '群主'
@@ -182,6 +204,10 @@ header button:hover {
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.35);
+}
+.username .location {
+  margin-left: 4px;
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .tags {
   display: flex;

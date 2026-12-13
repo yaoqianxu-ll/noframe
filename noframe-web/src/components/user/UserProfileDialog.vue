@@ -16,11 +16,13 @@
                 <ChatAvatar :src="profile.avatar" :name="profile.nickname || profile.username" :size="84" />
               </button>
               <h3>{{ profile.nickname || profile.username }}</h3>
-              <p v-if="profile.username" class="username">@{{ profile.username }}</p>
+              <p v-if="profile.username" class="username">
+                @{{ profile.username }}
+                <span v-if="profile.location" class="location">· {{ profile.location }}</span>
+              </p>
               <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
               <div class="tags">
                 <span :class="{ online: profile.online }">{{ profile.online ? '当前在线' : lastOnlineLabel }}</span>
-                <span v-if="profile.location">IP 属地 {{ profile.location }}</span>
                 <span>{{ profile.articleCount || 0 }} 篇文章</span>
               </div>
             </div>
@@ -200,6 +202,10 @@ header button:hover {
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.35);
+}
+.username .location {
+  margin-left: 4px;
+  color: rgb(var(--paper-rgb) / 0.5);
 }
 .bio {
   max-width: 300px;
