@@ -26,6 +26,10 @@ public class NoframeProperties {
 
     private Backup backup = new Backup();
 
+    private Alert alert = new Alert();
+
+    private Sql sql = new Sql();
+
     @Data
     public static class Mail {
         private boolean enabled = false;
@@ -77,5 +81,33 @@ public class NoframeProperties {
         private int retentionDays = 7;
         /** 定时任务扫描间隔（毫秒） */
         private long scheduleCheckMs = 30000;
+        /** 还原演练专用数据库账号（需要 CREATE / DROP DATABASE 权限，留空则复用业务账号） */
+        private String verifyUsername = "";
+        /** 还原演练专用数据库密码 */
+        private String verifyPassword = "";
+        /** 是否启用每周自动还原演练 */
+        private boolean verifyEnabled = true;
+        /** 自动还原演练 Cron（Spring 6 位） */
+        private String verifyCron = "0 0 4 * * SUN";
+    }
+
+    @Data
+    public static class Alert {
+        /** 是否把 Alertmanager 告警转发到飞书 / 钉钉 */
+        private boolean enabled = false;
+        /** FEISHU 或 DINGTALK */
+        private String type = "DINGTALK";
+        /** 机器人 Webhook 地址 */
+        private String webhookUrl = "";
+        /** 机器人加签密钥（可选） */
+        private String secret = "";
+        /** Alertmanager 调用内部接口时携带的令牌 */
+        private String token = "";
+    }
+
+    @Data
+    public static class Sql {
+        /** 慢 SQL 日志阈值（毫秒） */
+        private long slowThresholdMs = 500;
     }
 }

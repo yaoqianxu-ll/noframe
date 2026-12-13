@@ -1,0 +1,81 @@
+groups:
+  - name: noframe-availability
+    rules:
+      - alert: NoframeServerDown
+        expr: up{job="noframe-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NOFRAME 后端不可用"
+          description: "Prometheus 已连续 1 分钟无法抓取 noframe-server 指标。"
+
+      - alert: NoframeHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="noframe-server",status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_server_requests_seconds_count{job="noframe-server"}[5m])), 0.001)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NOFRAME 5xx 比例过高"
+          description: "最近 5 分钟 5xx 请求占比超过 5%。"
+
+      - alert: NoframeHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_server_requests_seconds_bucket{job="noframe-server"}[5m])) by (le)
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME 接口 P95 超过 2 秒"
+          description: "HTTP 请求 P95 延迟持续 10 分钟高于 2 秒。"
+
+      - alert: NoframeSlowSql
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(noframe_sql_seconds_bucket{job="noframe-server"}[5m])) by (le)
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME 慢 SQL"
+          description: "Mapper 语句 P95 耗时持续 10 分钟超过 1 秒，请检查慢查询日志。"
+
+  - name: noframe-resources
+    rules:
+      - alert: NoframeHeapHigh
+        expr: |
+          sum(jvm_memory_used_bytes{job="noframe-server",area="heap"})
+          /
+          clamp_min(sum(jvm_memory_max_bytes{job="noframe-server",area="heap"}), 1)
+          > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME JVM 堆内存使用率超过 90%"
+          description: "请检查内存泄漏或调整 JVM 堆大小。"
+
+      - alert: NoframeHikariPending
+        expr: sum(hikaricp_connections_pending{job="noframe-server"}) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME 数据库连接池排队"
+          description: "HikariCP 有超过 5 个线程等待数据库连接。"
+
+      - alert: NoframeRabbitBacklog
+        expr: sum(rabbitmq_queue_messages{job="rabbitmq"}) > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NOFRAME 消息队列积压"
+          description: "RabbitMQ 队列消息总数持续 10 分钟超过 1000 条。"

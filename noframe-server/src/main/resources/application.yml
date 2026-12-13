@@ -5,6 +5,26 @@ server:
       charset: UTF-8
       force: true
 
+# 可观测性：管理端口独立于业务端口，默认不对外网暴露，由 Prometheus 在内网抓取。
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: noframe-server
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 spring:
   application:
     name: noframe-server
@@ -157,6 +177,16 @@ noframe:
   storage:
     local-dir: ${LOCAL_STORAGE_DIR:./uploads}
     local-base-url: ${LOCAL_STORAGE_BASE_URL:http://localhost:8080/uploads}
+  # Prometheus / Alertmanager 告警转发：Alertmanager 调用内部接口后，再投递到飞书 / 钉钉
+  alert:
+    enabled: ${ALERT_WEBHOOK_ENABLED:false}
+    type: ${ALERT_WEBHOOK_TYPE:DINGTALK}
+    webhook-url: ${ALERT_WEBHOOK_URL:}
+    secret: ${ALERT_WEBHOOK_SECRET:}
+    token: ${ALERT_WEBHOOK_TOKEN:}
+  sql:
+    # 慢 SQL 日志阈值（毫秒），仅记录 Mapper 语句 ID，不记录参数
+    slow-threshold-ms: ${SQL_SLOW_THRESHOLD_MS:500}
   chat:
     enabled: ${CHAT_WS_ENABLED:true}
     port: ${CHAT_WS_PORT:8090}
