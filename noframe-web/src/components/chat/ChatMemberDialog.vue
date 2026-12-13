@@ -19,7 +19,7 @@
             <h3>{{ member?.nickname || member?.username }}</h3>
             <p class="username">
               @{{ member?.username || 'member' }}
-              <span v-if="location" class="location">· {{ location }}</span>
+              <span v-if="location" class="location">IP {{ location }}</span>
             </p>
             <div class="tags">
               <span>{{ roleLabel }}</span>
@@ -206,7 +206,7 @@ header button:hover {
   color: rgb(var(--paper-rgb) / 0.35);
 }
 .username .location {
-  margin-left: 4px;
+  margin-left: 12px;
   color: rgb(var(--paper-rgb) / 0.5);
 }
 .tags {

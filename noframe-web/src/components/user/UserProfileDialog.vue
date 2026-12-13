@@ -18,7 +18,7 @@
               <h3>{{ profile.nickname || profile.username }}</h3>
               <p v-if="profile.username" class="username">
                 @{{ profile.username }}
-                <span v-if="profile.location" class="location">· {{ profile.location }}</span>
+                <span v-if="profile.location" class="location">IP {{ profile.location }}</span>
               </p>
               <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
               <div class="tags">
@@ -204,7 +204,7 @@ header button:hover {
   color: rgb(var(--paper-rgb) / 0.35);
 }
 .username .location {
-  margin-left: 4px;
+  margin-left: 10px;
   color: rgb(var(--paper-rgb) / 0.5);
 }
 .bio {

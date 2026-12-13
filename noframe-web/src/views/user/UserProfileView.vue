@@ -14,7 +14,7 @@
             <h1 class="display-title mt-3 text-5xl md:text-6xl">{{ profile.nickname || profile.username }}</h1>
             <p v-if="profile.username" class="username">
               @{{ profile.username }}
-              <span v-if="profile.location" class="location">· {{ profile.location }}</span>
+              <span v-if="profile.location" class="location">IP {{ profile.location }}</span>
             </p>
             <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
             <div class="facts">
@@ -190,7 +190,7 @@ onMounted(load)
   color: rgb(var(--paper-rgb) / 0.35);
 }
 .username .location {
-  margin-left: 4px;
+  margin-left: 12px;
   color: rgb(var(--paper-rgb) / 0.5);
 }
 .bio {
