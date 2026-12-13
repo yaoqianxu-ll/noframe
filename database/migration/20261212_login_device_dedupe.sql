@@ -11,6 +11,8 @@
 
 -- 1. 删除历史重复设备记录：同一设备只保留 login_time 最新（相同时 id 最大）的一行
 --    浏览器按“家族”归并（去掉版本号），避免 Chrome/Edge 升级版本后产生新设备行。
+SET NAMES utf8mb4;
+
 DELETE d
 FROM `sys_login_device` d
 JOIN `sys_login_device` keep

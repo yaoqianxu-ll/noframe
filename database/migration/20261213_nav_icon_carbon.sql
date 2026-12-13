@@ -4,6 +4,8 @@
 -- 在现有库上执行一次
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 USE `noframe`;
 
 ALTER TABLE `sys_nav_menu`

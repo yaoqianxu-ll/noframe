@@ -1,5 +1,7 @@
 -- 登录日志补充设备信息，并新增登录设备表
 
+SET NAMES utf8mb4;
+
 ALTER TABLE `sys_login_log`
     ADD COLUMN `device_type` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '设备类型' AFTER `user_agent`,
     ADD COLUMN `os_name` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '操作系统' AFTER `device_type`,

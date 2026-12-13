@@ -1,4 +1,6 @@
 -- 管理端用户名登录
+SET NAMES utf8mb4;
+
 ALTER TABLE sys_user
     ADD COLUMN username VARCHAR(64) DEFAULT NULL COMMENT '登录用户名（管理端）' AFTER id,
     ADD UNIQUE KEY uk_sys_user_username (username);

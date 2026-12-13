@@ -3,6 +3,8 @@
 -- 在现有库上执行一次；新建库直接使用 schema.sql / init-data.sql
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 USE `noframe`;
 
 DROP TABLE IF EXISTS `sys_admin_menu`;

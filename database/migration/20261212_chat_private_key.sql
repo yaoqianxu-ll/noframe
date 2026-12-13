@@ -3,6 +3,8 @@
 -- 在 20261211_social_realtime.sql 之后执行一次
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 USE `noframe`;
 
 ALTER TABLE `chat_room`

@@ -1,5 +1,7 @@
 -- 邮件配置项（SMTP）
 -- 已初始化过的新库可忽略；旧库执行本脚本后可在管理后台「站点配置 → 邮件配置」填写。
+SET NAMES utf8mb4;
+
 USE noframe;
 
 INSERT INTO sys_site_config (config_group, config_key, config_value, config_type, description, sort) VALUES

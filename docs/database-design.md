@@ -107,9 +107,11 @@
 ## 5. 迁移与备份
 
 - 后续变更放入 `database/migration/`，按日期命名，例如 `20261210_add_xxx.sql`。
+- 迁移脚本必须包含 `SET NAMES utf8mb4;`，避免中文注释或数据被按 latin1 写入造成乱码。
 - 社交与实时能力迁移：`database/migration/20261211_social_realtime.sql`、`database/migration/20261212_chat_private_key.sql`。
 - 数据备份菜单迁移：`database/migration/20261213_backup_menu.sql`（含连接字符集修复）。
 - 定时备份任务迁移：`database/migration/20261213_scheduled_task.sql`。
+- 历史注释乱码修复：`database/migration/20261213_fix_comment_charset.sql`。
 - 备份脚本：`deploy/backup/backup.sh`（保留 7 天，可配置）。
 - 恢复脚本：`deploy/backup/restore.sh <backup.sql.gz>`。
 - 管理后台「系统设置 → 数据备份」提供可视化备份 / 下载 / 恢复与业务数据导出，文件默认位于 `deploy/backups/`。
