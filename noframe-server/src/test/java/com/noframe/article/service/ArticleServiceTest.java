@@ -128,6 +128,25 @@ class ArticleServiceTest {
     }
 
     @Test
+    void reviewPassShouldStorePublishLocation() {
+        BlogArticle article = new BlogArticle();
+        article.setId(4L);
+        article.setAuthorId(9L);
+        article.setTitle("待发布文章");
+        article.setSlug("pending-location");
+        article.setStatus(0);
+        article.setReviewStatus(1);
+        when(articleMapper.selectById(4L)).thenReturn(article);
+        when(userLocationService.resolve(9L)).thenReturn("江西");
+
+        service.review(4L, true, "通过", 99L);
+
+        ArgumentCaptor<BlogArticle> captor = ArgumentCaptor.forClass(BlogArticle.class);
+        verify(articleMapper).updateById(captor.capture());
+        assertEquals("江西", captor.getValue().getPublishLocation());
+    }
+
+    @Test
     void reviewRejectShouldKeepDraftAndWriteRemark() {
         BlogArticle article = new BlogArticle();
         article.setId(3L);

@@ -62,4 +62,7 @@ public class BlogArticle extends BaseEntity {
     private String seoKeywords;
 
     private LocalDateTime publishTime;
+
+    /** 发布 IP 属地（省份），发布时写入后不再变化 */
+    private String publishLocation;
 }

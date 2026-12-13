@@ -320,6 +320,7 @@ CREATE TABLE `blog_article` (
     `seo_description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'SEO 描述',
     `seo_keywords`    VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'SEO 关键词',
     `publish_time`    DATETIME     DEFAULT NULL COMMENT '发布时间',
+    `publish_location` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '发布 IP 属地（省份）',
     `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),

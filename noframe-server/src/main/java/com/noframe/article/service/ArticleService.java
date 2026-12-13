@@ -182,6 +182,9 @@ public class ArticleService {
         if (article.getStatus() == 1) {
             article.setPublishTime(LocalDateTime.now());
         }
+        if (isPublic(article)) {
+            article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
+        }
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
         searchIndexService.syncArticleAfterCommit(article.getId());
@@ -202,6 +205,9 @@ public class ArticleService {
         }
         if (article.getStatus() != null && article.getStatus() == 1 && article.getPublishTime() == null) {
             article.setPublishTime(LocalDateTime.now());
+        }
+        if (!wasPublic && isPublic(article) && !StringUtils.hasText(article.getPublishLocation())) {
+            article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
         }
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
@@ -236,6 +242,10 @@ public class ArticleService {
             if (publishTime == null) {
                 publishTime = LocalDateTime.now();
                 wrapper.set(BlogArticle::getPublishTime, publishTime);
+            }
+            if (!wasPublic && !StringUtils.hasText(article.getPublishLocation())) {
+                wrapper.set(BlogArticle::getPublishLocation,
+                        userLocationService.resolve(article.getAuthorId()));
             }
         }
         articleMapper.update(null, wrapper);
@@ -417,6 +427,9 @@ public class ArticleService {
         if (pass && article.getPublishTime() == null) {
             article.setPublishTime(now);
         }
+        if (pass && !wasPublic && !StringUtils.hasText(article.getPublishLocation())) {
+            article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
+        }
         articleMapper.updateById(article);
         searchIndexService.syncArticleAfterCommit(id);
         if (!wasPublic && isPublic(article)) {
@@ -589,8 +602,13 @@ public class ArticleService {
                 vo.setAuthorAvatar(author.getAvatar());
                 vo.setAuthorUsername(author.getUsername());
             }
-            vo.setLocation(userLocationService.resolve(article.getAuthorId()));
         }
+        String location = article.getPublishLocation();
+        if (!StringUtils.hasText(location)) {
+            // 历史文章还没有存发布属地，先按作者当前属地兜底展示
+            location = userLocationService.resolve(article.getAuthorId());
+        }
+        vo.setLocation(location);
         vo.setStatus(article.getStatus());
         vo.setReviewStatus(article.getReviewStatus());
         vo.setReviewRemark(article.getReviewRemark());
