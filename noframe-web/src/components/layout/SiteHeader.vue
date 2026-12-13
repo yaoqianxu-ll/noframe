@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
   right: 24px;
   z-index: 210;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   width: 328px;
   max-width: calc(100vw - 32px);
@@ -533,13 +533,14 @@ onBeforeUnmount(() => {
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex: none;
+  margin-top: 1px;
   overflow: hidden;
-  border-radius: 50%;
-  border: 1px solid rgb(var(--acid-rgb) / 0.45);
-  background: rgb(var(--acid-rgb) / 0.12);
+  border-radius: 999px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.4);
+  background: rgb(var(--acid-rgb) / 0.14);
   color: rgb(var(--acid-rgb));
   font-size: 13px;
   font-weight: 700;
@@ -605,6 +606,7 @@ onBeforeUnmount(() => {
 }
 .chat-toast-arrow {
   flex: none;
+  margin-top: 3px;
   color: rgb(var(--acid-rgb) / 0.6);
   transition: color 0.2s, transform 0.2s;
 }
