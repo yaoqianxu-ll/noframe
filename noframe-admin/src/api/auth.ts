@@ -2,9 +2,12 @@ import { request, type PageResult } from './http'
 
 export interface UserVO {
   id: number
+  username?: string
   email: string
   nickname: string
   avatar: string
+  pendingAvatar?: string
+  avatarReviewStatus?: number
   bio: string
   status: number
   roles: string[]
@@ -43,6 +46,14 @@ export function adminLogin(data: { username: string; password: string }) {
 
 export function getMe() {
   return request<UserVO>({ url: '/auth/me' })
+}
+
+export function updateProfile(data: { nickname?: string; bio?: string }) {
+  return request<UserVO>({ url: '/auth/profile', method: 'PUT', data })
+}
+
+export function changePassword(data: { oldPassword: string; newPassword: string }) {
+  return request<void>({ url: '/auth/password/change', method: 'POST', data })
 }
 
 export function logoutApi() {

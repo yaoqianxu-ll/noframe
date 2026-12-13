@@ -35,7 +35,7 @@
         </div>
         <div class="header-right">
           <ThemeToggle />
-          <a class="site-link" href="http://localhost:5173" target="_blank" rel="noopener">访问前台 ↗</a>
+          <a class="site-link" :href="siteUrl" target="_blank" rel="noopener">访问前台 ↗</a>
           <n-dropdown :options="userOptions" trigger="click" @select="handleUserAction">
             <div class="user-chip">
               <n-avatar v-if="userAvatar" round :size="30" :src="userAvatar" color="var(--a-primary)" style="color: var(--a-bg); font-weight: 700" />
@@ -74,11 +74,13 @@ import { Icon } from '@iconify/vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import type { AdminMenuVO } from '@/api/adminMenus'
 import { useAdminMenuStore } from '@/stores/adminMenu'
+import { useAdminAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const route = useRoute()
 const collapsed = ref(false)
 const adminMenu = useAdminMenuStore()
+const auth = useAdminAuthStore()
 
 const icon = (name?: string) => () => h(NIcon, null, { default: () => h(Icon, { icon: name || 'carbon:circle-dash' }) })
 
@@ -108,18 +110,18 @@ function handleMenu(key: string) {
 
 onMounted(() => {
   adminMenu.load()
+  void auth.fetchMe()
 })
 
-const userInfo = computed(() => {
-  try {
-    return JSON.parse(localStorage.getItem('noframe_admin_user') || '{}')
-  } catch {
-    return {}
-  }
-})
-const userNickname = computed(() => userInfo.value.nickname || '管理员')
-const userAvatar = computed(() => userInfo.value.avatar || '')
+const userNickname = computed(() => auth.user?.nickname || auth.user?.email || '管理员')
+const userAvatar = computed(() => auth.user?.avatar || '')
 const userInitial = computed(() => userNickname.value.slice(0, 1).toUpperCase())
+const siteUrl = computed(() => {
+  if (location.hostname.startsWith('nofadmin.')) {
+    return location.origin.replace('nofadmin.', 'noframe.')
+  }
+  return 'http://localhost:5173'
+})
 
 const userOptions: DropdownOption[] = [
   { label: '个人资料', key: 'profile' },
@@ -128,13 +130,14 @@ const userOptions: DropdownOption[] = [
   { label: '退出登录', key: 'logout' },
 ]
 
-function handleUserAction(key: string) {
-  if (key === 'logout') {
-    localStorage.removeItem('noframe_admin_token')
-    localStorage.removeItem('noframe_admin_user')
+async function handleUserAction(key: string) {
+  if (key === 'profile') {
+    router.push({ name: 'profile' })
+  } else if (key === 'logout') {
+    await auth.logout()
     router.push('/login')
   } else if (key === 'site') {
-    window.open('http://localhost:5173', '_blank')
+    window.open(siteUrl.value, '_blank')
   }
 }
 </script>

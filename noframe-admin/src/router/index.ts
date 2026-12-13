@@ -15,6 +15,7 @@ const router = createRouter({
       redirect: '/dashboard',
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue'), meta: { title: '仪表盘' } },
+        { path: 'profile', name: 'profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { title: '个人资料' } },
         { path: 'content/articles', name: 'articles', component: () => import('@/views/article/ArticleListView.vue'), meta: { title: '文章管理' } },
         { path: 'content/articles/edit/:id?', name: 'article-edit', component: () => import('@/views/article/ArticleEditView.vue'), meta: { title: '编辑文章' } },
         { path: 'content/reviews', name: 'article-reviews', component: () => import('@/views/article/ArticleReviewView.vue'), meta: { title: '文章审核' } },
