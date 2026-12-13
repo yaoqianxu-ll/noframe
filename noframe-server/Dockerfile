@@ -9,7 +9,7 @@ FROM eclipse-temurin:17-jre
 # 数据备份面板需要在容器内调用 mysqldump / mysql
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends mysql-client-8.0; \
+    apt-get install -y --no-install-recommends mysql-client; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV TZ=Asia/Shanghai
