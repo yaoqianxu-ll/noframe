@@ -60,4 +60,13 @@ public class AdminTwoFactorController {
         twoFactorService.disable(StpUtil.getLoginIdAsLong(), request.getPassword(), request.getCode());
         return Result.ok();
     }
+
+    @PostMapping("/recovery-codes")
+    @RateLimit(key = "admin:2fa:recovery", limit = 10, windowSeconds = 60, byUser = true)
+    @Operation(summary = "重新生成恢复码（旧恢复码立即失效）")
+    public Result<TwoFactorEnableVO> regenerateRecoveryCodes(
+            @Valid @RequestBody TwoFactorDisableRequest request) {
+        return Result.ok(twoFactorService.regenerateRecoveryCodes(
+                StpUtil.getLoginIdAsLong(), request.getPassword(), request.getCode()));
+    }
 }

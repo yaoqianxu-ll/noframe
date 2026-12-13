@@ -72,6 +72,36 @@
                 返回账号密码
               </n-button>
             </n-form>
+            <n-divider>或</n-divider>
+            <n-button
+              quaternary
+              block
+              size="large"
+              :loading="sendingRecovery"
+              :disabled="loading || recovering"
+              @click="sendRecovery"
+            >
+              用绑定邮箱验证码重置两步验证
+            </n-button>
+            <div v-if="recoverySent" class="recovery-box">
+              <p class="tip">验证码已发送至 {{ maskedEmail }}</p>
+              <n-input
+                v-model:value="emailCode"
+                placeholder="邮箱验证码"
+                maxlength="6"
+                @keyup.enter="submitRecovery"
+              />
+              <n-button
+                type="warning"
+                block
+                class="recovery-submit"
+                :loading="recovering"
+                :disabled="!emailCode.trim()"
+                @click="submitRecovery"
+              >
+                重置两步验证并登录
+              </n-button>
+            </div>
             <p class="tip">动态码每 30 秒刷新；恢复码使用后立即失效。</p>
           </template>
         </div>
@@ -83,8 +113,9 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NForm, NFormItem, NInput, useMessage, type FormInst, type FormRules } from 'naive-ui'
+import { NButton, NDivider, NForm, NFormItem, NInput, useMessage, type FormInst, type FormRules } from 'naive-ui'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { sendTwoFactorRecoveryCode } from '@/api/auth'
 import { useAdminAuthStore } from '@/stores/auth'
 
 const auth = useAdminAuthStore()
@@ -97,6 +128,11 @@ const error = ref('')
 const step = ref<1 | 2>(1)
 const challengeToken = ref('')
 const totpCode = ref('')
+const recoverySent = ref(false)
+const maskedEmail = ref('')
+const emailCode = ref('')
+const sendingRecovery = ref(false)
+const recovering = ref(false)
 
 const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 const form = reactive({
@@ -149,9 +185,44 @@ async function submit2fa() {
   }
 }
 
+async function sendRecovery() {
+  error.value = ''
+  sendingRecovery.value = true
+  try {
+    const result = await sendTwoFactorRecoveryCode(challengeToken.value)
+    maskedEmail.value = result.maskedEmail
+    recoverySent.value = true
+    message.success('验证码已发送，请查收邮箱')
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    sendingRecovery.value = false
+  }
+}
+
+async function submitRecovery() {
+  error.value = ''
+  if (!emailCode.value.trim()) {
+    error.value = '请输入邮箱验证码'
+    return
+  }
+  recovering.value = true
+  try {
+    await auth.recover2fa(challengeToken.value, emailCode.value.trim())
+    await finishLogin()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    recovering.value = false
+  }
+}
+
 function backToPassword() {
   step.value = 1
   totpCode.value = ''
+  emailCode.value = ''
+  recoverySent.value = false
+  maskedEmail.value = ''
   error.value = ''
 }
 
@@ -397,6 +468,15 @@ async function finishLogin() {
 }
 .back-button {
   margin-top: 8px;
+}
+.recovery-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.recovery-submit {
+  margin-top: 4px;
 }
 .login-form-panel {
   position: relative;

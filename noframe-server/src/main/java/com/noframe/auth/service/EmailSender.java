@@ -92,6 +92,7 @@ public class EmailSender {
             case "RESET" -> "重置密码";
             case "CHANGE" -> "修改邮箱";
             case "USERNAME" -> "修改用户名";
+            case "TWO_FACTOR" -> "重置两步验证";
             default -> "身份验证";
         };
     }

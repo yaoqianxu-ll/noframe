@@ -1,8 +1,10 @@
 package com.noframe.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.noframe.auth.service.MailConfigService.MailSettings;
 import com.noframe.auth.util.TotpUtils;
 import com.noframe.auth.vo.TwoFactorEnableVO;
+import com.noframe.auth.vo.TwoFactorRecoverySendVO;
 import com.noframe.auth.vo.TwoFactorSetupVO;
 import com.noframe.auth.vo.TwoFactorStatusVO;
 import com.noframe.common.constant.RedisKeys;
@@ -45,6 +47,8 @@ public class TwoFactorService {
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
+    private final EmailCodeService emailCodeService;
+    private final MailConfigService mailConfigService;
 
     public TwoFactorStatusVO status(Long userId) {
         SysUser user = requireUser(userId);
@@ -106,11 +110,7 @@ public class TwoFactorService {
         if (!verifySecondFactor(user, code)) {
             throw new BusinessException(400, "动态码或恢复码不正确");
         }
-        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
-                .eq(SysUser::getId, userId)
-                .set(SysUser::getTotpSecret, null)
-                .set(SysUser::getTotpEnabled, 0)
-                .set(SysUser::getTotpRecoveryCodes, ""));
+        clearTotp(user);
         log.info("管理端已关闭两步验证: userId={}", userId);
     }
 
@@ -128,6 +128,80 @@ public class TwoFactorService {
      */
     @Transactional
     public SysUser verifyLoginChallenge(String challengeToken, String code) {
+        SysUser user = loadChallengeUser(challengeToken);
+        String key = RedisKeys.adminTotpLogin(challengeToken);
+        if (!verifySecondFactor(user, code)) {
+            String attemptsKey = RedisKeys.adminTotpLoginAttempts(challengeToken);
+            Long attempts = redisTemplate.opsForValue().increment(attemptsKey);
+            if (attempts != null && attempts == 1) {
+                redisTemplate.expire(attemptsKey, CHALLENGE_TTL);
+            }
+            if (attempts != null && attempts >= MAX_CHALLENGE_ATTEMPTS) {
+                redisTemplate.delete(List.of(key, attemptsKey));
+                throw new BusinessException(ResultCode.TOO_MANY_REQUESTS, "尝试次数过多，请重新登录");
+            }
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "动态码或恢复码不正确");
+        }
+        redisTemplate.delete(List.of(key, RedisKeys.adminTotpLoginAttempts(challengeToken)));
+        return user;
+    }
+
+    /**
+     * 身份验证器丢失且恢复码用完时，向账号绑定邮箱发送验证码。
+     * 只有通过密码校验拿到登录挑战后才能调用，避免邮箱探测。
+     */
+    public TwoFactorRecoverySendVO sendRecoveryCode(String challengeToken, String ip) {
+        SysUser user = loadChallengeUser(challengeToken);
+        MailSettings settings = mailConfigService.settings();
+        if (!settings.enabled() || !settings.configured()) {
+            throw new BusinessException(400,
+                    "邮件服务未启用或未配置，无法通过邮箱找回；请联系服务器管理员重置两步验证");
+        }
+        emailCodeService.sendCode(user.getEmail(), "TWO_FACTOR", ip);
+        return new TwoFactorRecoverySendVO(maskEmail(user.getEmail()));
+    }
+
+    /**
+     * 校验邮箱验证码并关闭两步验证，随后由 AuthService 直接签发登录令牌。
+     */
+    @Transactional
+    public SysUser recoverLogin(String challengeToken, String code) {
+        SysUser user = loadChallengeUser(challengeToken);
+        emailCodeService.verifyCode(user.getEmail(), "TWO_FACTOR", code);
+        clearTotp(user);
+        redisTemplate.delete(List.of(RedisKeys.adminTotpLogin(challengeToken),
+                RedisKeys.adminTotpLoginAttempts(challengeToken)));
+        log.warn("管理端通过邮箱验证码重置两步验证: userId={}", user.getId());
+        return user;
+    }
+
+    /**
+     * 已登录状态下重新生成恢复码，旧恢复码立即失效。
+     */
+    @Transactional
+    public TwoFactorEnableVO regenerateRecoveryCodes(Long userId, String password, String code) {
+        SysUser user = requireUser(userId);
+        if (!isEnabled(user)) {
+            throw new BusinessException(400, "两步验证尚未启用");
+        }
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "密码不正确");
+        }
+        if (!verifySecondFactor(user, code)) {
+            throw new BusinessException(400, "动态码或恢复码不正确");
+        }
+        List<String> recoveryCodes = generateRecoveryCodes();
+        updateRecoveryCodes(userId, recoveryCodes);
+        log.info("管理端已重新生成恢复码: userId={}，共 {} 个", userId, recoveryCodes.size());
+        return new TwoFactorEnableVO(recoveryCodes);
+    }
+
+    public boolean isEnabled(SysUser user) {
+        return user != null && user.getTotpEnabled() != null && user.getTotpEnabled() == 1
+                && StringUtils.hasText(user.getTotpSecret());
+    }
+
+    private SysUser loadChallengeUser(String challengeToken) {
         String key = RedisKeys.adminTotpLogin(challengeToken);
         String userIdValue = redisTemplate.opsForValue().get(key);
         if (!StringUtils.hasText(userIdValue)) {
@@ -149,25 +223,41 @@ public class TwoFactorService {
             redisTemplate.delete(key);
             throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
         }
-        if (!verifySecondFactor(user, code)) {
-            String attemptsKey = RedisKeys.adminTotpLoginAttempts(challengeToken);
-            Long attempts = redisTemplate.opsForValue().increment(attemptsKey);
-            if (attempts != null && attempts == 1) {
-                redisTemplate.expire(attemptsKey, CHALLENGE_TTL);
-            }
-            if (attempts != null && attempts >= MAX_CHALLENGE_ATTEMPTS) {
-                redisTemplate.delete(List.of(key, attemptsKey));
-                throw new BusinessException(ResultCode.TOO_MANY_REQUESTS, "尝试次数过多，请重新登录");
-            }
-            throw new BusinessException(ResultCode.UNAUTHORIZED, "动态码或恢复码不正确");
-        }
-        redisTemplate.delete(List.of(key, RedisKeys.adminTotpLoginAttempts(challengeToken)));
         return user;
     }
 
-    public boolean isEnabled(SysUser user) {
-        return user != null && user.getTotpEnabled() != null && user.getTotpEnabled() == 1
-                && StringUtils.hasText(user.getTotpSecret());
+    private void clearTotp(SysUser user) {
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, user.getId())
+                .set(SysUser::getTotpSecret, null)
+                .set(SysUser::getTotpEnabled, 0)
+                .set(SysUser::getTotpRecoveryCodes, ""));
+        // 同步内存对象，确保本次登录返回的 UserVO 不残留已启用状态
+        user.setTotpSecret(null);
+        user.setTotpEnabled(0);
+        user.setTotpRecoveryCodes("");
+    }
+
+    private void updateRecoveryCodes(Long userId, List<String> recoveryCodes) {
+        String hashes = recoveryCodes.stream()
+                .map(this::normalizeRecoveryCode)
+                .map(passwordEncoder::encode)
+                .reduce((left, right) -> left + "\n" + right)
+                .orElse("");
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getTotpRecoveryCodes, hashes));
+    }
+
+    private String maskEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return "";
+        }
+        int at = email.indexOf('@');
+        if (at <= 1) {
+            return "***" + email.substring(Math.max(at, 0));
+        }
+        return email.charAt(0) + "***" + email.substring(at);
     }
 
     public int recoveryCodesRemaining(SysUser user) {

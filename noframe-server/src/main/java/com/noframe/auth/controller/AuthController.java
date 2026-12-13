@@ -11,12 +11,15 @@ import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
 import com.noframe.auth.dto.SendCodeRequest;
 import com.noframe.auth.dto.TwoFactorLoginRequest;
+import com.noframe.auth.dto.TwoFactorRecoverySendRequest;
+import com.noframe.auth.dto.TwoFactorRecoveryVerifyRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.service.AuthService;
 import com.noframe.auth.service.EmailCodeService;
 import com.noframe.auth.vo.LoginDeviceVO;
 import com.noframe.auth.vo.LoginLogVO;
 import com.noframe.auth.vo.LoginVO;
+import com.noframe.auth.vo.TwoFactorRecoverySendVO;
 import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
@@ -74,6 +77,25 @@ public class AuthController {
     public Result<LoginVO> adminLogin2fa(@Valid @RequestBody TwoFactorLoginRequest request,
                                          HttpServletRequest servletRequest) {
         return Result.ok(authService.adminLogin2fa(request, IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
+    }
+
+    @PostMapping("/admin/2fa/recover/send-code")
+    @RateLimit(key = "auth:admin-2fa-recover-send", limit = 3, windowSeconds = 60)
+    @Operation(summary = "向管理员绑定邮箱发送两步验证找回验证码")
+    public Result<TwoFactorRecoverySendVO> sendTwoFactorRecoveryCode(
+            @Valid @RequestBody TwoFactorRecoverySendRequest request,
+            HttpServletRequest servletRequest) {
+        return Result.ok(authService.sendTwoFactorRecoveryCode(request.getChallengeToken(),
+                IpUtils.getClientIp(servletRequest)));
+    }
+
+    @PostMapping("/admin/2fa/recover")
+    @RateLimit(key = "auth:admin-2fa-recover", limit = 5, windowSeconds = 60)
+    @Operation(summary = "通过邮箱验证码重置两步验证并登录")
+    public Result<LoginVO> adminLoginRecover(@Valid @RequestBody TwoFactorRecoveryVerifyRequest request,
+                                             HttpServletRequest servletRequest) {
+        return Result.ok(authService.adminLoginRecover(request,
+                IpUtils.getClientIp(servletRequest), userAgent(servletRequest)));
     }
 
     @PostMapping("/login/password")

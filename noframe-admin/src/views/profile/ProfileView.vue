@@ -127,13 +127,23 @@
                 <span v-if="twoFactor.enabled" class="twofa-meta">
                   剩余 {{ twoFactor.recoveryCodesRemaining }} 个恢复码
                 </span>
+                <span v-if="twoFactor.enabled && twoFactor.recoveryCodesRemaining === 0" class="twofa-warning">
+                  恢复码已用完
+                </span>
               </div>
               <p>启用后登录后台需要输入身份验证器中的 6 位动态码，密码泄露时仍能保护管理端。</p>
+              <p>
+                恢复码可随时重新生成。若身份验证器和恢复码都丢失，可在登录页用绑定邮箱验证码重置，
+                或由服务器管理员执行 <code>deploy/backup/reset-2fa.sh</code>。
+              </p>
             </div>
             <n-button v-if="!twoFactor.enabled" type="primary" :loading="twoFactorLoading" @click="openSetup">
               启用
             </n-button>
-            <n-button v-else type="error" ghost @click="openDisable">关闭</n-button>
+            <div v-else class="twofa-actions">
+              <n-button type="warning" ghost @click="openRegenerate">重新生成恢复码</n-button>
+              <n-button type="error" ghost @click="openDisable">关闭</n-button>
+            </div>
           </div>
         </n-card>
 
@@ -147,7 +157,9 @@
       <div class="twofa-setup">
         <p class="twofa-step">1. 使用 Google Authenticator、1Password、微软身份验证器等扫描二维码</p>
         <div class="qr-wrap">
-          <n-qr-code :value="setupData.otpauthUri" :size="180" />
+          <div class="qr-frame">
+            <n-qr-code :value="setupData.otpauthUri" :size="180" :padding="0" />
+          </div>
         </div>
         <p class="twofa-step">
           无法扫码时手动输入密钥：<code>{{ setupData.secret }}</code>
@@ -186,6 +198,38 @@
         <div class="modal-footer">
           <n-button @click="copyRecoveryCodes">复制全部</n-button>
           <n-button type="primary" @click="recoveryVisible = false">我已保存</n-button>
+        </div>
+      </template>
+    </n-modal>
+
+    <n-modal v-model:show="regenVisible" preset="card" title="重新生成恢复码" style="width: 480px">
+      <n-alert type="warning" :bordered="false">
+        生成后旧恢复码立即失效，请把新恢复码保存到离线位置。
+      </n-alert>
+      <n-form label-placement="top" class="twofa-disable-form">
+        <n-form-item label="当前密码">
+          <n-input
+            v-model:value="regenForm.password"
+            type="password"
+            show-password-on="click"
+            placeholder="请输入当前密码"
+          />
+        </n-form-item>
+        <n-form-item label="动态码 / 恢复码">
+          <n-input v-model:value="regenForm.code" placeholder="000000 或恢复码" maxlength="32" />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="regenVisible = false">取消</n-button>
+          <n-button
+            type="warning"
+            :loading="twoFactorLoading"
+            :disabled="!regenForm.password || !regenForm.code"
+            @click="confirmRegenerate"
+          >
+            生成新的恢复码
+          </n-button>
         </div>
       </template>
     </n-modal>
@@ -249,6 +293,7 @@ import {
   disableTwoFactor,
   enableTwoFactor,
   getTwoFactorStatus,
+  regenerateRecoveryCodes,
   setupTwoFactor,
   updateProfile,
 } from '@/api/auth'
@@ -273,6 +318,8 @@ const recoveryVisible = ref(false)
 const recoveryCodes = ref<string[]>([])
 const disableVisible = ref(false)
 const disableForm = reactive({ password: '', code: '' })
+const regenVisible = ref(false)
+const regenForm = reactive({ password: '', code: '' })
 
 const initial = computed(() => {
   const name = auth.user?.nickname || auth.user?.username || auth.user?.email || '管'
@@ -400,6 +447,34 @@ function openDisable() {
   disableForm.password = ''
   disableForm.code = ''
   disableVisible.value = true
+}
+
+function openRegenerate() {
+  regenForm.password = ''
+  regenForm.code = ''
+  regenVisible.value = true
+}
+
+async function confirmRegenerate() {
+  if (!regenForm.password || !regenForm.code) return
+  twoFactorLoading.value = true
+  try {
+    const result = await regenerateRecoveryCodes({
+      password: regenForm.password,
+      code: regenForm.code.trim(),
+    })
+    recoveryCodes.value = result.recoveryCodes
+    regenVisible.value = false
+    recoveryVisible.value = true
+    twoFactor.recoveryCodesRemaining = result.recoveryCodes.length
+    regenForm.password = ''
+    regenForm.code = ''
+    message.success('恢复码已重新生成')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    twoFactorLoading.value = false
+  }
 }
 
 async function confirmDisable() {
@@ -533,6 +608,29 @@ onMounted(async () => {
   display: flex;
   justify-content: center;
   padding: 8px 0;
+}
+.qr-frame {
+  display: inline-flex;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  line-height: 0;
+}
+.qr-frame :deep(.n-qr-code) {
+  display: block;
+}
+.twofa-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.twofa-warning {
+  font-size: 12px;
+  color: var(--a-ember);
+}
+.twofa-info code {
+  font-size: 11px;
+  color: var(--a-text);
 }
 .recovery-grid {
   display: grid;

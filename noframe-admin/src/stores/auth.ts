@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { LoginVO, UserVO } from '@/api/auth'
-import { adminLogin, adminLogin2fa, getMe, logoutApi } from '@/api/auth'
+import { adminLogin, adminLogin2fa, getMe, logoutApi, recoverTwoFactor } from '@/api/auth'
 
 const TOKEN_KEY = 'noframe_admin_token'
 const USER_KEY = 'noframe_admin_user'
@@ -71,6 +71,17 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     }
   }
 
+  async function recover2fa(challengeToken: string, code: string) {
+    loading.value = true
+    try {
+      const data = await recoverTwoFactor({ challengeToken, code })
+      applyLogin(data)
+      return data
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function fetchMe() {
     if (!token.value) return null
     try {
@@ -105,6 +116,7 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     clearSession,
     login,
     verify2fa,
+    recover2fa,
     fetchMe,
     logout,
   }

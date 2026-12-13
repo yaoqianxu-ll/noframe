@@ -13,12 +13,14 @@ import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
 import com.noframe.auth.dto.TwoFactorLoginRequest;
+import com.noframe.auth.dto.TwoFactorRecoveryVerifyRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
 import com.noframe.auth.entity.SysLoginLog;
 import com.noframe.auth.mapper.SysLoginLogMapper;
 import com.noframe.auth.util.DeviceUtils;
 import com.noframe.auth.vo.LoginDeviceVO;
 import com.noframe.auth.vo.LoginVO;
+import com.noframe.auth.vo.TwoFactorRecoverySendVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
@@ -134,6 +136,29 @@ public class AuthService {
             throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
         }
         return issueToken(user, ip, userAgent, "ADMIN_2FA");
+    }
+
+    /**
+     * 向当前登录挑战对应的管理员邮箱发送两步验证找回验证码。
+     */
+    public TwoFactorRecoverySendVO sendTwoFactorRecoveryCode(String challengeToken, String ip) {
+        return twoFactorService.sendRecoveryCode(challengeToken, ip);
+    }
+
+    /**
+     * 管理端通过绑定邮箱验证码找回：关闭两步验证并直接登录。
+     */
+    public LoginVO adminLoginRecover(TwoFactorRecoveryVerifyRequest request, String ip, String userAgent) {
+        SysUser user = twoFactorService.recoverLogin(request.getChallengeToken(), request.getCode());
+        boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
+                .map(SysRole::getCode)
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+        if (!isAdmin) {
+            saveLoginLog(user.getId(), user.getUsername(), ip, userAgent,
+                    "ADMIN_2FA_RECOVER", false, "无后台权限");
+            throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
+        }
+        return issueToken(user, ip, userAgent, "ADMIN_2FA_RECOVER");
     }
 
     public LoginVO loginByPassword(PasswordLoginRequest request, String ip, String userAgent) {

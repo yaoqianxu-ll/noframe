@@ -41,6 +41,10 @@ export interface TwoFactorEnableVO {
   recoveryCodes: string[]
 }
 
+export interface TwoFactorRecoverySendVO {
+  maskedEmail: string
+}
+
 export interface LoginLogVO {
   id: number
   email: string
@@ -82,6 +86,22 @@ export function enableTwoFactor(code: string) {
 
 export function disableTwoFactor(data: { password: string; code: string }) {
   return request<void>({ url: '/admin/2fa/disable', method: 'POST', data })
+}
+
+export function regenerateRecoveryCodes(data: { password: string; code: string }) {
+  return request<TwoFactorEnableVO>({ url: '/admin/2fa/recovery-codes', method: 'POST', data })
+}
+
+export function sendTwoFactorRecoveryCode(challengeToken: string) {
+  return request<TwoFactorRecoverySendVO>({
+    url: '/auth/admin/2fa/recover/send-code',
+    method: 'POST',
+    data: { challengeToken },
+  })
+}
+
+export function recoverTwoFactor(data: { challengeToken: string; code: string }) {
+  return request<LoginVO>({ url: '/auth/admin/2fa/recover', method: 'POST', data })
 }
 
 export function getMe() {
