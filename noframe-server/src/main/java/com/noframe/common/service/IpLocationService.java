@@ -1,5 +1,7 @@
 package com.noframe.common.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.io.InputStream;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 
@@ -21,6 +31,15 @@ public class IpLocationService {
 
     private static final String UNKNOWN = "未知";
     private static final String PRIVATE = "本地";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(3))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+    private static final Charset GBK = Charset.forName("GBK");
+    private static final String PCONLINE_URL =
+            "https://whois.pconline.com.cn/ipJson.jsp?json=true&ip=";
 
     /** 省份后缀按长度从长到短匹配，保证「广西壮族自治区」等能正确截断 */
     private static final List<String> PROVINCE_SUFFIXES = List.of(
@@ -68,9 +87,40 @@ public class IpLocationService {
         }
         try {
             String region = current.search(value);
-            return extractProvince(region);
+            String province = extractProvince(region);
+            if (province == null) {
+                // 离线库对部分移动 IP 只有国家/运营商信息，回退到在线接口补全省份
+                province = lookupFromPconline(value);
+            }
+            return province;
         } catch (Exception e) {
             log.debug("IP 属地解析失败: ip={}, error={}", value, e.getMessage());
+            return null;
+        }
+    }
+
+    private String lookupFromPconline(String ip) {
+        try {
+            String url = PCONLINE_URL + URLEncoder.encode(ip, StandardCharsets.UTF_8);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(3))
+                    .header("User-Agent", "NOFRAME/1.0")
+                    .GET()
+                    .build();
+            HttpResponse<byte[]> response = HTTP_CLIENT.send(request,
+                    HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                return null;
+            }
+            JsonNode body = JSON.readTree(new String(response.body(), GBK));
+            String province = body.path("pro").asText("").trim();
+            if (StringUtils.hasText(province) && !isUnknown(province)) {
+                return normalize(province);
+            }
+            String city = body.path("city").asText("").trim();
+            return StringUtils.hasText(city) && !isUnknown(city) ? normalize(city) : null;
+        } catch (Exception e) {
+            log.debug("在线 IP 属地查询失败: ip={}, error={}", ip, e.getMessage());
             return null;
         }
     }
