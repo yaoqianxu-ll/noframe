@@ -51,6 +51,8 @@
           v-else
           ref="avatarWrap"
           class="avatar-wrap"
+          @mouseenter="onAvatarEnter"
+          @mouseleave="onAvatarLeave"
         >
           <button
             type="button"
@@ -278,6 +280,18 @@ function onResize() {
     menuOpen.value = false
   }
   updateMobileMenuTop()
+}
+
+function supportsHover() {
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}
+
+function onAvatarEnter() {
+  if (supportsHover()) avatarMenuOpen.value = true
+}
+
+function onAvatarLeave() {
+  if (supportsHover()) avatarMenuOpen.value = false
 }
 
 function onDocumentClick(event: MouseEvent) {
