@@ -198,7 +198,7 @@
           <div>
             <h2 class="font-display text-2xl font-semibold">文章推送</h2>
             <p class="mt-2 max-w-2xl text-sm leading-relaxed text-fog">
-              配置飞书或钉钉群机器人 Webhook。新文章发布后，系统会通过消息队列异步推送消息到群里。
+              配置飞书或钉钉群机器人 Webhook。
             </p>
           </div>
           <span
