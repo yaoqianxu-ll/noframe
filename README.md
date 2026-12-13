@@ -15,6 +15,7 @@
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![CI](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yaoqianxu-ll/noframe/issues)
 
 [架构设计](docs/architecture.md) · [快速开始](#-快速开始) · [部署指南](docs/deployment-guide.md) · [问题反馈](https://github.com/yaoqianxu-ll/noframe/issues)
@@ -96,6 +97,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 - Sa-Token 权限体系、Redis 验证码与缓存、阿里云 OSS 直传、文件引用检查、访问统计。
 - 动态 SEO：SSR 预渲染、Sitemap / Robots、页面级 meta 注入。
 - Netty WebSocket 长连接、RabbitMQ 异步消息、Docker / Nginx / HTTPS、数据库备份脚本。
+- 工程保障：GitHub Actions CI / Playwright E2E / Lighthouse 预算、Actuator + Prometheus + Grafana 可观测性、Flyway 迁移、备份还原演练、TOTP 两步验证与接口限流。
 
 ## 技术栈
 
@@ -173,6 +175,7 @@ mvn spring-boot:run
 | --- | --- |
 | 业务 API | <http://localhost:8080> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
+| 管理指标 | <http://localhost:8081/actuator/prometheus> |
 | WebSocket | `ws://localhost:8090/ws/chat?token=<token>` |
 | Elasticsearch | <http://localhost:9200> |
 
@@ -214,6 +217,9 @@ cd noframe-admin && npm run build
 
 # 可选：SEO 预渲染（需后端已启动）
 cd noframe-web && npm run prerender
+
+# E2E（需后端、前台 5173、后台 5174 已启动）
+cd noframe-web && npx playwright install chromium && npm run test:e2e
 ```
 
 ## 生产部署
@@ -290,10 +296,10 @@ noframe/
 
 #### P0 · 工程底座
 
-- [ ] CI/CD 与质量门禁：GitHub Actions 跑后端测试与双端构建，Playwright E2E 覆盖核心链路，Lighthouse 性能预算，Tag 自动构建镜像
-- [ ] 可观测性：Actuator + Micrometer + Prometheus + Grafana，监控 HTTP P95、慢 SQL、连接池、WebSocket 在线数、消息堆积，告警接入飞书 / 钉钉 Webhook
-- [ ] 数据库迁移与恢复：Flyway 版本化迁移、一键恢复脚本、定期还原演练并记录在备份面板
-- [ ] 安全加固：管理端 TOTP 两步验证、Redis 全局限流、CSP / HSTS 响应头、依赖与密钥扫描
+- [x] CI/CD 与质量门禁：GitHub Actions 跑后端测试与双端构建，Playwright E2E 覆盖核心链路，Lighthouse 性能预算，Tag 自动构建镜像
+- [x] 可观测性：Actuator + Micrometer + Prometheus + Grafana，监控 HTTP P95、慢 SQL、连接池、WebSocket 在线数、消息堆积，告警接入飞书 / 钉钉 Webhook
+- [x] 数据库迁移与恢复：Flyway 版本化迁移、一键恢复脚本、定期还原演练并记录在备份面板
+- [x] 安全加固：管理端 TOTP 两步验证、Redis 全局限流、CSP / HSTS 响应头、依赖与密钥扫描
 
 #### P1 · 内容与创作体验
 
