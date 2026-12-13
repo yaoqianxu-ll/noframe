@@ -40,8 +40,16 @@ import java.util.UUID;
 public class FileService {
 
     private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "svg", "ico");
+    private static final Set<String> AUDIO_EXTENSIONS = Set.of("mp3", "m4a", "aac", "ogg", "wav", "webm", "amr", "flac");
+    private static final Set<String> VIDEO_EXTENSIONS = Set.of("mp4", "webm", "mov", "m4v", "ogv");
     private static final Set<String> ATTACHMENT_EXTENSIONS = Set.of(
             "pdf", "zip", "txt", "md", "doc", "docx", "xls", "xlsx", "ppt", "pptx");
+    private static final Set<String> IMAGE_CATEGORIES =
+            Set.of("logo", "avatar", "banner", "article", "project", "laboratory", "notes");
+    private static final long MAX_IMAGE_SIZE = 20L * 1024 * 1024;
+    private static final long MAX_AUDIO_SIZE = 20L * 1024 * 1024;
+    private static final long MAX_VIDEO_SIZE = 100L * 1024 * 1024;
+    private static final long MAX_ATTACHMENT_SIZE = 20L * 1024 * 1024;
     private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyyMM");
 
     private final SysFileMapper fileMapper;
@@ -57,6 +65,10 @@ public class FileService {
 
     public UploadPolicyVO createUploadPolicy(UploadPolicyRequest request, Long userId, String localUploadPath) {
         String extension = validateAndGetExtension(request);
+        long maxFileSize = maxFileSizeFor(extension, request.getFileType());
+        if (request.getFileSize() > maxFileSize) {
+            throw new BusinessException("文件大小不能超过" + maxFileSize / 1024 / 1024 + "MB");
+        }
         String objectKey = "noframe/" + request.getCategory() + "/"
                 + LocalDate.now().format(MONTH_FORMAT) + "/"
                 + UUID.randomUUID().toString().replace("-", "") + "." + extension;
@@ -83,7 +95,7 @@ public class FileService {
         if (storageService.isOssEnabled()) {
             policy.setUploadUrl(storageService.ossHost());
             policy.setMethod("POST");
-            policy.setFields(storageService.buildOssForm(objectKey, properties.getOss().getMaxFileSize()));
+            policy.setFields(storageService.buildOssForm(objectKey, maxFileSize));
         } else {
             policy.setUploadUrl(localUploadPath);
             policy.setMethod("POST");
@@ -103,10 +115,11 @@ public class FileService {
         if (file == null || file.isEmpty()) {
             throw new BusinessException("上传文件不能为空");
         }
-        if (file.getSize() > properties.getOss().getMaxFileSize()) {
+        validateFileName(ticket.fileName(), ticket.category());
+        long maxFileSize = maxFileSizeFor(extensionOf(ticket.fileName()), ticket.fileType());
+        if (file.getSize() > maxFileSize || ticket.fileSize() > maxFileSize) {
             throw new BusinessException("文件大小超过限制");
         }
-        validateFileName(ticket.fileName(), ticket.category());
         storageService.storeLocal(file, ticket.objectKey());
         Map<String, String> result = new LinkedHashMap<>();
         result.put("objectKey", ticket.objectKey());
@@ -181,8 +194,27 @@ public class FileService {
 
     private String validateAndGetExtension(UploadPolicyRequest request) {
         validateFileName(request.getFileName(), request.getCategory());
-        String name = request.getFileName();
-        return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return extensionOf(request.getFileName());
+    }
+
+    private String extensionOf(String fileName) {
+        return fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private long maxFileSizeFor(String extension, String fileType) {
+        boolean video = VIDEO_EXTENSIONS.contains(extension)
+                && (!AUDIO_EXTENSIONS.contains(extension) || (fileType != null && fileType.startsWith("video/")));
+        long categoryMax;
+        if (video) {
+            categoryMax = MAX_VIDEO_SIZE;
+        } else if (AUDIO_EXTENSIONS.contains(extension)) {
+            categoryMax = MAX_AUDIO_SIZE;
+        } else if (ATTACHMENT_EXTENSIONS.contains(extension)) {
+            categoryMax = MAX_ATTACHMENT_SIZE;
+        } else {
+            categoryMax = MAX_IMAGE_SIZE;
+        }
+        return Math.min(categoryMax, properties.getOss().getMaxFileSize());
     }
 
     private void validateFileName(String fileName, String category) {
@@ -190,13 +222,19 @@ public class FileService {
         if (dot < 0 || dot == fileName.length() - 1) {
             throw new BusinessException("文件缺少扩展名");
         }
-        String extension = fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
-        boolean imageCategory = Set.of("logo", "avatar", "banner", "article", "project", "laboratory", "notes", "chat")
-                .contains(category);
-        if (imageCategory && !IMAGE_EXTENSIONS.contains(extension)) {
+        String extension = extensionOf(fileName);
+        if ("chat".equals(category)) {
+            if (!IMAGE_EXTENSIONS.contains(extension) && !AUDIO_EXTENSIONS.contains(extension)
+                    && !VIDEO_EXTENSIONS.contains(extension)) {
+                throw new BusinessException("聊天文件仅支持图片、音频或视频");
+            }
+            return;
+        }
+        if (IMAGE_CATEGORIES.contains(category) && !IMAGE_EXTENSIONS.contains(extension)) {
             throw new BusinessException("该分类只允许上传图片文件");
         }
-        if (!imageCategory && !IMAGE_EXTENSIONS.contains(extension) && !ATTACHMENT_EXTENSIONS.contains(extension)) {
+        if (!IMAGE_CATEGORIES.contains(category) && !IMAGE_EXTENSIONS.contains(extension)
+                && !ATTACHMENT_EXTENSIONS.contains(extension)) {
             throw new BusinessException("不支持的文件类型");
         }
     }

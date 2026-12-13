@@ -24,7 +24,8 @@ public class ChatMessageConsumer {
     @RabbitListener(queues = RabbitMqConfig.CHAT_QUEUE)
     public void onMessage(ChatMessageEvent event) {
         ChatMessageVO message = messageService.send(event.getRoomId(), event.getSenderId(),
-                event.getMsgType(), event.getContent(), event.getArticleId(), event.getClientMsgId());
+                event.getMsgType(), event.getContent(), event.getArticleId(), event.getClientMsgId(),
+                event.getExtra());
         if (event.getClientMsgId() != null && !event.getClientMsgId().isBlank()) {
             pushService.pushToUsers(java.util.List.of(event.getSenderId()), new WsEnvelope("CHAT_ACK",
                     java.util.Map.of("clientMsgId", event.getClientMsgId())));

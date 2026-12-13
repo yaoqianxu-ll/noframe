@@ -19,6 +19,10 @@
               OSS 为默认存储方式：凭证完整时启用 OSS 前端直传，凭证不完整时自动回退本地存储。
               AccessKey Secret 不会回显，显示 ******** 时保持原值即可；填入新值才会覆盖。
             </div>
+            <div v-if="group.key === 'map'" class="storage-hint">
+              百度地图 AK 用于聊天「位置」消息：前台发送位置时加载地图选点，接收方查看位置卡片。
+              请前往百度地图开放平台创建「浏览器端」应用并配置 Referer 白名单，AK 会随公开站点配置下发到前台。
+            </div>
             <div v-if="group.key === 'mail'" class="mail-panel">
               <div class="storage-hint">
                 用于注册、登录、重置密码的邮箱验证码。填写后请先保存；密码 / 授权码不会回显。
@@ -111,6 +115,7 @@ const groupOrder = [
   { key: 'copyright', label: '版权配置' },
   { key: 'filing', label: '备案配置' },
   { key: 'seo', label: 'SEO 配置' },
+  { key: 'map', label: '地图配置' },
   { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
   { key: 'storage', label: '存储配置' },

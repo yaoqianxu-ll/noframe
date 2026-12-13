@@ -90,7 +90,7 @@ public class ChatController {
     @Operation(summary = "发送消息")
     public Result<ChatMessageVO> send(@PathVariable Long id, @Valid @RequestBody ChatMessageRequest request) {
         ChatMessageVO message = messageService.send(id, StpUtil.getLoginIdAsLong(), request.getMsgType(),
-                request.getContent(), request.getArticleId(), request.getClientMsgId());
+                request.getContent(), request.getArticleId(), request.getClientMsgId(), request.getExtra());
         pushService.pushToRoom(id, new WsEnvelope("CHAT_MESSAGE", message));
         return Result.ok(message);
     }

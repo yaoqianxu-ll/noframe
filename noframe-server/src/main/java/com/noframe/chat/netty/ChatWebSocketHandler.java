@@ -119,13 +119,13 @@ public class ChatWebSocketHandler extends SimpleChannelInboundHandler<TextWebSoc
             return;
         }
         messageService.validateSend(payload.getRoomId(), userId, payload.getMsgType(),
-                payload.getContent(), payload.getArticleId());
+                payload.getContent(), payload.getArticleId(), payload.getExtra());
         String clientMsgId = payload.getClientMsgId();
         if (clientMsgId == null || clientMsgId.isBlank()) {
             clientMsgId = java.util.UUID.randomUUID().toString();
         }
         ChatMessageEvent event = new ChatMessageEvent(payload.getRoomId(), userId, payload.getMsgType(),
-                payload.getContent(), payload.getArticleId(), clientMsgId);
+                payload.getContent(), payload.getArticleId(), clientMsgId, payload.getExtra());
         eventPublisher.publish(event);
     }
 

@@ -2,7 +2,27 @@ import { request } from './http'
 
 export type ChatRoomType = 'GROUP' | 'PRIVATE'
 export type ChatMemberRole = 'OWNER' | 'ADMIN' | 'MEMBER'
-export type ChatMsgType = 'TEXT' | 'IMAGE' | 'ARTICLE' | 'SYSTEM'
+export type ChatMsgType = 'TEXT' | 'IMAGE' | 'ARTICLE' | 'VOICE' | 'VIDEO' | 'LOCATION' | 'SYSTEM'
+
+export interface ChatVoiceExtra {
+  duration?: number
+  size?: number
+}
+
+export interface ChatVideoExtra {
+  duration?: number
+  cover?: string
+  width?: number
+  height?: number
+  size?: number
+}
+
+export interface ChatLocationExtra {
+  lat: number
+  lng: number
+  name?: string
+  address?: string
+}
 
 export interface ChatMemberVO {
   userId: number
@@ -82,6 +102,7 @@ export function sendChatMessage(roomId: number, data: {
   content: string
   articleId?: number
   clientMsgId?: string
+  extra?: string
 }) {
   return request<ChatMessageVO>({ url: `/chat/rooms/${roomId}/messages`, method: 'POST', data })
 }

@@ -176,7 +176,7 @@ CREATE TABLE `sys_email_code` (
 DROP TABLE IF EXISTS `sys_site_config`;
 CREATE TABLE `sys_site_config` (
     `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `config_group` VARCHAR(32)  NOT NULL COMMENT '配置分组：basic/copyright/filing/seo/other',
+    `config_group` VARCHAR(32)  NOT NULL COMMENT '配置分组：basic/copyright/filing/seo/map/other/storage/mail/security',
     `config_key`   VARCHAR(64)  NOT NULL COMMENT '配置键',
     `config_value` TEXT COMMENT '配置值',
     `config_type`  VARCHAR(16)  NOT NULL DEFAULT 'text' COMMENT '值类型：text/textarea/image/boolean/number/json',
@@ -577,7 +577,7 @@ CREATE TABLE `chat_message` (
     `id`            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
     `room_id`       BIGINT        NOT NULL COMMENT '聊天室 ID',
     `sender_id`     BIGINT        NOT NULL COMMENT '发送人 ID',
-    `msg_type`      VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT '类型：TEXT/IMAGE/ARTICLE/SYSTEM',
+    `msg_type`      VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT '类型：TEXT/IMAGE/ARTICLE/VOICE/VIDEO/LOCATION/SYSTEM',
     `content`       TEXT COMMENT '文本内容',
     `article_id`    BIGINT        DEFAULT NULL COMMENT '分享的文章 ID',
     `client_msg_id` VARCHAR(64)   DEFAULT NULL COMMENT '客户端消息 ID（幂等）',

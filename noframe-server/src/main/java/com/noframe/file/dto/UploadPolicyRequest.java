@@ -23,7 +23,7 @@ public class UploadPolicyRequest {
 
     @NotNull(message = "文件大小不能为空")
     @Min(value = 1, message = "文件大小不正确")
-    @Max(value = 20971520, message = "文件大小不能超过20MB")
+    @Max(value = 104857600, message = "文件大小不能超过100MB")
     private Long fileSize;
 
     @NotBlank(message = "文件分类不能为空")

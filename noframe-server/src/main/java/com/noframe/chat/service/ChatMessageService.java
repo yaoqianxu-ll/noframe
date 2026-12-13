@@ -1,6 +1,8 @@
 package com.noframe.chat.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
@@ -43,7 +45,13 @@ import java.util.regex.Pattern;
 public class ChatMessageService {
 
     private static final int PREVIEW_MAX = 255;
-    private static final Pattern SAFE_IMAGE_URL = Pattern.compile("^(https?://|/uploads/).+", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_EXTRA_LENGTH = 1000;
+    private static final long MAX_VOICE_SIZE = 20L * 1024 * 1024;
+    private static final long MAX_VIDEO_SIZE = 100L * 1024 * 1024;
+    private static final Set<String> MESSAGE_TYPES =
+            Set.of("TEXT", "IMAGE", "ARTICLE", "VOICE", "VIDEO", "LOCATION");
+    private static final Set<String> MEDIA_TYPES = Set.of("IMAGE", "VOICE", "VIDEO");
+    private static final Pattern SAFE_MEDIA_URL = Pattern.compile("^(https?://|/uploads/).+", Pattern.CASE_INSENSITIVE);
 
     private final ChatMessageMapper messageMapper;
     private final ChatRoomMapper roomMapper;
@@ -54,13 +62,14 @@ public class ChatMessageService {
     private final StringRedisTemplate redisTemplate;
     private final ChatPresenceService presenceService;
     private final NotificationService notificationService;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public ChatMessageVO send(Long roomId, Long userId, String msgType, String content,
-                              Long articleId, String clientMsgId) {
+                              Long articleId, String clientMsgId, String extra) {
         ChatRoom room = requireRoom(roomId);
         ChatRoomMember member = requireMember(roomId, userId);
-        validateMessage(msgType, content, articleId);
+        validateMessage(msgType, content, articleId, extra);
         if (StringUtils.hasText(clientMsgId) && clientMsgId.length() > 64) {
             throw new BusinessException("客户端消息ID过长");
         }
@@ -74,7 +83,7 @@ public class ChatMessageService {
                 return toVO(existing);
             }
         }
-        return persist(room, member, msgType, content, articleId, clientMsgId);
+        return persist(room, member, msgType, content, articleId, clientMsgId, extra);
     }
 
     @Transactional
@@ -84,13 +93,13 @@ public class ChatMessageService {
         if (!StringUtils.hasText(content)) {
             throw new BusinessException("系统消息内容不能为空");
         }
-        return persist(room, member, "SYSTEM", content, null, null);
+        return persist(room, member, "SYSTEM", content, null, null, null);
     }
 
-    public void validateSend(Long roomId, Long userId, String msgType, String content, Long articleId) {
+    public void validateSend(Long roomId, Long userId, String msgType, String content, Long articleId, String extra) {
         requireRoom(roomId);
         requireMember(roomId, userId);
-        validateMessage(msgType, content, articleId);
+        validateMessage(msgType, content, articleId, extra);
         if ("ARTICLE".equals(msgType)) {
             requirePublicArticle(articleId);
         }
@@ -121,7 +130,7 @@ public class ChatMessageService {
 
     public ChatMessageVO shareArticle(Long articleId, Long roomId, Long userId) {
         BlogArticle article = requirePublicArticle(articleId);
-        ChatMessageVO message = send(roomId, userId, "ARTICLE", article.getTitle(), article.getId(), null);
+        ChatMessageVO message = send(roomId, userId, "ARTICLE", article.getTitle(), article.getId(), null, null);
         SysUser actor = userMapper.selectById(userId);
         String nickname = actor == null || !StringUtils.hasText(actor.getNickname())
                 ? "有人" : actor.getNickname();
@@ -175,19 +184,19 @@ public class ChatMessageService {
     }
 
     private ChatMessageVO persist(ChatRoom room, ChatRoomMember member, String msgType, String content,
-                                  Long articleId, String clientMsgId) {
+                                  Long articleId, String clientMsgId, String extra) {
         BlogArticle article = "ARTICLE".equals(msgType) ? requirePublicArticle(articleId) : null;
         ChatMessage message = new ChatMessage();
         message.setRoomId(room.getId());
         message.setSenderId(member.getUserId());
         message.setMsgType(msgType);
-        message.setContent(content == null ? "" : ("IMAGE".equals(msgType) ? content.trim() : content));
+        message.setContent(normalizeContent(msgType, content));
         message.setArticleId(articleId);
         message.setClientMsgId(StringUtils.hasText(clientMsgId) ? clientMsgId : null);
-        message.setExtra("");
+        message.setExtra(normalizeExtra(msgType, extra));
         messageMapper.insert(message);
 
-        String preview = buildPreview(msgType, message.getContent(), article);
+        String preview = buildPreview(msgType, message.getContent(), message.getExtra(), article);
         roomMapper.update(null, new LambdaUpdateWrapper<ChatRoom>()
                 .eq(ChatRoom::getId, room.getId())
                 .set(ChatRoom::getLastMessageId, message.getId())
@@ -220,9 +229,20 @@ public class ChatMessageService {
         }
     }
 
-    private String buildPreview(String msgType, String content, BlogArticle article) {
+    private String buildPreview(String msgType, String content, String extra, BlogArticle article) {
         if ("IMAGE".equals(msgType)) {
             return "[图片]";
+        }
+        if ("VOICE".equals(msgType)) {
+            return "[语音]";
+        }
+        if ("VIDEO".equals(msgType)) {
+            return "[视频]";
+        }
+        if ("LOCATION".equals(msgType)) {
+            JsonNode node = parseExtraQuietly(extra);
+            String name = textValue(node, "name");
+            return truncate("[位置]" + (StringUtils.hasText(name) ? " " + name : ""));
         }
         if ("ARTICLE".equals(msgType)) {
             String title = article != null ? article.getTitle() : content;
@@ -231,22 +251,151 @@ public class ChatMessageService {
         return truncate(content == null ? "" : content);
     }
 
-    private void validateMessage(String msgType, String content, Long articleId) {
-        if (msgType == null || !Set.of("TEXT", "IMAGE", "ARTICLE").contains(msgType)) {
+    private void validateMessage(String msgType, String content, Long articleId, String extra) {
+        if (msgType == null || !MESSAGE_TYPES.contains(msgType)) {
             throw new BusinessException("消息类型不正确");
         }
-        if ("TEXT".equals(msgType)) {
-            if (!StringUtils.hasText(content) || content.length() > 2000) {
-                throw new BusinessException("文本消息长度需为1-2000个字符");
-            }
-        } else if ("IMAGE".equals(msgType)) {
-            String url = content == null ? "" : content.trim();
-            if (url.isEmpty() || url.length() > 1000 || !SAFE_IMAGE_URL.matcher(url).matches()) {
-                throw new BusinessException("图片消息地址不合法");
-            }
-        } else if (articleId == null) {
-            throw new BusinessException("分享文章不能为空");
+        if (extra != null && extra.length() > MAX_EXTRA_LENGTH) {
+            throw new BusinessException("扩展数据不能超过1000个字符");
         }
+        switch (msgType) {
+            case "TEXT" -> {
+                if (!StringUtils.hasText(content) || content.length() > 2000) {
+                    throw new BusinessException("文本消息长度需为1-2000个字符");
+                }
+            }
+            case "IMAGE" -> validateMediaUrl(content, "图片");
+            case "VOICE" -> {
+                validateMediaUrl(content, "语音");
+                JsonNode node = parseExtra(extra);
+                if (node != null) {
+                    validateDuration(node, 300, "语音");
+                    validateSize(node, MAX_VOICE_SIZE, "语音");
+                }
+            }
+            case "VIDEO" -> {
+                validateMediaUrl(content, "视频");
+                JsonNode node = parseExtra(extra);
+                if (node != null) {
+                    validateDuration(node, 600, "视频");
+                    validateSize(node, MAX_VIDEO_SIZE, "视频");
+                    String cover = textValue(node, "cover");
+                    if (StringUtils.hasText(cover)
+                            && (cover.length() > 1000 || !SAFE_MEDIA_URL.matcher(cover).matches())) {
+                        throw new BusinessException("视频封面地址不合法");
+                    }
+                }
+            }
+            case "LOCATION" -> validateLocation(extra);
+            default -> {
+                if (articleId == null) {
+                    throw new BusinessException("分享文章不能为空");
+                }
+            }
+        }
+    }
+
+    private void validateMediaUrl(String content, String label) {
+        String url = content == null ? "" : content.trim();
+        if (url.isEmpty() || url.length() > 1000 || !SAFE_MEDIA_URL.matcher(url).matches()) {
+            throw new BusinessException(label + "消息地址不合法");
+        }
+    }
+
+    private JsonNode parseExtra(String extra) {
+        if (!StringUtils.hasText(extra)) {
+            return null;
+        }
+        try {
+            JsonNode node = objectMapper.readTree(extra);
+            if (node == null || !node.isObject()) {
+                throw new BusinessException("扩展数据格式不正确");
+            }
+            return node;
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessException("扩展数据格式不正确");
+        }
+    }
+
+    private JsonNode parseExtraQuietly(String extra) {
+        try {
+            return parseExtra(extra);
+        } catch (BusinessException e) {
+            return null;
+        }
+    }
+
+    private void validateDuration(JsonNode node, int maxSeconds, String label) {
+        JsonNode duration = node.get("duration");
+        if (duration == null) {
+            return;
+        }
+        if (!duration.isNumber() || duration.asDouble() < 1 || duration.asDouble() > maxSeconds) {
+            throw new BusinessException(label + "时长需为1-" + maxSeconds + "秒");
+        }
+    }
+
+    private void validateSize(JsonNode node, long maxBytes, String label) {
+        JsonNode size = node.get("size");
+        if (size == null) {
+            return;
+        }
+        if (!size.isNumber() || size.asLong() <= 0 || size.asLong() > maxBytes) {
+            throw new BusinessException(label + "文件大小不合法");
+        }
+    }
+
+    private void validateLocation(String extra) {
+        JsonNode node = parseExtra(extra);
+        if (node == null) {
+            throw new BusinessException("位置信息不能为空");
+        }
+        JsonNode lat = node.get("lat");
+        JsonNode lng = node.get("lng");
+        if (lat == null || !lat.isNumber() || lng == null || !lng.isNumber()) {
+            throw new BusinessException("位置坐标不合法");
+        }
+        if (lat.asDouble() < -90 || lat.asDouble() > 90
+                || lng.asDouble() < -180 || lng.asDouble() > 180) {
+            throw new BusinessException("位置坐标超出范围");
+        }
+        if (textValue(node, "name").length() > 64) {
+            throw new BusinessException("位置名称不能超过64个字符");
+        }
+        if (textValue(node, "address").length() > 200) {
+            throw new BusinessException("位置地址不能超过200个字符");
+        }
+    }
+
+    private String textValue(JsonNode node, String field) {
+        if (node == null) {
+            return "";
+        }
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return "";
+        }
+        if (!value.isTextual()) {
+            throw new BusinessException("扩展数据字段格式不正确：" + field);
+        }
+        return value.asText();
+    }
+
+    private String normalizeContent(String msgType, String content) {
+        if (content == null) {
+            return "";
+        }
+        return MEDIA_TYPES.contains(msgType) ? content.trim() : content;
+    }
+
+    private String normalizeExtra(String msgType, String extra) {
+        if (!Set.of("VOICE", "VIDEO", "LOCATION").contains(msgType) || !StringUtils.hasText(extra)) {
+            return "";
+        }
+        JsonNode node = parseExtra(extra);
+        return node == null ? "" : node.toString();
     }
 
     public BlogArticle requirePublicArticle(Long articleId) {

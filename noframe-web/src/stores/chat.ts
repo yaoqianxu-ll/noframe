@@ -21,6 +21,9 @@ import { useRealtimeStore } from '@/stores/realtime'
 
 function previewOf(message: ChatMessageVO) {
   if (message.msgType === 'IMAGE') return '[图片]'
+  if (message.msgType === 'VOICE') return '[语音]'
+  if (message.msgType === 'VIDEO') return '[视频]'
+  if (message.msgType === 'LOCATION') return `[位置] ${message.content || ''}`.trim()
   if (message.msgType === 'ARTICLE') return `[文章] ${message.articleTitle || ''}`.trim()
   return message.content || ''
 }
@@ -221,6 +224,7 @@ export const useChatStore = defineStore('chat', () => {
     msgType: ChatMessageVO['msgType']
     content: string
     articleId?: number
+    extra?: string
   }, clientMsgId: string): ChatMessageVO {
     const user = auth.user
     const now = new Date()
@@ -237,6 +241,7 @@ export const useChatStore = defineStore('chat', () => {
       content: payload.content,
       articleId: payload.articleId,
       clientMsgId,
+      extra: payload.extra,
       createTime,
     }
   }
@@ -252,6 +257,7 @@ export const useChatStore = defineStore('chat', () => {
     msgType: ChatMessageVO['msgType']
     content: string
     articleId?: number
+    extra?: string
   }): Promise<{ mode: 'ws' | 'rest'; clientMsgId: string; roomId: number }> {
     const roomId = activeRoomId.value
     if (!roomId) throw new Error('请先选择聊天室')
@@ -263,6 +269,7 @@ export const useChatStore = defineStore('chat', () => {
       msgType: payload.msgType,
       content: payload.content,
       articleId: payload.articleId,
+      extra: payload.extra,
       clientMsgId,
     })
     if (sent) return { mode: 'ws', clientMsgId, roomId }

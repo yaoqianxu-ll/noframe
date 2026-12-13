@@ -239,6 +239,11 @@ curl http://localhost:8080/api/v1/admin/users \
 | POST | `/api/v1/chat/share-article` | `{articleId, roomId?, userId?}` |
 | GET | `/api/v1/chat/online?userIds=` | 批量在线状态 |
 
+发送消息 `msgType` 支持 `TEXT / IMAGE / ARTICLE / VOICE / VIDEO / LOCATION`。
+`VOICE`、`VIDEO` 的 `content` 为资源地址，`extra` 为 JSON 字符串（如 `{"duration":12,"size":34567,"cover":"..."}`）；
+`LOCATION` 的 `content` 为位置名称，`extra` 为 `{"lat":39.9,"lng":116.4,"name":"地点","address":"地址"}`（BD-09 坐标）。
+百度地图浏览器端 AK 在管理后台「站点配置 → 地图配置」维护（`map.baidu_map_ak`）。
+
 ### 通知（登录）
 
 | 方法 | 路径 | 说明 |

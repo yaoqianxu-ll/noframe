@@ -17,7 +17,7 @@ public class ChatMessage extends BaseEntity {
 
     private Long senderId;
 
-    /** TEXT / IMAGE / ARTICLE / SYSTEM */
+    /** TEXT / IMAGE / ARTICLE / VOICE / VIDEO / LOCATION / SYSTEM */
     private String msgType;
 
     private String content;

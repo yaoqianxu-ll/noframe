@@ -17,4 +17,6 @@ public class ChatSendPayload {
     private Long articleId;
 
     private String clientMsgId;
+
+    private String extra;
 }

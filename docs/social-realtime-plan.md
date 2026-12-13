@@ -42,7 +42,10 @@
 
 - `chat_room`：`GROUP` 群聊 / `PRIVATE` 私聊；`owner_id`、`private_key`（`minUserId:maxUserId` 唯一键，防重复私聊）、`member_count`、`last_message_*`、`status`。
 - `chat_room_member`：`role`（`OWNER/ADMIN/MEMBER`）、`last_read_message_id`、`status`。
-- `chat_message`：`msg_type`（`TEXT/IMAGE/ARTICLE/SYSTEM`）、`content`、`article_id`、`client_msg_id`（幂等）、`extra`。
+- `chat_message`：`msg_type`（`TEXT/IMAGE/ARTICLE/VOICE/VIDEO/LOCATION/SYSTEM`）、`content`、`article_id`、`client_msg_id`（幂等）、`extra`。
+- 富媒体消息：`VOICE` / `VIDEO` 的 `content` 存资源地址，`extra` 存 `duration/size/cover/width/height`；
+  `LOCATION` 的 `extra` 存百度 BD-09 坐标与 `name/address`，`content` 存位置名称用于会话预览。
+  百度地图浏览器端 AK 通过管理后台「站点配置 → 地图配置」（`map.baidu_map_ak`）维护，随公开配置下发前台。
 
 已读回执不额外存消息级明细：成员表的 `last_read_message_id` 即「读到此消息」的游标；
 「谁读了当前消息」= 群成员中 `last_read_message_id >= messageId` 且不是发送者。

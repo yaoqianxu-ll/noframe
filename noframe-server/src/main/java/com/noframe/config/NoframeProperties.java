@@ -48,7 +48,7 @@ public class NoframeProperties {
         private String bucket;
         private String publicBaseUrl;
         private int uploadPolicyExpireSeconds = 300;
-        private long maxFileSize = 20971520L;
+        private long maxFileSize = 104857600L;
     }
 
     @Data

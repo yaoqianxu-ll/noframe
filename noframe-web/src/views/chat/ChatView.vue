@@ -197,6 +197,37 @@
                       </div>
                       <ArrowUpRight :size="16" class="article-arrow" />
                     </RouterLink>
+                    <div v-else-if="message.msgType === 'VOICE'" class="bubble voice-bubble">
+                      <VoiceMessageBubble
+                        :src="safeMediaUrl(message.content)"
+                        :duration="extraNumber(message, 'duration')"
+                      />
+                    </div>
+                    <div v-else-if="message.msgType === 'VIDEO'" class="bubble video-bubble">
+                      <video
+                        v-if="safeMediaUrl(message.content)"
+                        :src="message.content"
+                        :poster="videoPoster(message)"
+                        controls
+                        playsinline
+                        preload="metadata"
+                      />
+                      <p v-else class="invalid-image">视频地址无效</p>
+                    </div>
+                    <button
+                      v-else-if="message.msgType === 'LOCATION'"
+                      type="button"
+                      class="bubble location-bubble"
+                      title="查看位置"
+                      @click="openLocationView(message)"
+                    >
+                      <span class="location-pin"><MapPin :size="16" /></span>
+                      <span class="location-info">
+                        <strong>{{ locationInfo(message).name || '位置' }}</strong>
+                        <small>{{ locationInfo(message).address || '点击查看地图' }}</small>
+                      </span>
+                      <ArrowUpRight :size="14" class="location-arrow" />
+                    </button>
                     <div v-else class="bubble">
                       <p>{{ message.content }}</p>
                     </div>
@@ -219,6 +250,13 @@
           <footer class="composer">
             <div v-if="!realtime.isConnected" class="offline-tip">实时连接断开，消息将通过 HTTP 发送。</div>
             <div v-if="composerError" class="composer-error">{{ composerError }}</div>
+            <div v-if="recording" class="recording-bar">
+              <span class="rec-dot" />
+              <span class="rec-time">{{ formatClock(recordSeconds) }}</span>
+              <span class="rec-hint">录音中，最长 60 秒</span>
+              <button type="button" class="rec-cancel" @click="cancelRecording">取消</button>
+              <button type="button" class="rec-send" @click="finishRecording">停止并发送</button>
+            </div>
             <div class="composer-box">
               <textarea
                 ref="composerRef"
@@ -231,6 +269,22 @@
                 <button type="button" title="发送图片" :disabled="uploadingImage" @click="pickImage">
                   <ImageIcon :size="17" />
                 </button>
+                <button
+                  type="button"
+                  :title="recording ? '停止录音' : '发送语音'"
+                  :disabled="uploadingVoice || uploadingVideo"
+                  @click="toggleRecording"
+                >
+                  <Loader2 v-if="uploadingVoice" :size="16" class="spin" />
+                  <Mic v-else :size="17" />
+                </button>
+                <button type="button" title="发送视频" :disabled="uploadingVideo" @click="pickVideo">
+                  <Loader2 v-if="uploadingVideo" :size="16" class="spin" />
+                  <VideoIcon v-else :size="17" />
+                </button>
+                <button type="button" title="发送位置" @click="openLocationPicker">
+                  <MapPin :size="17" />
+                </button>
                 <button type="button" title="分享文章" @click="shareOpen = true">
                   <FileText :size="17" />
                 </button>
@@ -241,6 +295,7 @@
               </div>
             </div>
             <input ref="imageInput" type="file" accept="image/*" class="hidden-input" @change="onImageChange" />
+            <input ref="videoInput" type="file" accept="video/*" class="hidden-input" @change="onVideoChange" />
           </footer>
         </template>
 
@@ -256,6 +311,15 @@
           </div>
         </div>
       </section>
+
+      <Transition name="fade">
+        <div
+          v-if="infoOpen && chat.activeRoom"
+          class="info-mask"
+          aria-hidden="true"
+          @click="infoOpen = false"
+        />
+      </Transition>
 
       <Transition name="drawer">
         <aside v-if="infoOpen && chat.activeRoom" class="info-drawer">
@@ -320,6 +384,18 @@
       :alt="previewAlt"
       @close="previewOpen = false"
     />
+    <LocationPickerDialog
+      :open="locationPickerOpen"
+      :ak="baiduMapAk"
+      @close="locationPickerOpen = false"
+      @send="sendLocation"
+    />
+    <LocationViewDialog
+      :open="locationViewOpen"
+      :ak="baiduMapAk"
+      :location="locationTarget"
+      @close="locationViewOpen = false"
+    />
   </div>
 </template>
 
@@ -333,10 +409,13 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
+  MapPin,
+  Mic,
   MoreVertical,
   Plus,
   Send,
   UserPlus,
+  Video as VideoIcon,
 } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChatAvatar from '@/components/chat/ChatAvatar.vue'
@@ -346,6 +425,9 @@ import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import ReadReceiptDialog from '@/components/chat/ReadReceiptDialog.vue'
 import ChatMemberDialog from '@/components/chat/ChatMemberDialog.vue'
 import ImagePreviewDialog from '@/components/chat/ImagePreviewDialog.vue'
+import VoiceMessageBubble from '@/components/chat/VoiceMessageBubble.vue'
+import LocationPickerDialog from '@/components/chat/LocationPickerDialog.vue'
+import LocationViewDialog from '@/components/chat/LocationViewDialog.vue'
 import {
   acceptFriendRequest,
   listFriendRequests,
@@ -353,6 +435,7 @@ import {
   rejectFriendRequest,
   searchUsers,
   sendFriendRequest,
+  type ChatLocationExtra,
   type ChatMemberVO,
   type ChatMessageVO,
   type FriendRequestVO,
@@ -363,12 +446,14 @@ import { uploadFile } from '@/api/studio'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useRealtimeStore } from '@/stores/realtime'
+import { useSiteStore } from '@/stores/site'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const chat = useChatStore()
 const realtime = useRealtimeStore()
+const site = useSiteStore()
 
 const tab = ref<'rooms' | 'friends'>('rooms')
 const mobileRoomOpen = ref(false)
@@ -389,7 +474,15 @@ const messageList = ref<HTMLElement>()
 const messageInner = ref<HTMLElement>()
 const composerRef = ref<HTMLTextAreaElement>()
 const imageInput = ref<HTMLInputElement>()
+const videoInput = ref<HTMLInputElement>()
 const uploadingImage = ref(false)
+const uploadingVoice = ref(false)
+const uploadingVideo = ref(false)
+const recording = ref(false)
+const recordSeconds = ref(0)
+const locationPickerOpen = ref(false)
+const locationViewOpen = ref(false)
+const locationTarget = ref<ChatLocationExtra | null>(null)
 const composerError = ref('')
 const brokenImageIds = ref<Set<number>>(new Set())
 const openingRoomId = ref<number | null>(null)
@@ -402,6 +495,12 @@ let pendingTimer: number | undefined
 let lastSentAt = 0
 let offRealtimeError: (() => void) | undefined
 let offAck: (() => void) | undefined
+let mediaRecorder: MediaRecorder | null = null
+let recordStream: MediaStream | null = null
+let recordChunks: Blob[] = []
+let recordTimer: number | undefined
+let recordStartedAt = 0
+let recordCancelled = false
 
 const friends = ref<FriendVO[]>([])
 const requests = ref<FriendRequestVO[]>([])
@@ -416,6 +515,7 @@ const filteredRooms = computed(() => {
   return chat.rooms.filter((room) => room.displayName.toLowerCase().includes(value))
 })
 const incomingRequests = computed(() => requests.value.filter((request) => request.direction === 'IN' && request.status === 0))
+const baiduMapAk = computed(() => site.config.map?.baidu_map_ak || '')
 const canInvite = computed(() => {
   const room = chat.activeRoom
   if (!room || room.type !== 'GROUP') return false
@@ -442,8 +542,68 @@ function showSenderMeta(message: ChatMessageVO) {
   return !isOwn(message) && chat.activeRoom?.type === 'GROUP'
 }
 
-function safeImageUrl(value: string) {
+function safeMediaUrl(value: string) {
   return /^(https?:\/\/|\/uploads\/)/i.test(value || '') ? value : ''
+}
+
+function safeImageUrl(value: string) {
+  return safeMediaUrl(value)
+}
+
+function messageExtra(message: ChatMessageVO): Record<string, unknown> {
+  if (!message.extra) return {}
+  try {
+    const parsed = JSON.parse(message.extra)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function extraNumber(message: ChatMessageVO, key: string) {
+  const value = Number(messageExtra(message)[key])
+  return Number.isFinite(value) && value > 0 ? value : 0
+}
+
+function videoPoster(message: ChatMessageVO) {
+  const cover = messageExtra(message).cover
+  return typeof cover === 'string' && safeMediaUrl(cover) ? cover : undefined
+}
+
+function locationInfo(message: ChatMessageVO): ChatLocationExtra {
+  const extra = messageExtra(message)
+  const lat = Number(extra.lat)
+  const lng = Number(extra.lng)
+  return {
+    lat: Number.isFinite(lat) ? lat : 0,
+    lng: Number.isFinite(lng) ? lng : 0,
+    name: typeof extra.name === 'string' ? extra.name : '',
+    address: typeof extra.address === 'string' ? extra.address : '',
+  }
+}
+
+function openLocationView(message: ChatMessageVO) {
+  locationTarget.value = locationInfo(message)
+  locationViewOpen.value = true
+}
+
+function openLocationPicker() {
+  locationPickerOpen.value = true
+}
+
+async function sendLocation(location: ChatLocationExtra) {
+  locationPickerOpen.value = false
+  nearBottom = true
+  try {
+    await chat.sendMessage({
+      msgType: 'LOCATION',
+      content: location.name || location.address || '位置',
+      extra: JSON.stringify(location),
+    })
+    await pinToBottomAfterRender()
+  } catch (error) {
+    composerError.value = (error as Error).message
+  }
 }
 
 function markImageBroken(messageId: number) {
@@ -682,6 +842,252 @@ async function onImageChange(event: Event) {
   }
 }
 
+const VIDEO_MAX_SIZE = 100 * 1024 * 1024
+
+function pickVideo() {
+  if (!uploadingVideo.value) videoInput.value?.click()
+}
+
+async function onVideoChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!file.type.startsWith('video/')) {
+    composerError.value = '请选择视频文件'
+    return
+  }
+  if (file.size > VIDEO_MAX_SIZE) {
+    composerError.value = '视频不能超过 100MB'
+    return
+  }
+  uploadingVideo.value = true
+  composerError.value = ''
+  nearBottom = true
+  try {
+    const meta = await readVideoMeta(file)
+    const uploaded = await uploadFile(file, 'chat', 'chat-video')
+    let coverUrl = ''
+    if (meta.cover) {
+      try {
+        coverUrl = (await uploadFile(meta.cover, 'chat', 'chat-video-cover')).url
+      } catch {
+        // 封面提取失败不影响视频发送
+      }
+    }
+    await chat.sendMessage({
+      msgType: 'VIDEO',
+      content: uploaded.url,
+      extra: JSON.stringify({
+        duration: Math.max(1, Math.round(meta.duration)),
+        cover: coverUrl,
+        width: meta.width,
+        height: meta.height,
+        size: file.size,
+      }),
+    })
+    await pinToBottomAfterRender()
+  } catch (error) {
+    composerError.value = (error as Error).message
+  } finally {
+    uploadingVideo.value = false
+  }
+}
+
+/**
+ * 读取视频时长与尺寸，并截取一帧作为封面（失败时封面可省略）。
+ */
+function readVideoMeta(file: File): Promise<{ duration: number; width: number; height: number; cover?: File }> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    let settled = false
+    let fallbackTimer: number | undefined
+    video.preload = 'auto'
+    video.muted = true
+    video.playsInline = true
+    video.src = objectUrl
+
+    const cleanup = () => {
+      if (fallbackTimer) window.clearTimeout(fallbackTimer)
+      URL.revokeObjectURL(objectUrl)
+      video.removeAttribute('src')
+      video.load()
+    }
+    const done = (result: { duration: number; width: number; height: number; cover?: File }) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      resolve(result)
+    }
+    const fail = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(new Error('无法读取视频信息'))
+    }
+
+    video.onerror = fail
+    video.onloadedmetadata = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0
+      const width = video.videoWidth || 0
+      const height = video.videoHeight || 0
+      const grabFrame = async () => {
+        try {
+          if (!width || !height) {
+            done({ duration, width, height })
+            return
+          }
+          const canvas = document.createElement('canvas')
+          const scale = Math.min(1, 480 / Math.max(width, height))
+          canvas.width = Math.max(1, Math.round(width * scale))
+          canvas.height = Math.max(1, Math.round(height * scale))
+          const context = canvas.getContext('2d')
+          if (!context) {
+            done({ duration, width, height })
+            return
+          }
+          context.drawImage(video, 0, 0, canvas.width, canvas.height)
+          const blob = await new Promise<Blob | null>((resolveBlob) => canvas.toBlob(resolveBlob, 'image/jpeg', 0.82))
+          done({
+            duration,
+            width,
+            height,
+            cover: blob ? new File([blob], `video-cover-${Date.now()}.jpg`, { type: 'image/jpeg' }) : undefined,
+          })
+        } catch {
+          done({ duration, width, height })
+        }
+      }
+      if (duration > 0.2) {
+        video.onseeked = () => {
+          void grabFrame()
+        }
+        try {
+          video.currentTime = Math.min(0.5, duration / 2)
+        } catch {
+          void grabFrame()
+        }
+        fallbackTimer = window.setTimeout(() => {
+          void grabFrame()
+        }, 1500)
+      } else {
+        void grabFrame()
+      }
+    }
+    window.setTimeout(() => {
+      if (!video.readyState) fail()
+    }, 10000)
+  })
+}
+
+async function toggleRecording() {
+  if (recording.value) {
+    finishRecording()
+    return
+  }
+  await startRecording()
+}
+
+async function startRecording() {
+  if (recording.value || uploadingVoice.value) return
+  composerError.value = ''
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    composerError.value = '当前浏览器不支持录音'
+    return
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    recordStream = stream
+    const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+      .find((type) => MediaRecorder.isTypeSupported(type))
+    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+    mediaRecorder = recorder
+    recordChunks = []
+    recordCancelled = false
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) recordChunks.push(event.data)
+    }
+    recorder.onstop = () => {
+      void finalizeRecording(recorder.mimeType)
+    }
+    recorder.start()
+    recordStartedAt = Date.now()
+    recordSeconds.value = 0
+    recording.value = true
+    nearBottom = true
+    recordTimer = window.setInterval(() => {
+      recordSeconds.value = Math.floor((Date.now() - recordStartedAt) / 1000)
+      if (recordSeconds.value >= 60) finishRecording()
+    }, 250)
+  } catch {
+    releaseRecordingStream()
+    composerError.value = '无法访问麦克风，请检查浏览器权限（需 HTTPS 或 localhost）'
+  }
+}
+
+function finishRecording() {
+  if (!recording.value || !mediaRecorder) return
+  recording.value = false
+  stopRecordTimer()
+  mediaRecorder.stop()
+}
+
+function cancelRecording() {
+  if (!recording.value) return
+  recordCancelled = true
+  recording.value = false
+  stopRecordTimer()
+  mediaRecorder?.stop()
+}
+
+async function finalizeRecording(mimeType: string) {
+  const duration = Math.max(1, Math.round((Date.now() - recordStartedAt) / 1000))
+  const cancelled = recordCancelled
+  const chunks = recordChunks
+  recordChunks = []
+  releaseRecordingStream()
+  mediaRecorder = null
+  if (cancelled || chunks.length === 0) return
+  const blob = new Blob(chunks, { type: mimeType || 'audio/webm' })
+  if (!blob.size) return
+  uploadingVoice.value = true
+  nearBottom = true
+  try {
+    const type = blob.type || mimeType || ''
+    const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
+    const file = new File([blob], `voice-${Date.now()}.${extension}`, { type: type || 'audio/webm' })
+    const uploaded = await uploadFile(file, 'chat', 'chat-voice')
+    await chat.sendMessage({
+      msgType: 'VOICE',
+      content: uploaded.url,
+      extra: JSON.stringify({ duration, size: blob.size }),
+    })
+    await pinToBottomAfterRender()
+  } catch (error) {
+    composerError.value = (error as Error).message
+  } finally {
+    uploadingVoice.value = false
+  }
+}
+
+function stopRecordTimer() {
+  if (recordTimer) {
+    window.clearInterval(recordTimer)
+    recordTimer = undefined
+  }
+}
+
+function releaseRecordingStream() {
+  recordStream?.getTracks().forEach((track) => track.stop())
+  recordStream = null
+}
+
+function formatClock(seconds: number) {
+  const value = Math.max(0, Math.round(seconds))
+  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
+}
+
 function switchFriends() {
   tab.value = 'friends'
   void loadFriends()
@@ -836,6 +1242,12 @@ onBeforeUnmount(() => {
   offRealtimeError?.()
   offAck?.()
   if (pendingTimer) window.clearTimeout(pendingTimer)
+  stopRecordTimer()
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    recordCancelled = true
+    mediaRecorder.stop()
+  }
+  releaseRecordingStream()
   innerObserver?.disconnect()
   innerObserver = undefined
   document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -1342,6 +1754,73 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: rgb(var(--ember-rgb));
 }
+.voice-bubble {
+  padding: 8px 11px;
+}
+.video-bubble {
+  max-width: min(360px, 62vw);
+  padding: 3px;
+  background: rgb(var(--paper-rgb) / 0.05);
+}
+.video-bubble video {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  max-height: 300px;
+  background: #000;
+}
+.location-bubble {
+  display: flex;
+  max-width: 310px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.location-bubble:hover {
+  border-color: rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.05);
+}
+.location-pin {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(var(--acid-rgb) / 0.16);
+  color: rgb(var(--acid-rgb));
+}
+.location-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.location-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+}
+.location-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.42);
+}
+.location-arrow {
+  flex: none;
+  color: rgb(var(--paper-rgb) / 0.3);
+}
 .article-card {
   display: flex;
   align-items: center;
@@ -1430,6 +1909,59 @@ onBeforeUnmount(() => {
   font-size: 9px;
   color: rgb(var(--ember-rgb));
 }
+.recording-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 900px;
+  margin: 0 auto 8px;
+  padding: 9px 12px;
+  border: 1px solid rgb(var(--ember-rgb) / 0.42);
+  background: rgb(var(--ember-rgb) / 0.06);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--paper-rgb) / 0.62);
+}
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: rgb(var(--ember-rgb));
+  animation: rec-pulse 1s ease-in-out infinite;
+}
+.rec-time {
+  flex: none;
+  color: rgb(var(--ember-rgb));
+}
+.rec-hint {
+  flex: 1;
+}
+.recording-bar button {
+  flex: none;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+}
+.rec-cancel {
+  border: 1px solid rgb(var(--paper-rgb) / 0.2);
+  color: rgb(var(--paper-rgb) / 0.55);
+}
+.rec-send {
+  background: rgb(var(--acid-rgb));
+  color: rgb(var(--on-acid-rgb));
+}
+@keyframes rec-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
 .composer-box {
   display: flex;
   align-items: flex-end;
@@ -1495,6 +2027,21 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 10px;
   margin-top: 28px;
+}
+.info-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(var(--scrim-rgb) / 0.32);
+  backdrop-filter: blur(2px);
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 .info-drawer {
   position: absolute;

@@ -23,4 +23,6 @@ public class ChatMessageEvent {
     private Long articleId;
 
     private String clientMsgId;
+
+    private String extra;
 }
