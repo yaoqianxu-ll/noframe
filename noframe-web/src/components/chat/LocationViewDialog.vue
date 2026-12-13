@@ -22,7 +22,7 @@
               </div>
               <div class="loc-detail">
                 <strong>{{ locationName || '位置' }}</strong>
-                <p>{{ locationAddress || '未填写详细地址' }}</p>
+                <p>{{ displayAddress || '未填写详细地址' }}</p>
                 <p class="loc-coords">
                   <span>BD-09</span>
                   <code>{{ coordLabel }}</code>
@@ -57,7 +57,12 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ExternalLink, MapPin, X } from 'lucide-vue-next'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
-import { baiduMapLink, loadBaiduMap } from '@/utils/baiduMap'
+import {
+  baiduMapLink,
+  composeDetailedBaiduAddress,
+  loadBaiduMap,
+  pickNearestBaiduPoi,
+} from '@/utils/baiduMap'
 import type { ChatLocationExtra } from '@/api/chat'
 
 const props = defineProps<{
@@ -74,6 +79,12 @@ const hasLocation = computed(() => !!props.location
   && Number.isFinite(props.location.lng))
 const locationName = computed(() => props.location?.name || '')
 const locationAddress = computed(() => props.location?.address || '')
+const resolvedAddress = ref('')
+const displayAddress = computed(() => {
+  const candidates = [resolvedAddress.value, locationAddress.value]
+    .filter((value): value is string => Boolean(value && value.trim()))
+  return candidates.sort((a, b) => b.length - a.length)[0] || ''
+})
 const coordLabel = computed(() => (props.location
   ? `${props.location.lat.toFixed(6)}, ${props.location.lng.toFixed(6)}`
   : ''))
@@ -81,11 +92,12 @@ const mapLink = computed(() => {
   if (!hasLocation.value) return ''
   const location = props.location
   if (!location) return ''
-  return baiduMapLink(location.lat, location.lng, location.name, location.address)
+  return baiduMapLink(location.lat, location.lng, location.name, displayAddress.value || location.address)
 })
 
 let map: any = null
 let marker: any = null
+let geocodeToken = 0
 
 useBodyScrollLock(() => props.open)
 
@@ -97,6 +109,8 @@ watch(
       return
     }
     error.value = ''
+    resolvedAddress.value = ''
+    geocodeToken += 1
     await nextTick()
     await initMap()
   },
@@ -126,6 +140,19 @@ async function initMap() {
     map.enableScrollWheelZoom(true)
     marker = new BMapGL.Marker(center)
     map.addOverlay(marker)
+
+    // 旧消息可能只存了省市区，打开时反查一次更详细的地址与附近 POI
+    const token = geocodeToken
+    const geocoder = new BMapGL.Geocoder()
+    geocoder.getLocation(center, (result: any) => {
+      if (!props.open || token !== geocodeToken || !result) return
+      const poi = pickNearestBaiduPoi(result.surroundingPois)
+      resolvedAddress.value = composeDetailedBaiduAddress(
+        result.addressComponents,
+        result.address,
+        poi,
+      ).slice(0, 200)
+    })
   } catch (e) {
     error.value = (e as Error).message
   }

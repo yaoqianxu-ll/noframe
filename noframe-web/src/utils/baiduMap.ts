@@ -88,6 +88,36 @@ export function composeBaiduAddress(source: any): string {
   return parts.join('')
 }
 
+/** 选取距离最近的百度地图 POI。 */
+export function pickNearestBaiduPoi(pois: any): any | null {
+  if (!Array.isArray(pois) || pois.length === 0) return null
+  return [...pois].sort((a: any, b: any) => {
+    const distanceA = Number(a?.distance)
+    const distanceB = Number(b?.distance)
+    return (Number.isFinite(distanceA) ? distanceA : Number.MAX_SAFE_INTEGER)
+      - (Number.isFinite(distanceB) ? distanceB : Number.MAX_SAFE_INTEGER)
+  })[0] || null
+}
+
+/**
+ * 组合尽可能详细的地址：行政区划 + 街道门牌，并补充最近的学校 / 小区等 POI。
+ * 百度 getLocation 的 result.address 有时只到区县，因此优先使用 addressComponents。
+ */
+export function composeDetailedBaiduAddress(components: any, fallbackAddress = '', poi: any = null): string {
+  const composed = composeBaiduAddress(components)
+  const candidates = [composed, fallbackAddress, poi?.address]
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    .map((value) => value.trim())
+  const base = candidates.sort((a, b) => b.length - a.length)[0] || ''
+  const title = typeof poi?.title === 'string' ? poi.title.trim() : ''
+  if (!title) return base
+  const coreTitle = title.replace(/[（(].*?[）)]/g, '').trim()
+  if (!base || base.includes(title) || (coreTitle && base.includes(coreTitle))) {
+    return base || title
+  }
+  return `${base} · ${title}`
+}
+
 /** 生成在百度地图 App / 网页中查看位置的链接，无需 AK。 */
 export function baiduMapLink(lat: number, lng: number, name = '', address = ''): string {
   const params = new URLSearchParams({

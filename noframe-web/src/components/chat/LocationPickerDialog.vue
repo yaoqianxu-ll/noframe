@@ -61,7 +61,12 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { LocateFixed, MapPin, X } from 'lucide-vue-next'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
-import { composeBaiduAddress, loadBaiduMap } from '@/utils/baiduMap'
+import {
+  composeBaiduAddress,
+  composeDetailedBaiduAddress,
+  loadBaiduMap,
+  pickNearestBaiduPoi,
+} from '@/utils/baiduMap'
 import type { ChatLocationExtra } from '@/api/chat'
 
 const props = defineProps<{
@@ -157,11 +162,17 @@ function reverseGeocode(value: { lat: number; lng: number }) {
   if (!geocoder || !window.BMapGL) return
   geocoder.getLocation(new window.BMapGL.Point(value.lng, value.lat), (result: any) => {
     if (!result) return
-    const nextAddress = result.address || composeBaiduAddress(result.addressComponents)
-    address.value = nextAddress || address.value
-    if (!name.value) {
-      const poi = Array.isArray(result.surroundingPois) ? result.surroundingPois[0] : null
-      name.value = poi?.title || nextAddress || '我的位置'
+    const poi = pickNearestBaiduPoi(result.surroundingPois)
+    const detailed = composeDetailedBaiduAddress(result.addressComponents, result.address, poi)
+    if (detailed) {
+      address.value = detailed.slice(0, 200)
+    }
+    const nextName = poi?.title
+      || composeBaiduAddress(result.addressComponents)
+      || result.address
+      || address.value
+    if (nextName) {
+      name.value = String(nextName).slice(0, 64)
     }
   })
 }
@@ -182,8 +193,10 @@ function locateMe() {
         const value = { lat: Number(result.point.lat), lng: Number(result.point.lng) }
         setPoint(value, false)
         const nextAddress = composeBaiduAddress(result.address) || address.value
-        address.value = nextAddress || '我的位置'
-        name.value = nextAddress || '我的位置'
+        address.value = (nextAddress || '我的位置').slice(0, 200)
+        name.value = (nextAddress || '我的位置').slice(0, 64)
+        // 定位结果通常只有行政区划，继续逆地理编码补充街道和附近 POI
+        reverseGeocode(value)
         map?.setZoom?.(16)
       },
       { enableHighAccuracy: true },
