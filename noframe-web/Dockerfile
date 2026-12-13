@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 ARG PRERENDER=false
 ARG PRERENDER_API=http://host.docker.internal:8080
 WORKDIR /app
