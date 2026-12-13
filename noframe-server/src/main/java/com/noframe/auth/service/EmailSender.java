@@ -1,17 +1,22 @@
 package com.noframe.auth.service;
 
 import com.noframe.auth.service.MailConfigService.MailSettings;
+import com.noframe.auth.util.EmailTemplateRenderer;
+import com.noframe.auth.util.EmailTemplateRenderer.EmailContent;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.config.NoframeProperties;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.util.Date;
 import java.util.Properties;
 
 /**
@@ -34,9 +39,9 @@ public class EmailSender {
         if (!settings.configured()) {
             throw new BusinessException("邮件服务未配置，请在管理后台填写 SMTP 配置");
         }
-        String text = "您正在执行 " + sceneName(scene) + " 操作，验证码：" + code + "，"
-                + properties.getMail().getCodeExpireMinutes() + " 分钟内有效。请勿泄露给他人。";
-        send(settings, email, "NOFRAME 邮箱验证码", text);
+        EmailContent content = EmailTemplateRenderer.verificationCode(scene, code,
+                properties.getMail().getCodeExpireMinutes(), properties.getSiteUrl());
+        send(settings, email, content);
     }
 
     public void sendTest(String email) {
@@ -44,11 +49,10 @@ public class EmailSender {
         if (!settings.enabled() || !settings.configured()) {
             throw new BusinessException("请先在管理后台启用并填写完整的邮件配置");
         }
-        send(settings, email, "NOFRAME 邮件配置测试",
-                "这是一封来自 NOFRAME 的测试邮件。若您收到此邮件，说明 SMTP 配置已生效。");
+        send(settings, email, EmailTemplateRenderer.test(properties.getSiteUrl()));
     }
 
-    private void send(MailSettings settings, String to, String subject, String text) {
+    private void send(MailSettings settings, String to, EmailContent content) {
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost(settings.host());
         sender.setPort(settings.port());
@@ -69,13 +73,18 @@ public class EmailSender {
         mailProperties.put("mail.smtp.timeout", "8000");
         mailProperties.put("mail.smtp.writetimeout", "8000");
 
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(settings.from());
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
         try {
+            MimeMessage message = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(settings.from());
+            helper.setTo(to);
+            helper.setSubject(content.subject());
+            helper.setText(content.text(), content.html());
+            helper.setSentDate(new Date());
             sender.send(message);
+        } catch (MessagingException e) {
+            log.warn("邮件内容生成失败: {}", e.getMessage());
+            throw new BusinessException("邮件内容生成失败，请检查发件人地址格式");
         } catch (MailAuthenticationException e) {
             log.warn("SMTP 认证失败: {}", e.getMessage());
             throw new BusinessException("SMTP 认证失败，请重新生成并填写邮箱授权码");
@@ -83,17 +92,5 @@ public class EmailSender {
             log.warn("邮件发送失败: {}", e.getMessage());
             throw new BusinessException("邮件发送失败，请检查 SMTP 配置");
         }
-    }
-
-    private String sceneName(String scene) {
-        return switch (scene) {
-            case "REGISTER" -> "注册";
-            case "LOGIN" -> "登录";
-            case "RESET" -> "重置密码";
-            case "CHANGE" -> "修改邮箱";
-            case "USERNAME" -> "修改用户名";
-            case "TWO_FACTOR" -> "重置两步验证";
-            default -> "身份验证";
-        };
     }
 }

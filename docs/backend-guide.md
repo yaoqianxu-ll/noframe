@@ -94,8 +94,10 @@ throw new BusinessException(ResultCode.FORBIDDEN, "没有权限");
 - 465 端口使用 SSL；587 端口请关闭 SSL 使用 STARTTLS。
 - SMTP 密码 / 授权码不会回显，显示 `********` 时保持原值即可。
 - 环境变量 `MAIL_*` 可作为未填写字段的回退值。
-- 接口：`POST /api/v1/auth/email/send-code`，场景 `REGISTER / LOGIN / RESET / CHANGE`。
-- 测试接口：`POST /api/v1/admin/mail/test`。
+- 接口：`POST /api/v1/auth/email/send-code`，场景 `REGISTER / LOGIN / RESET / CHANGE / USERNAME`。
+- 邮件模板位于 `auth/util/EmailTemplateRenderer.java`：品牌化 HTML + 纯文本兜底；新增场景时同步补充 `sceneContent`、`EmailCodeService` 与 `SendCodeRequest`。
+- 两步验证找回使用独立接口与 `TWO_FACTOR` 场景，不经过通用 `send-code`。
+- 测试接口：`POST /api/v1/admin/mail/test`，使用同一套 HTML 模板。
 - Redis 键：`noframe:email:code:{scene}:{email}`，默认 10 分钟。
 - 频率：60 秒间隔、每日 10 次、错误 5 次失效。
 - 数据库 `sys_email_code` 只保存 SHA-256 哈希；业务日志禁止输出验证码。
