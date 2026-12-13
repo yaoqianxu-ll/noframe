@@ -10,7 +10,7 @@
             <template v-else>{{ (profile.nickname || profile.username || 'U').slice(0, 1).toUpperCase() }}</template>
           </span>
           <div class="identity-main">
-            <p class="eyebrow">USER / 个人主页</p>
+            <p class="eyebrow">USER / 个人资料</p>
             <h1 class="display-title mt-3 text-5xl md:text-6xl">{{ profile.nickname || profile.username }}</h1>
             <p v-if="profile.username" class="username">@{{ profile.username }}</p>
             <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>

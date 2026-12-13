@@ -51,8 +51,6 @@
           v-else
           ref="avatarWrap"
           class="avatar-wrap"
-          @mouseenter="avatarMenuOpen = true"
-          @mouseleave="avatarMenuOpen = false"
         >
           <button
             type="button"
@@ -71,9 +69,13 @@
                 <strong>{{ auth.displayName }}</strong>
                 <span v-if="auth.user?.username">@{{ auth.user.username }}</span>
               </div>
-              <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
+              <RouterLink :to="profileLink" role="menuitem" @click="avatarMenuOpen = false">
                 <UserRound :size="15" />
-                个人主页
+                个人资料
+              </RouterLink>
+              <RouterLink to="/profile" role="menuitem" @click="avatarMenuOpen = false">
+                <Settings :size="15" />
+                个人中心
               </RouterLink>
               <RouterLink to="/me/posts" role="menuitem" @click="avatarMenuOpen = false">
                 <FileText :size="15" />
@@ -163,7 +165,10 @@
           </nav>
           <div class="mobile-bottom">
             <RouterLink v-if="!auth.isLoggedIn" to="/login" @click="menuOpen = false">登录 / 注册 →</RouterLink>
-            <RouterLink v-else to="/profile" @click="menuOpen = false">个人中心 →</RouterLink>
+            <template v-else>
+              <RouterLink :to="profileLink" @click="menuOpen = false">个人资料 →</RouterLink>
+              <RouterLink to="/profile" @click="menuOpen = false">个人中心 →</RouterLink>
+            </template>
           </div>
         </div>
       </Transition>
@@ -174,7 +179,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowUpRight, FileText, Menu, MessageSquare, Search, UserRound, Users, X } from 'lucide-vue-next'
+import { ArrowUpRight, FileText, Menu, MessageSquare, Search, Settings, UserRound, Users, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
@@ -282,6 +287,7 @@ function onDocumentClick(event: MouseEvent) {
 }
 
 const navItems = computed(() => site.navItems)
+const profileLink = computed(() => (auth.user ? `/u/${auth.user.id}` : '/profile'))
 
 function isExternal(path: string) {
   return !path.startsWith('/')
@@ -738,6 +744,9 @@ onBeforeUnmount(() => {
   color: rgb(var(--acid-rgb));
 }
 .mobile-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   letter-spacing: 0.15em;
