@@ -19,10 +19,10 @@
 
     <properties>
         <java.version>17</java.version>
-        <mybatis-plus.version>3.5.7</mybatis-plus.version>
-        <sa-token.version>1.39.0</sa-token.version>
+        <mybatis-plus.version>3.5.19</mybatis-plus.version>
+        <sa-token.version>1.46.0</sa-token.version>
         <springdoc.version>2.6.0</springdoc.version>
-        <aliyun-oss.version>3.17.4</aliyun-oss.version>
+        <aliyun-oss.version>3.18.5</aliyun-oss.version>
         <easy-es.version>3.0.2</easy-es.version>
         <!-- Easy-Es 3.x 基于 7.17.28 的 Elasticsearch Java Client，覆盖 Spring Boot BOM 默认的 8.x -->
         <elasticsearch-client.version>7.17.28</elasticsearch-client.version>
