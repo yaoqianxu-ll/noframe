@@ -20,6 +20,8 @@ public class AiStatusVO {
 
     private Long chunkCount;
 
+    private String chatModel;
+
     private String lastMessage;
 
     private String lastRunAt;

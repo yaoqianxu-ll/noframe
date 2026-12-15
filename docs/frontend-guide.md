@@ -129,7 +129,9 @@ npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
 
 ## 9. AI 语义检索与问答
 
-- `/ask`：独立工作台页面（不在 `SiteShell` 内，不显示前台导航、页脚、公告与悬浮入口），采用左侧会话列表 + 右侧对话区的布局；使用 `src/api/ai.ts` 的 `streamAsk(question, history, handlers)` 解析 SSE 的 `sources / token / error / done` 事件；多段对话保存在 localStorage（`noframe_ai_conversations_v1`）并随每次请求发送最近 20 条历史。
+- `/ask`：独立 AI 工作台页面（不在 `SiteShell` 内，不显示前台导航、页脚、公告与悬浮入口），复刻自 knowin-front 的 `pages/ai/AiView.vue` + `modules/ai/*`（桌面端 / 移动端两套布局），包含左侧导航、对话历史、技能面板、思考过程折叠与推荐追问。
+- AI 模块的 API 适配层在 `src/shared/api/ai.api.ts`：把站内 `streamAsk()` 的 SSE 事件转换为 knowin store 的 `message.delta / citation / done` 事件；会话保存在 localStorage（`noframe_ai_workspace_conversations_v1`，由 `modules/ai/utils/local-conversations.ts` 管理），并自动迁移旧版 `noframe_ai_conversations_v1`。
+- 数字人素材位于 `public/media/agent/agent.gif`，头像位于 `public/assets/home/avatar/ai-agent.png`，品牌字标为 `public/assets/brand/noframe-ai-wordmark.svg`；`/api/v1/ai/status` 额外返回 `chatModel` 用于底部模型标签。
 - 前台所有公开页面通过 `SiteShell` 挂载悬浮入口 `AiMascotButton`（动图 `public/ai-mascot.gif`），点击进入独立 `/ask` 页面。
 - `/search`：AI 可用时出现「关键词 / 语义」切换；语义检索失败会自动回退关键词搜索。
 - AI 状态与索引由后台「系统设置 → AI / 语义检索」维护；前台只调用 `/api/v1/ai/*`，不包含任何模型密钥。

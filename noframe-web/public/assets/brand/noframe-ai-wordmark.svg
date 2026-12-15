@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="72" viewBox="0 0 326 72" role="img" aria-label="NOFRAME">
+  <g transform="translate(4 8) scale(0.875)">
+    <rect width="64" height="64" rx="13" fill="#0B0B0C"/>
+    <g fill="#F2EFE9">
+      <path d="M6.5 15.0V6.5H15.0V9.7H9.7V15.0Z"/>
+      <path d="M6.5 49.0V57.5H15.0V54.3H9.7V49.0Z"/>
+      <path d="M57.5 49.0V57.5H49.0V54.3H54.3V49.0Z"/>
+    </g>
+    <path d="M56.464 14.937L57.5 6.5L49.063 5.464L48.649 8.839L53.711 9.460L53.089 14.522Z" fill="#FF5C28"/>
+    <path d="M17.397 51.0V13.0H31.023L38.569 46.114H39.546V13.0H46.603V51.0H32.977L25.431 17.886H24.454V51.0Z" fill="#C8FF2E"/>
+  </g>
+  <text x="74" y="49" fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="800" letter-spacing="0.5">NOFRAME</text>
+</svg>

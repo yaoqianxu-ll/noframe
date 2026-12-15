@@ -6,6 +6,7 @@ export interface AiStatusVO {
   chatEnabled: boolean
   indexing: boolean
   chunkCount: number
+  chatModel?: string | null
   lastMessage?: string | null
   lastRunAt?: string | null
 }

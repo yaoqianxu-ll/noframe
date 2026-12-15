@@ -95,6 +95,7 @@ public class AiIndexService {
             }
         }
         vo.setChunkCount(count);
+        vo.setChatModel(settings.chatModel());
         if (includeDetail) {
             vo.setLastMessage(lastMessage);
             vo.setLastRunAt(lastRunAt == null ? null : lastRunAt.format(DATE_FORMAT));

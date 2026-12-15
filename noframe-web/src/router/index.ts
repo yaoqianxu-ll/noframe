@@ -36,7 +36,7 @@ const router = createRouter({
     {
       path: '/ask',
       name: 'ask',
-      component: () => import('@/views/ai/AskView.vue'),
+      component: () => import('@/pages/ai/AiView.vue'),
     },
     {
       path: '/studio',
@@ -93,11 +93,11 @@ const visitPageTypes: Record<string, string> = {
   'note-graph': 'notes',
   note: 'notes',
   about: 'about',
-  stats: 'stats',
+  stats: 'other',
   now: 'about',
   offline: 'about',
   search: 'search',
-  ask: 'stats',
+  ask: 'other',
 }
 
 router.afterEach((to) => {
