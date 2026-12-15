@@ -28,11 +28,15 @@ const router = createRouter({
         { path: 'now', name: 'now', component: () => import('@/views/stats/NowView.vue') },
         { path: 'offline', name: 'offline', component: () => import('@/views/stats/OfflineView.vue') },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
-        { path: 'ask', name: 'ask', component: () => import('@/views/ai/AskView.vue') },
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
         { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue') },
       ],
+    },
+    {
+      path: '/ask',
+      name: 'ask',
+      component: () => import('@/views/ai/AskView.vue'),
     },
     {
       path: '/studio',
