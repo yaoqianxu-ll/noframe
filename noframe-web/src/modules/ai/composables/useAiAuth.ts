@@ -1,12 +1,10 @@
 import { computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
 
 /** NOFRAME 站内 AI 页面与现有登录态的桥接。 */
 export const useAiAuth = () => {
   const auth = useAuthStore();
-  const router = useRouter();
 
   onMounted(() => {
     if (auth.isLoggedIn) {
@@ -44,8 +42,8 @@ export const useAiAuth = () => {
 
   const ensureAuthenticated = async () => true;
 
-  const handleUserAction = () => {
-    void router.push(auth.isLoggedIn ? '/profile' : { path: '/login', query: { redirect: '/ask' } });
+  const logout = async () => {
+    await auth.logout();
   };
 
   return {
@@ -55,6 +53,6 @@ export const useAiAuth = () => {
     displayUserAccount,
     displayUserAvatar,
     ensureAuthenticated,
-    handleUserAction,
+    logout,
   };
 };

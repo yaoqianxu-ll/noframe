@@ -21,6 +21,8 @@ import {
   Image,
   LibraryBig,
   Lightbulb,
+  LogIn,
+  LogOut,
   Mic,
   MoreHorizontal,
   PanelLeftClose,
@@ -39,7 +41,7 @@ import {
   X,
 } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 import { uploadImageToOss } from '@/shared/api/upload.api';
 import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
@@ -121,6 +123,7 @@ let pendingSkillShortcutFetch: number | null = null;
 let skillShortcutFetchSeq = 0;
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
   if (pendingComposerSubmit === null) return;
   window.clearTimeout(pendingComposerSubmit);
   pendingComposerSubmit = null;
@@ -131,14 +134,17 @@ onBeforeUnmount(() => {
 });
 const messagesRef = ref<HTMLElement | null>(null);
 const composerInput = ref<HTMLTextAreaElement | null>(null);
+const router = useRouter();
 const sidebarCollapsed = ref(readSidebarCollapsed());
+const userMenuOpen = ref(false);
+const userMenuRef = ref<HTMLElement | null>(null);
 const conversationStarted = ref(props.payload.messages.length > 0);
 const showJumpToLatest = ref(false);
 const traceOpen = ref<Record<string, boolean>>({});
 const activeMenu = ref<'knowledge' | 'skills' | 'assets' | 'settings'>('knowledge');
 const humanGifSrc = '/media/agent/agent.gif';
 const aiAgentAvatar = '/assets/home/avatar/ai-agent.png';
-const { displayUserName, displayUserAccount, displayUserAvatar, ensureAuthenticated, handleUserAction } = useAiAuth();
+const { displayUserName, displayUserAccount, displayUserAvatar, ensureAuthenticated, isLoggedIn, logout } = useAiAuth();
 const chatModelLabel = computed(() => props.payload.models?.chat || props.payload.model || 'DeepSeek');
 const multimodalModelLabel = computed(() => props.payload.models?.multimodal || 'Qwen multimodal');
 const visionModelLabel = computed(() => props.payload.models?.vision || 'Qwen Vision');
@@ -214,6 +220,22 @@ const resetComposerSkillState = () => {
 const toggleSidebar = () => {
   sidebarCollapsed.value = !sidebarCollapsed.value;
   persistSidebarCollapsed(sidebarCollapsed.value);
+};
+
+const handleLoginFromMenu = () => {
+  userMenuOpen.value = false;
+  void router.push({ path: '/login', query: { redirect: '/ask' } });
+};
+
+const handleLogoutFromMenu = async () => {
+  userMenuOpen.value = false;
+  await logout();
+};
+
+const onDocumentPointerDown = (event: PointerEvent) => {
+  if (!userMenuOpen.value) return;
+  if (userMenuRef.value?.contains(event.target as Node)) return;
+  userMenuOpen.value = false;
 };
 
 type HistoryItem = AiConversationSummary & { time: string; active: boolean };
@@ -606,6 +628,7 @@ watch(
 
 // 刷新页面恢复历史会话后，直接定位到最后一条消息。
 onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown);
   const scrollInitialToBottom = () => {
     if (!conversationStarted.value) return;
     void nextTick(() => {
@@ -719,15 +742,51 @@ onMounted(() => {
             </section>
           </nav>
 
-          <footer class="sidebar-user">
+          <footer ref="userMenuRef" class="sidebar-user">
             <img :src="displayUserAvatar" :alt="displayUserName" />
             <div>
               <strong>{{ displayUserName }}</strong>
               <span>{{ displayUserAccount }}</span>
             </div>
-            <button type="button" aria-label="登录或查看账号" @click="handleUserAction">
-              <MoreHorizontal :size="28" :stroke-width="2.35" />
-            </button>
+            <div class="sidebar-user__menu">
+              <button
+                type="button"
+                aria-label="打开账号菜单"
+                aria-haspopup="menu"
+                :aria-expanded="userMenuOpen"
+                @click.stop="userMenuOpen = !userMenuOpen"
+              >
+                <MoreHorizontal :size="18" :stroke-width="2.35" />
+              </button>
+              <Transition name="user-menu">
+                <div v-if="userMenuOpen" class="user-menu" role="menu">
+                  <button type="button" class="user-menu__item" role="menuitem" @click="userMenuOpen = false; newConversation()">
+                    <Plus :size="14" :stroke-width="2" />
+                    新的对话
+                  </button>
+                  <button
+                    v-if="isLoggedIn"
+                    type="button"
+                    class="user-menu__item user-menu__item--danger"
+                    role="menuitem"
+                    @click="handleLogoutFromMenu"
+                  >
+                    <LogOut :size="14" :stroke-width="2" />
+                    退出登录
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    class="user-menu__item"
+                    role="menuitem"
+                    @click="handleLoginFromMenu"
+                  >
+                    <LogIn :size="14" :stroke-width="2" />
+                    登录
+                  </button>
+                </div>
+              </Transition>
+            </div>
           </footer>
         </aside>
 
@@ -4086,5 +4145,72 @@ summary:focus-visible {
   grid-column: 1;
   justify-self: end;
   color: var(--agent-muted-foreground, #9aa1aa);
+}
+
+/* 账号菜单：只提供 AI 页面内的操作，不跳转个人主页 */
+.sidebar-user__menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.user-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 168px;
+  padding: 6px;
+  border: 1px solid var(--agent-border);
+  border-radius: 8px;
+  background: var(--agent-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+.sidebar-user .user-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--agent-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.sidebar-user .user-menu__item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.user-menu__item:hover {
+  background: var(--agent-muted);
+}
+
+.user-menu__item--danger {
+  color: #b5655d;
+}
+
+.user-menu__item--danger:hover {
+  background: rgb(181 101 93 / 0.08);
+}
+
+.user-menu-enter-active,
+.user-menu-leave-active {
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.user-menu-enter-from,
+.user-menu-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
 }
 </style>
