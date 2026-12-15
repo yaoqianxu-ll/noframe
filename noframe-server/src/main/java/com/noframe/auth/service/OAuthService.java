@@ -35,6 +35,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import java.net.InetSocketAddress;
@@ -401,6 +402,10 @@ public class OAuthService {
                     text(user.path("picture")), email);
         } catch (BusinessException e) {
             throw e;
+        } catch (RestClientResponseException e) {
+            log.warn("Google OAuth 请求失败: {}", e.getMessage());
+            String message = extractOAuthError(e.getResponseBodyAsString());
+            throw new BusinessException("Google 授权失败：" + message);
         } catch (RestClientException e) {
             log.warn("Google OAuth 请求失败: {}", e.getMessage());
             throw new BusinessException("Google 登录服务暂时不可用，请稍后重试");
@@ -544,8 +549,25 @@ public class OAuthService {
         return UUID.randomUUID().toString().replace("-", "");
     }
 
+    private String extractOAuthError(String body) {
+        try {
+            JsonNode node = objectMapper.readTree(body == null ? "{}" : body);
+            String description = text(node.path("error_description"));
+            if (StringUtils.hasText(description)) {
+                return description;
+            }
+            String error = text(node.path("error"));
+            if (StringUtils.hasText(error)) {
+                return error;
+            }
+        } catch (Exception ignored) {
+            // 响应不是 JSON 时回退为通用提示
+        }
+        return "请检查 Client ID、Client Secret 与回调地址配置";
+    }
+
     private String text(JsonNode node) {
-        return node == null || node.isNull() ? "" : node.asText("");
+        return node == null || node.isNull() ? "" : node.asText();
     }
 
     private String truncate(String value, int max) {
