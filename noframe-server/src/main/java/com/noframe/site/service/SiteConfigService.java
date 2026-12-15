@@ -36,6 +36,7 @@ public class SiteConfigService {
     private static final String NEWSLETTER_GROUP = "newsletter";
     private static final String PUSH_GROUP = "push";
     private static final String OAUTH_GROUP = "oauth";
+    private static final String PROXY_GROUP = "proxy";
     private static final java.util.Set<String> SECRET_KEYS =
             java.util.Set.of("oss_access_key_secret", "mail_password",
                     "alert_webhook_url", "alert_webhook_secret",
@@ -60,7 +61,7 @@ public class SiteConfigService {
             if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())
                     || SECURITY_GROUP.equals(config.getConfigGroup()) || ALERT_GROUP.equals(config.getConfigGroup())
                     || NEWSLETTER_GROUP.equals(config.getConfigGroup()) || PUSH_GROUP.equals(config.getConfigGroup())
-                    || OAUTH_GROUP.equals(config.getConfigGroup())) {
+                    || OAUTH_GROUP.equals(config.getConfigGroup()) || PROXY_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())

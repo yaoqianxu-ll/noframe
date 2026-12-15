@@ -67,6 +67,10 @@
                 <n-button :loading="generatingPushKeys" @click="generatePushKeysAction">生成 VAPID 密钥</n-button>
               </div>
             </div>
+            <div v-if="group.key === 'proxy'" class="storage-hint">
+              代理控制台读取 mihomo 外部控制器（默认 http://noframe-proxy:9090），用于「系统设置 → 代理节点」切换出口、测速与查看进出流量。
+              测速目标默认使用 https://www.gstatic.com/generate_204；修改后点击顶部「保存全部修改」生效。
+            </div>
             <div v-if="group.key === 'oauth'" class="storage-hint">
               GitHub / Gitee / Google OAuth 应用回调地址请分别填写
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
@@ -170,6 +174,7 @@ const groupOrder = [
   { key: 'mail', label: '邮件配置' },
   { key: 'newsletter', label: '周报配置' },
   { key: 'push', label: '推送配置' },
+  { key: 'proxy', label: '代理配置' },
   { key: 'oauth', label: '第三方登录' },
   { key: 'storage', label: '存储配置' },
   { key: 'alert', label: '告警配置' },
