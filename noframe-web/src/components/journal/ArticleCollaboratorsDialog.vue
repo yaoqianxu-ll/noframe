@@ -95,7 +95,7 @@ header {
 }
 header h2 {
   margin: 6px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 24px;
   font-weight: 600;
 }
@@ -153,7 +153,7 @@ header button:hover {
 .person-main small {
   display: block;
   margin-top: 3px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.06em;
   color: rgb(var(--paper-rgb) / 0.32);
@@ -161,7 +161,7 @@ header button:hover {
 .role {
   flex: none;
   padding: 4px 9px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.1em;
   color: rgb(96 132 255);

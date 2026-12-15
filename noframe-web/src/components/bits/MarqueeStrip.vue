@@ -122,7 +122,7 @@ onBeforeUnmount(() => observer?.disconnect())
   display: inline-flex;
   align-items: center;
   height: 20px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
   line-height: 20px;
   letter-spacing: 0.24em;

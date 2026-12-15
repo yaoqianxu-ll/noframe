@@ -138,7 +138,7 @@ header {
 }
 header h3 {
   margin: 8px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 22px;
 }
 header button {
@@ -179,7 +179,7 @@ header button {
   font-weight: 500;
 }
 .friend div span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.3);
 }

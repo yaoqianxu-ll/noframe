@@ -204,7 +204,7 @@ onMounted(load)
 }
 .tabs button {
   padding: 8px 16px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.45);
@@ -216,7 +216,7 @@ onMounted(load)
   background: rgb(var(--acid-rgb) / 0.06);
 }
 .count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -278,13 +278,13 @@ onMounted(load)
 }
 .title-row h3 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
   font-weight: 600;
 }
 .title-row time {
   flex: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.28);
@@ -301,7 +301,7 @@ onMounted(load)
   margin-top: 12px;
 }
 .acted {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -309,7 +309,7 @@ onMounted(load)
 .link {
   display: inline-block;
   margin-top: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: rgb(var(--acid-rgb) / 0.8);

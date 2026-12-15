@@ -142,7 +142,7 @@ header {
 }
 header h3 {
   margin: 8px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 24px;
   font-weight: 600;
 }
@@ -167,7 +167,7 @@ header button:hover {
   align-items: center;
   justify-content: space-between;
   margin: 0 22px 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.35);

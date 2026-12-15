@@ -112,7 +112,7 @@ const navItems = computed(() => site.navItems)
   display: inline-flex;
   align-items: flex-end;
   gap: 10px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(24px, 3.2vw, 44px);
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -128,7 +128,7 @@ const navItems = computed(() => site.navItems)
   gap: 80px;
 }
 .column-title {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -138,7 +138,7 @@ const navItems = computed(() => site.navItems)
 .footer-link {
   display: block;
   margin-bottom: 10px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
   color: rgb(var(--paper-rgb) / 0.6);
   transition: color 0.2s, transform 0.2s;
@@ -164,7 +164,7 @@ const navItems = computed(() => site.navItems)
   align-items: flex-start;
   justify-content: space-between;
   padding: 40px 0 8px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(64px, 17vw, 280px);
   font-weight: 700;
   line-height: 0.8;
@@ -184,7 +184,7 @@ const navItems = computed(() => site.navItems)
   flex-wrap: wrap;
   padding: 28px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
   color: rgb(var(--paper-rgb) / 0.35);

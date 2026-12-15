@@ -47,7 +47,7 @@ withDefaults(defineProps<{
   gap: 28px;
 }
 .heading-index {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   color: rgb(var(--acid-rgb));
   padding-top: 6px;
@@ -58,7 +58,7 @@ withDefaults(defineProps<{
   gap: 6px;
   padding-bottom: 8px;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;

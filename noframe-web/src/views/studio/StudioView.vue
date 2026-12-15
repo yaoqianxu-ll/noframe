@@ -277,7 +277,7 @@ onMounted(() => load(1))
   border-right: 0;
 }
 .stat span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -285,7 +285,7 @@ onMounted(() => load(1))
 .stat strong {
   display: block;
   margin-top: 8px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 42px;
   font-weight: 600;
   line-height: 1;
@@ -348,7 +348,7 @@ onMounted(() => load(1))
 }
 .tabs button {
   padding: 9px 16px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.45);
@@ -399,7 +399,7 @@ onMounted(() => load(1))
   overflow: hidden;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
   background: rgb(var(--paper-rgb) / 0.04);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 24px;
   color: rgb(var(--acid-rgb));
 }
@@ -420,7 +420,7 @@ onMounted(() => load(1))
 }
 .row-title h3 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -428,7 +428,7 @@ onMounted(() => load(1))
 .status,
 .role-tag {
   padding: 2px 7px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   border: 1px solid currentColor;
@@ -465,7 +465,7 @@ onMounted(() => load(1))
   display: flex;
   gap: 18px;
   margin-top: 9px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.28);
@@ -474,7 +474,7 @@ onMounted(() => load(1))
   display: flex;
   flex: none;
   gap: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
 }
@@ -507,7 +507,7 @@ onMounted(() => load(1))
   justify-content: center;
   gap: 20px;
   margin-top: 30px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.4);

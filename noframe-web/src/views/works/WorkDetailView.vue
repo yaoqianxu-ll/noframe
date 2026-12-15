@@ -151,7 +151,7 @@ onMounted(async () => {
   display: flex;
   gap: 10px;
   margin-bottom: 36px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -172,7 +172,7 @@ onMounted(async () => {
 .project-meta {
   display: flex;
   gap: 18px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -182,7 +182,7 @@ onMounted(async () => {
 }
 .hero-grid h1 {
   margin: 20px 0 16px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(40px, 5.5vw, 76px);
   font-weight: 600;
   line-height: 1.02;
@@ -204,7 +204,7 @@ onMounted(async () => {
 .tech span {
   padding: 4px 10px;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.5);
 }
@@ -218,7 +218,7 @@ onMounted(async () => {
   align-items: center;
   gap: 7px;
   padding: 12px 22px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -255,7 +255,7 @@ onMounted(async () => {
   background: radial-gradient(circle at 30% 70%, rgb(var(--acid-rgb) / 0.14), transparent 55%), rgb(var(--surface-rgb));
 }
 .fallback span {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 120px;
   color: rgb(var(--paper-rgb) / 0.08);
 }
@@ -276,7 +276,7 @@ onMounted(async () => {
 }
 .aside-title {
   margin: 0 0 20px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.26em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -299,7 +299,7 @@ onMounted(async () => {
   align-items: center;
   gap: 7px;
   margin-top: 24px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.4);

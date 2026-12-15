@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
   overflow: auto;
   border: 1px solid var(--a-border-soft);
   border-radius: 6px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace;
   font-size: 11px;
   line-height: 1.65;
 }

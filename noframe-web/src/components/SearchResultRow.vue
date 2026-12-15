@@ -127,7 +127,7 @@ function segments(value?: string): Segment[] {
 .row-index {
   align-self: flex-start;
   padding-top: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   color: rgb(var(--paper-rgb) / 0.3);
   transition: color 0.2s;
@@ -140,7 +140,7 @@ function segments(value?: string): Segment[] {
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -154,7 +154,7 @@ function segments(value?: string): Segment[] {
 }
 .row-title {
   margin: 12px 0 8px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(22px, 2.4vw, 32px);
   font-weight: 600;
   line-height: 1.2;
@@ -190,7 +190,7 @@ function segments(value?: string): Segment[] {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--paper-rgb) / 0.3);
 }

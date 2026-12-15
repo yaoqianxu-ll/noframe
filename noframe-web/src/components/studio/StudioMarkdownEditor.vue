@@ -91,7 +91,7 @@ async function handleUpload(files: File[], callback: UploadImgCallBack) {
 }
 :deep(.cm-content) {
   caret-color: rgb(var(--acid-rgb));
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace;
   font-size: 13px;
 }
 :deep(.cm-gutters) {

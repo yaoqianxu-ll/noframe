@@ -229,7 +229,7 @@ onMounted(async () => {
 .hot-rank {
   flex: none;
   width: 34px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 16px;
   font-weight: 600;
   color: rgb(var(--paper-rgb) / 0.28);
@@ -247,13 +247,13 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   font-weight: 500;
   color: rgb(var(--paper-rgb) / 0.85);
 }
 .hot-main small {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -284,7 +284,7 @@ onMounted(async () => {
   color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--acid-rgb));
@@ -307,7 +307,7 @@ onMounted(async () => {
 .chip {
   padding: 8px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.55);
@@ -363,13 +363,13 @@ onMounted(async () => {
   padding: 16px 0 0;
 }
 .tag-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--paper-rgb) / 0.25);
 }
 .tag-chip {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--paper-rgb) / 0.35);
   transition: color 0.2s;
@@ -409,7 +409,7 @@ onMounted(async () => {
   gap: 8px;
   padding: 14px 36px;
   border: 1px solid rgb(var(--paper-rgb) / 0.18);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;

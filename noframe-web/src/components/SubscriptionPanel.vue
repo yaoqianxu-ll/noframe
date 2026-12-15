@@ -231,13 +231,13 @@ onMounted(async () => {
   gap: 10px;
 }
 .sub-head strong {
-  font-family: var(--font-display, 'Space Grotesk', sans-serif);
+  font-family: var(--font-display, 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif);
   font-size: 15px;
   font-weight: 600;
   color: rgb(var(--paper-rgb));
 }
 .sub-eyebrow {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.22em;
   color: rgb(var(--acid-rgb));

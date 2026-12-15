@@ -83,7 +83,7 @@ html {
 }
 
 body {
-  @apply bg-ink text-paper font-sans antialiased;
+  @apply bg-ink text-paper font-sans;
   overflow-x: hidden;
 }
 
@@ -132,11 +132,12 @@ html.theme-transition *::after {
   transform: translateY(34px);
   transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 .nf-reveal-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
+  /* 动画结束后不要保留合成层，避免 Windows 上文字被 GPU 缩放/栅格化后发虚 */
+  will-change: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .nf-reveal {
@@ -273,7 +274,7 @@ html.theme-transition *::after {
   justify-content: space-between;
   padding: 8px 14px;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;

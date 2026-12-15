@@ -435,7 +435,7 @@ async function finishLogin() {
   letter-spacing: 0.35em;
 }
 .eyebrow {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.3em;
   color: var(--a-muted);
@@ -461,7 +461,7 @@ async function finishLogin() {
 }
 .foot {
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.3em;
   color: var(--a-muted-3);
@@ -528,7 +528,7 @@ async function finishLogin() {
 }
 .local-tip {
   color: var(--a-primary);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   letter-spacing: 0.06em;
 }
 @media (max-width: 860px) {

@@ -390,13 +390,13 @@ onBeforeUnmount(() => {
   line-height: 1.1;
 }
 .logo-text strong {
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
   letter-spacing: 0.18em;
 }
 .logo-text small {
   color: rgb(var(--paper-rgb) / 0.4);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.24em;
   margin-top: 4px;
@@ -411,7 +411,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -432,7 +432,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--acid-rgb));
 }
 .nav-index {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   color: rgb(var(--acid-rgb) / 0.55);
 }
@@ -475,13 +475,13 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   line-height: 1;
   border: 2px solid rgb(var(--ink-rgb));
 }
 .login-link {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -569,7 +569,7 @@ onBeforeUnmount(() => {
 .chat-toast-sender {
   overflow: hidden;
   color: rgb(var(--paper-rgb) / 0.92);
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
   padding: 1px 5px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
   color: rgb(var(--paper-rgb) / 0.42);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
 }
 .chat-toast-hint {
   color: rgb(var(--acid-rgb) / 0.55);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -661,7 +661,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
 }
 .avatar-menu-head span {
@@ -670,7 +670,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.05em;
   color: rgb(var(--paper-rgb) / 0.32);
@@ -726,14 +726,14 @@ onBeforeUnmount(() => {
   gap: 16px;
   padding: 18px 0;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.03em;
   color: rgb(var(--paper-rgb));
 }
 .mobile-link > span:first-child {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--acid-rgb));
 }
@@ -748,7 +748,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   line-height: 1;
 }
@@ -761,7 +761,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 12px;
   letter-spacing: 0.15em;
   color: rgb(var(--paper-rgb) / 0.6);

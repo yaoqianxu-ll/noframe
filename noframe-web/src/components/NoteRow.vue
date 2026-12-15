@@ -65,7 +65,7 @@ function monthDay(value?: string) {
 .note-date {
   display: flex;
   flex-direction: column;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
 }
 .year {
   font-size: 9px;
@@ -82,7 +82,7 @@ function monthDay(value?: string) {
 }
 .note-main h3 {
   margin: 0 0 6px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -105,7 +105,7 @@ function monthDay(value?: string) {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.32);
 }

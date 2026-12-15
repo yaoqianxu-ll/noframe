@@ -42,7 +42,7 @@ const initial = computed(() => {
   border: 1px solid rgb(var(--acid-rgb) / 0.4);
   background: rgb(var(--acid-rgb) / 0.14);
   color: rgb(var(--acid-rgb));
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

@@ -87,7 +87,7 @@ defineProps<{ project: ProjectVO; index: number }>()
     rgb(var(--surface-rgb));
 }
 .cover-fallback span {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 72px;
   font-weight: 700;
   color: rgb(var(--paper-rgb) / 0.08);
@@ -104,7 +104,7 @@ defineProps<{ project: ProjectVO; index: number }>()
   transition: opacity 0.3s;
 }
 .cover-overlay span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -128,7 +128,7 @@ defineProps<{ project: ProjectVO; index: number }>()
   padding: 4px 8px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;
 }
@@ -138,7 +138,7 @@ defineProps<{ project: ProjectVO; index: number }>()
 .meta {
   display: flex;
   justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -146,7 +146,7 @@ defineProps<{ project: ProjectVO; index: number }>()
 }
 .body h3 {
   margin: 12px 0 8px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -173,7 +173,7 @@ defineProps<{ project: ProjectVO; index: number }>()
 .tech span {
   padding: 3px 8px;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.5);
 }

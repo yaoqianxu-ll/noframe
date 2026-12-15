@@ -245,7 +245,7 @@ header {
 }
 header h3 {
   margin: 8px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 24px;
 }
 header button {
@@ -290,7 +290,7 @@ header button {
   align-items: center;
   gap: 6px;
   padding: 9px 14px 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.42);
@@ -346,7 +346,7 @@ header button {
   font-size: 13px;
 }
 .target small {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.3);
 }
@@ -406,7 +406,7 @@ header button {
   color: rgb(var(--paper-rgb) / 0.35);
 }
 .article-item small {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--acid-rgb) / 0.8);
 }
@@ -420,7 +420,7 @@ header button {
 }
 .sharing-tip {
   margin: 10px 20px 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgb(var(--acid-rgb));

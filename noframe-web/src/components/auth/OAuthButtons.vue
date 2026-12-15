@@ -111,7 +111,7 @@ async function start(item: OAuthProviderVO) {
 }
 .oauth-divider em {
   font-style: normal;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -130,7 +130,7 @@ async function start(item: OAuthProviderVO) {
   width: 100%;
   height: 48px;
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.75);

@@ -192,13 +192,13 @@ header button:hover {
 }
 .profile h3 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 22px;
   font-weight: 600;
 }
 .username {
   margin: 5px 0 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -223,7 +223,7 @@ header button:hover {
 }
 .tags span {
   padding: 4px 9px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.4);
@@ -246,7 +246,7 @@ header button:hover {
 }
 .meta span {
   display: block;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.3);

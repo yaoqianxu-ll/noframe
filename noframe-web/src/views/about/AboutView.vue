@@ -289,7 +289,7 @@ useSeo(() => ({
   inset: 0;
   display: grid;
   place-items: center;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(120px, 16vw, 220px);
   font-weight: 700;
   color: rgb(var(--paper-rgb) / 0.08);
@@ -302,7 +302,7 @@ useSeo(() => ({
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.22em;
   color: rgb(var(--paper-rgb) / 0.4);
@@ -328,7 +328,7 @@ useSeo(() => ({
   display: flex;
   gap: 14px;
   align-items: baseline;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
 }
 .section-label span {
   font-size: 11px;
@@ -343,7 +343,7 @@ useSeo(() => ({
 .lead {
   margin: 0 0 24px;
   max-width: 760px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(22px, 2.8vw, 36px);
   line-height: 1.5;
   letter-spacing: -0.02em;
@@ -366,12 +366,12 @@ useSeo(() => ({
   flex-direction: column;
 }
 .facts strong {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 36px;
   font-weight: 600;
 }
 .facts span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -391,13 +391,13 @@ useSeo(() => ({
   background: rgb(var(--paper-rgb) / 0.02);
 }
 .focus-index {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--acid-rgb));
 }
 .focus-card h3 {
   margin: 18px 0 12px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 22px;
   font-weight: 600;
 }
@@ -415,7 +415,7 @@ useSeo(() => ({
 .focus-tags span {
   padding: 3px 8px;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   color: rgb(var(--paper-rgb) / 0.45);
 }
@@ -434,13 +434,13 @@ useSeo(() => ({
   background: rgb(var(--paper-rgb) / 0.02);
 }
 .publish-index {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--acid-rgb));
 }
 .publish-card h3 {
   margin: 18px 0 12px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
   font-weight: 600;
 }
@@ -452,7 +452,7 @@ useSeo(() => ({
 }
 .publish-note {
   margin: 24px 0 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
   line-height: 1.8;
@@ -472,7 +472,7 @@ useSeo(() => ({
   height: 52px;
   padding: 0 28px;
   border: 1px solid rgb(var(--paper-rgb) / 0.2);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -501,7 +501,7 @@ useSeo(() => ({
 }
 .skill-name {
   margin: 0 0 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -535,14 +535,14 @@ useSeo(() => ({
   border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
 }
 .timeline-year {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   color: rgb(var(--acid-rgb));
   padding-top: 4px;
 }
 .timeline-content h3 {
   margin: 0 0 8px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
   font-weight: 600;
 }
@@ -572,7 +572,7 @@ useSeo(() => ({
   gap: 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(24px, 3vw, 40px);
   color: rgb(var(--paper-rgb));
   transition: color 0.2s, border-color 0.2s;
@@ -592,7 +592,7 @@ useSeo(() => ({
   justify-content: space-between;
   padding: 14px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.55);

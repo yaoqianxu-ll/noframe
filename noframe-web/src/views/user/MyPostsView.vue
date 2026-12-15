@@ -94,7 +94,7 @@ onMounted(() => load(1))
   align-items: center;
   justify-content: space-between;
   padding: 22px 0 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.3);

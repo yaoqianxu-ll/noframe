@@ -124,7 +124,7 @@ onMounted(async () => {
   color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--acid-rgb));
@@ -147,7 +147,7 @@ onMounted(async () => {
 .chip {
   padding: 8px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.55);
@@ -202,7 +202,7 @@ onMounted(async () => {
 }
 .note-index {
   color: rgb(var(--acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
 }
 .note-inner p {
   margin: 0;

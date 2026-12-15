@@ -121,7 +121,7 @@ onMounted(async () => {
   color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--acid-rgb));
@@ -163,7 +163,7 @@ onMounted(async () => {
   background: radial-gradient(circle at 30% 70%, rgb(var(--acid-rgb) / 0.16), transparent 55%), rgb(var(--surface-rgb));
 }
 .featured-fallback span {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 40px;
   letter-spacing: 0.2em;
   color: rgb(var(--paper-rgb) / 0.1);
@@ -175,7 +175,7 @@ onMounted(async () => {
   padding: 5px 10px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.2em;
 }
@@ -188,14 +188,14 @@ onMounted(async () => {
 .meta {
   display: flex;
   justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
   color: rgb(var(--paper-rgb) / 0.3);
 }
 .featured-content h2 {
   margin: 20px 0 14px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(28px, 3vw, 44px);
   font-weight: 600;
   line-height: 1.1;
@@ -220,7 +220,7 @@ onMounted(async () => {
 .tech span {
   padding: 4px 9px;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.5);
 }
@@ -228,7 +228,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 20px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
 }

@@ -123,7 +123,7 @@ async function download() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.45);
@@ -145,7 +145,7 @@ async function download() {
   height: 34px;
   padding: 0 12px;
   border: 1px solid rgb(var(--paper-rgb) / 0.18);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
 }

@@ -513,7 +513,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 10px;
   margin-bottom: 32px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
 }
 .article-title {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(38px, 5.8vw, 82px);
   font-weight: 600;
   line-height: 1.05;
@@ -547,7 +547,7 @@ onBeforeUnmount(() => {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 40px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.4);
@@ -580,7 +580,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   margin-left: 4px;
   padding: 5px 10px 5px 7px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--acid-rgb) / 0.85);
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 28px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   color: rgb(var(--acid-rgb) / 0.6);
 }
@@ -676,7 +676,7 @@ onBeforeUnmount(() => {
 }
 .toc-title {
   margin: 0 0 18px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.26em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
   margin-top: 28px;
   padding-top: 18px;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.18em;
   color: rgb(var(--paper-rgb) / 0.25);
@@ -740,13 +740,13 @@ onBeforeUnmount(() => {
   padding: 10px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
   color: rgb(var(--paper-rgb) / 0.55);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
   transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
 .interaction-btn strong {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
   font-weight: 600;
 }
@@ -774,7 +774,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   padding: 10px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -824,7 +824,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--paper-rgb) / 0.02);
 }
 .related-meta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -835,14 +835,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   margin-top: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.3);
 }
 .related-card h3 {
   margin: 14px 0 22px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 22px;
   font-weight: 600;
   line-height: 1.25;
@@ -857,7 +857,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   margin-top: auto;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
   color: rgb(var(--paper-rgb) / 0.4);

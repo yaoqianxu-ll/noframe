@@ -185,7 +185,7 @@ onMounted(load)
 }
 .count {
   color: rgb(var(--acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 0.4em;
   vertical-align: super;
 }
@@ -217,7 +217,7 @@ onMounted(load)
   margin-top: 12px;
 }
 .form-hint {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -226,7 +226,7 @@ onMounted(load)
   padding: 11px 24px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -267,7 +267,7 @@ onMounted(load)
   padding: 10px 20px;
   border: 1px solid rgb(var(--acid-rgb) / 0.4);
   color: rgb(var(--acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.16em;
   transition: background 0.2s;
@@ -301,7 +301,7 @@ onMounted(load)
   background: rgb(var(--acid-rgb) / 0.1);
   border: 1px solid rgb(var(--acid-rgb) / 0.25);
   color: rgb(var(--acid-rgb));
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   font-weight: 600;
 }
@@ -318,13 +318,13 @@ onMounted(load)
   display: flex;
   align-items: baseline;
   gap: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.3);
 }
 .comment-name {
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: rgb(var(--paper-rgb) / 0.85);
@@ -338,7 +338,7 @@ onMounted(load)
   word-break: break-word;
 }
 .reply-toggle {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.14em;
   color: rgb(var(--paper-rgb) / 0.35);

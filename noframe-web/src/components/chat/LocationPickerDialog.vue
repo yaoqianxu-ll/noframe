@@ -269,7 +269,7 @@ onBeforeUnmount(destroyMap)
 }
 .loc-head h3 {
   margin: 4px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 18px;
   font-weight: 600;
 }
@@ -321,7 +321,7 @@ onBeforeUnmount(destroyMap)
 }
 .loc-error {
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--ember-rgb));
 }
@@ -338,7 +338,7 @@ onBeforeUnmount(destroyMap)
 .loc-row span {
   width: 34px;
   flex: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.4);
@@ -361,7 +361,7 @@ onBeforeUnmount(destroyMap)
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.32);
 }
@@ -392,7 +392,7 @@ onBeforeUnmount(destroyMap)
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   transition: color 0.2s, border-color 0.2s, opacity 0.2s;

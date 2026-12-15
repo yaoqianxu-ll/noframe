@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
   gap: 14px;
 }
 .back {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.5);
@@ -679,7 +679,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--paper-rgb) / 0.15);
 }
 .bar-status {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
 }
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
   color: #ff7a7a;
 }
 .bar-saved {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.25);
@@ -719,7 +719,7 @@ onBeforeUnmount(() => {
   border: 0;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.15);
   padding: 10px 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(30px, 4vw, 48px);
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -732,7 +732,7 @@ onBeforeUnmount(() => {
 .subtitle-input {
   background: transparent;
   border: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 18px;
   color: rgb(var(--paper-rgb) / 0.6);
   outline: none;
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--paper-rgb) / 0.03);
 }
 .review-banner strong {
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
 }
 .review-banner p {
@@ -794,7 +794,7 @@ onBeforeUnmount(() => {
 }
 .foot-field label,
 .field label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -815,7 +815,7 @@ onBeforeUnmount(() => {
 }
 .panel-label {
   margin: 0 0 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.22em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -873,7 +873,7 @@ onBeforeUnmount(() => {
 }
 .tag-picker button {
   padding: 4px 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.05em;
   color: rgb(var(--paper-rgb) / 0.45);
@@ -908,12 +908,12 @@ onBeforeUnmount(() => {
 }
 .panel-head h3 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
 }
 .owner-tag {
   padding: 2px 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.1em;
   color: rgb(var(--acid-rgb));
@@ -944,13 +944,13 @@ onBeforeUnmount(() => {
   padding: 10px 14px;
 }
 .invite-code span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 26px;
   letter-spacing: 0.25em;
   color: rgb(var(--acid-rgb));
 }
 .invite-code button {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.5);
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
   color: rgb(var(--paper-rgb) / 0.32);
 }
 .person .remove {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.3);
 }
@@ -1021,7 +1021,7 @@ onBeforeUnmount(() => {
 }
 .share-panel h3 {
   margin: 0 0 6px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
 }
 .share-panel p {
@@ -1033,7 +1033,7 @@ onBeforeUnmount(() => {
 .copy-link {
   width: 100%;
   padding: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.6);
@@ -1058,7 +1058,7 @@ onBeforeUnmount(() => {
   padding: 12px 22px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.06em;
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
@@ -1118,14 +1118,14 @@ onBeforeUnmount(() => {
 }
 .version-head h3 {
   margin: 4px 0 0;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
 }
 .version-close,
 .rollback-btn {
   border: 1px solid rgb(var(--paper-rgb) / 0.2);
   padding: 7px 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.7);
@@ -1194,7 +1194,7 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow: auto;
   border: 1px solid rgb(var(--paper-rgb) / 0.1);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   line-height: 1.65;
 }

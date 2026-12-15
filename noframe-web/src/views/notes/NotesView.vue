@@ -147,7 +147,7 @@ onMounted(async () => {
   color: rgb(var(--paper-rgb) / 0.45);
 }
 .count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--acid-rgb));
@@ -170,7 +170,7 @@ onMounted(async () => {
 .chip {
   padding: 8px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--paper-rgb) / 0.55);
@@ -240,7 +240,7 @@ onMounted(async () => {
 .load-more button {
   padding: 13px 34px;
   border: 1px solid rgb(var(--paper-rgb) / 0.18);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;

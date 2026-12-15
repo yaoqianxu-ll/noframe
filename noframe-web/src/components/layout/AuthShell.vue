@@ -276,7 +276,7 @@ const particleColors = computed(() =>
   top: 50%;
   transform: translateY(-50%);
   writing-mode: vertical-rl;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.38em;
   text-transform: uppercase;

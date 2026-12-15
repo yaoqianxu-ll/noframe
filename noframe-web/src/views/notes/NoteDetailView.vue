@@ -137,7 +137,7 @@ onMounted(async () => {
   display: flex;
   gap: 10px;
   margin-bottom: 32px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -151,7 +151,7 @@ onMounted(async () => {
 }
 .note-hero h1 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(36px, 5vw, 68px);
   font-weight: 600;
   line-height: 1.08;
@@ -170,7 +170,7 @@ onMounted(async () => {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 30px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -184,7 +184,7 @@ onMounted(async () => {
   display: flex;
   gap: 16px;
   margin-top: 22px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--acid-rgb) / 0.55);
 }
@@ -209,7 +209,7 @@ onMounted(async () => {
 }
 .toc-title {
   margin: 0 0 16px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -235,7 +235,7 @@ onMounted(async () => {
   margin-top: 26px;
   padding-top: 20px;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.4);

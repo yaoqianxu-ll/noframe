@@ -95,7 +95,7 @@ header {
 }
 header h3 {
   margin: 8px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
 }
 header button {
@@ -107,7 +107,7 @@ header button:hover {
 .hint {
   margin: 0;
   padding: 0 20px 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -133,12 +133,12 @@ header button:hover {
   font-weight: 500;
 }
 .reader span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.3);
 }
 .reader time {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--acid-rgb));
 }

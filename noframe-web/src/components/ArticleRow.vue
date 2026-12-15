@@ -51,7 +51,7 @@ defineProps<{ article: ArticleVO; index: number }>()
 .row-index {
   align-self: flex-start;
   padding-top: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   color: rgb(var(--paper-rgb) / 0.3);
   transition: color 0.2s;
@@ -65,7 +65,7 @@ defineProps<{ article: ArticleVO; index: number }>()
   align-items: center;
   gap: 16px;
   row-gap: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -81,7 +81,7 @@ defineProps<{ article: ArticleVO; index: number }>()
 }
 .row-title {
   margin: 12px 0 8px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(22px, 2.4vw, 32px);
   font-weight: 600;
   line-height: 1.2;
@@ -107,7 +107,7 @@ defineProps<{ article: ArticleVO; index: number }>()
   display: flex;
   gap: 12px;
   margin-top: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--paper-rgb) / 0.3);
 }

@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
 }
 .voice-time {
   flex: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.04em;
   color: rgb(var(--paper-rgb) / 0.5);

@@ -158,7 +158,7 @@ onMounted(load)
   border: 1px solid rgb(var(--acid-rgb) / 0.35);
   background: rgb(var(--acid-rgb) / 0.1);
   color: rgb(var(--acid-rgb));
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 40px;
   font-weight: 700;
 }
@@ -184,7 +184,7 @@ onMounted(load)
 }
 .username {
   margin: 6px 0 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.06em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -208,7 +208,7 @@ onMounted(load)
 }
 .facts span {
   padding: 4px 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.06em;
   color: rgb(var(--paper-rgb) / 0.42);
@@ -236,12 +236,12 @@ onMounted(load)
 }
 .section-head h2 {
   margin: 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 24px;
   font-weight: 600;
 }
 .section-head span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.3);
@@ -254,7 +254,7 @@ onMounted(load)
 .back-link {
   display: inline-block;
   margin-top: 24px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.14em;
   color: rgb(var(--paper-rgb) / 0.5);

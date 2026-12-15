@@ -203,7 +203,7 @@ onMounted(async () => {
 }
 .search-title {
   margin: 10px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(32px, 4.2vw, 56px);
   font-weight: 600;
   line-height: 1;
@@ -236,7 +236,7 @@ onMounted(async () => {
   background: transparent;
   border: 0;
   outline: none;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(18px, 2.2vw, 26px);
   color: rgb(var(--paper-rgb));
 }
@@ -247,7 +247,7 @@ onMounted(async () => {
   padding: 8px 20px;
   background: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -266,7 +266,7 @@ onMounted(async () => {
 .type-filter button {
   padding: 7px 16px;
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.14em;
   color: rgb(var(--paper-rgb) / 0.45);
@@ -289,13 +289,13 @@ onMounted(async () => {
   margin-top: 14px;
 }
 .suggestion-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.24em;
   color: rgb(var(--paper-rgb) / 0.25);
 }
 .suggestions button {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--paper-rgb) / 0.4);
   transition: color 0.2s;
@@ -333,7 +333,7 @@ onMounted(async () => {
   justify-content: center;
   gap: 24px;
   padding: 40px 0 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
   color: rgb(var(--paper-rgb) / 0.4);

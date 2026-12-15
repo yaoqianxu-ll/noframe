@@ -849,7 +849,7 @@ onMounted(load)
   justify-content: space-between;
 }
 .stat-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.16em;
   color: var(--a-muted);
@@ -861,7 +861,7 @@ onMounted(load)
 .stat-value {
   display: block;
   margin: 16px 0 4px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 38px;
   font-weight: 650;
   letter-spacing: -0.03em;
@@ -909,7 +909,7 @@ onMounted(load)
   font-weight: 600;
 }
 .card-meta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: var(--a-muted-2);

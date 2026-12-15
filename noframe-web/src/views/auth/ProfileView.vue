@@ -399,13 +399,13 @@
   line-height: 1.1;
 }
 .logo-text strong {
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.22em;
 }
 .logo-text small {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 7px;
   letter-spacing: 0.16em;
   color: rgb(var(--paper-rgb) / 0.35);
@@ -424,7 +424,7 @@
   border: 1px solid rgb(var(--acid-rgb) / 0.4);
   background: rgb(var(--acid-rgb) / 0.1);
   color: rgb(var(--acid-rgb));
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 36px;
   font-weight: 700;
   cursor: pointer;
@@ -444,7 +444,7 @@
   gap: 4px;
   background: rgb(var(--scrim-rgb) / 0.72);
   color: rgb(var(--scrim-text-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.12em;
   opacity: 0;
@@ -475,7 +475,7 @@
   background: rgb(var(--ink-rgb));
   padding: 0 16px;
   color: rgb(var(--paper-rgb));
-  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   outline: none;
   transition: border-color 0.2s;
@@ -511,7 +511,7 @@
   padding: 2px 6px;
   border: 1px solid rgb(var(--acid-rgb) / 0.4);
   color: rgb(var(--acid-rgb));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   font-weight: 400;
   letter-spacing: 0.12em;

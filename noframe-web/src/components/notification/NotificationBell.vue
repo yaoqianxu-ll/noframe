@@ -231,7 +231,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: rgb(var(--ember-rgb));
   color: #fff;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   line-height: 1;
   border: 2px solid rgb(var(--ink-rgb));
@@ -264,7 +264,7 @@ onMounted(async () => {
 }
 .notify-head h2 {
   margin: 8px 0 0;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -290,13 +290,13 @@ onMounted(async () => {
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
 }
 .notify-count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.14em;
   color: rgb(var(--paper-rgb) / 0.45);
 }
 .notify-toolbar button {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   color: rgb(var(--acid-rgb));
@@ -377,7 +377,7 @@ onMounted(async () => {
 }
 .notify-time {
   flex: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -398,7 +398,7 @@ onMounted(async () => {
   align-items: center;
   gap: 4px;
   margin-top: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: rgb(var(--acid-rgb) / 0.8);
@@ -410,7 +410,7 @@ onMounted(async () => {
 }
 .invite-actions button {
   padding: 5px 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.08em;
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
@@ -435,7 +435,7 @@ onMounted(async () => {
 .notify-footer button {
   width: 100%;
   padding: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;

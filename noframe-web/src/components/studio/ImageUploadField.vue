@@ -80,7 +80,7 @@ async function onChange(event: Event) {
   padding: 4px 8px;
   background: rgb(var(--ink-rgb) / 0.7);
   color: rgb(var(--paper-rgb) / 0.7);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.1em;
   border: 1px solid rgb(var(--paper-rgb) / 0.2);

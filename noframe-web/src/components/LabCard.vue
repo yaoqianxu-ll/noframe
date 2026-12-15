@@ -85,7 +85,7 @@ defineProps<{ lab: LabVO; index: number }>()
     rgb(var(--surface-rgb));
 }
 .lab-fallback span {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 48px;
   letter-spacing: 0.2em;
   color: rgb(var(--paper-rgb) / 0.1);
@@ -94,7 +94,7 @@ defineProps<{ lab: LabVO; index: number }>()
   position: absolute;
   top: 14px;
   left: 14px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   color: rgb(var(--accent-on-dark-rgb));
 }
@@ -115,7 +115,7 @@ defineProps<{ lab: LabVO; index: number }>()
 .lab-meta {
   display: flex;
   justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -123,7 +123,7 @@ defineProps<{ lab: LabVO; index: number }>()
 }
 .lab-body h3 {
   margin: 10px 0 8px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -145,7 +145,7 @@ defineProps<{ lab: LabVO; index: number }>()
 .lab-tech {
   display: flex;
   gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
   color: rgb(var(--paper-rgb) / 0.35);
 }
