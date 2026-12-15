@@ -26,6 +26,8 @@
               <RouterLink v-else :to="item.path" class="footer-link">{{ item.label }}</RouterLink>
             </template>
             <RouterLink to="/search" class="footer-link">Search</RouterLink>
+            <RouterLink to="/stats" class="footer-link">Stats</RouterLink>
+            <RouterLink to="/now" class="footer-link">Now</RouterLink>
             <a href="/feed.xml" target="_blank" rel="noopener noreferrer" class="footer-link">RSS 订阅</a>
           </div>
           <div>

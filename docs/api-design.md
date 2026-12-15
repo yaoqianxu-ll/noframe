@@ -75,7 +75,15 @@
 | GET | `/api/v1/notes/slug/{slug}/links` | 笔记出链、反链与未解析链接 |
 | GET | `/api/v1/notes/graph` | 已发布笔记知识图谱；`categoryId/tagId` 可选 |
 
-## 5. 互动
+## 5. 公开数据
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/stats` | 全站公开数据面板（内容量、字词、写作热力图、标签、阅读数据） |
+| GET | `/api/v1/stats/annual/{year}` | 指定年份的写作报告 |
+| GET | `/api/v1/site/config` | 站点配置；含 `now` 分组，供 `/now` 页面渲染 |
+
+## 6. 互动
 
 | 方法 | 路径 | 认证 | 说明 |
 | --- | --- | --- | --- |

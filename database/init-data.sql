@@ -95,6 +95,13 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('other', 'footer_extra', '', 'textarea', '页脚自定义内容', 5);
 
 -- ------------------------------------------------------------
+-- Now 页面（/now）
+-- ------------------------------------------------------------
+INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES
+    ('now', 'now_content', '## 正在做\n\n- 维护 NOFRAME 个人数字实验室\n- 写笔记、做实验、记录想法\n\n> 这是此刻的状态，而不是一份长期不变的简介。', 'textarea', 'Now 页面内容（Markdown）', 1),
+    ('now', 'now_updated_at', '', 'text', 'Now 页面更新时间（例如 2026-12-15，留空则不展示）', 2);
+
+-- ------------------------------------------------------------
 -- 地图配置（聊天位置消息使用百度地图 JS API）
 -- ------------------------------------------------------------
 INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES

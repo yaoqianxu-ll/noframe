@@ -24,6 +24,8 @@ const router = createRouter({
         { path: 'notes/graph', name: 'note-graph', component: () => import('@/views/notes/NoteGraphView.vue') },
         { path: 'notes/:slug', name: 'note', component: () => import('@/views/notes/NoteDetailView.vue') },
         { path: 'about', name: 'about', component: () => import('@/views/about/AboutView.vue') },
+        { path: 'stats/:year?', name: 'stats', component: () => import('@/views/stats/StatsView.vue') },
+        { path: 'now', name: 'now', component: () => import('@/views/stats/NowView.vue') },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
@@ -85,6 +87,8 @@ const visitPageTypes: Record<string, string> = {
   'note-graph': 'notes',
   note: 'notes',
   about: 'about',
+  stats: 'stats',
+  now: 'about',
   search: 'search',
 }
 
@@ -102,6 +106,8 @@ router.afterEach((to) => {
     notes: 'Notes · 笔记',
     'note-graph': 'Notes · 知识图谱',
     about: 'About · 关于',
+    stats: 'Stats · 数据面板',
+    now: 'Now · 现在',
     search: 'Search · 搜索',
     studio: 'Studio · 创作中心',
     'studio-edit': 'Studio · 写文章',

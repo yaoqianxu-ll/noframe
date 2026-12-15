@@ -66,6 +66,8 @@ public class SeoController {
         appendUrl(xml, domain + "/lab", null, "0.8", "weekly");
         appendUrl(xml, domain + "/notes", null, "0.8", "weekly");
         appendUrl(xml, domain + "/about", null, "0.6", "monthly");
+        appendUrl(xml, domain + "/stats", null, "0.6", "weekly");
+        appendUrl(xml, domain + "/now", null, "0.6", "weekly");
 
         List<BlogArticle> articles = articleMapper.selectList(new LambdaQueryWrapper<BlogArticle>()
                 .eq(BlogArticle::getStatus, 1)

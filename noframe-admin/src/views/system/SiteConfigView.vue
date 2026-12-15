@@ -71,8 +71,11 @@
               代理控制台读取 mihomo 外部控制器（默认 http://noframe-proxy:9090），用于「系统设置 → 代理节点」切换出口、测速与查看进出流量。
               测速目标默认使用 https://www.gstatic.com/generate_204；修改后点击顶部「保存全部修改」生效。
             </div>
-            <div v-if="group.key === 'oauth'" class="storage-hint">
-              GitHub / Gitee / Google / QQ OAuth 应用回调地址请分别填写
+            <div v-if="group.key === 'now'" class="storage-hint">
+              「Now」页面（前台 <code>/now</code>）用于展示此刻正在做什么，支持 Markdown。
+              修改后保存即可生效；更新时间可手动填写，留空则不展示时间。
+            </div>
+            <div v-if="group.key === 'oauth'" class="storage-hint">              GitHub / Gitee / Google / QQ OAuth 应用回调地址请分别填写
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>、
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/google/callback</code>
@@ -171,6 +174,7 @@ const groupOrder = [
   { key: 'seo', label: 'SEO 配置' },
   { key: 'content', label: '内容增强' },
   { key: 'map', label: '地图配置' },
+  { key: 'now', label: 'Now 页面' },
   { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
   { key: 'newsletter', label: '周报配置' },
