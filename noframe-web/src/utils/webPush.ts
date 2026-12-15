@@ -45,7 +45,8 @@ export async function enableWebPush(publicKey: string): Promise<void> {
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
+      // TypeScript 5.7+ 将 Uint8Array 泛型化后不再直接匹配 BufferSource，这里显式收窄
+      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
     })
   }
   const data = subscription.toJSON()
