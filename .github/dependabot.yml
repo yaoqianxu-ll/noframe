@@ -32,6 +32,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # marked-katex-extension 5.x 的 peer 依赖要求 katex >=0.16 <0.19，待扩展兼容 0.19 后再放开
+      - dependency-name: "katex"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /noframe-admin

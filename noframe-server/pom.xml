@@ -134,6 +134,12 @@
             <artifactId>bcprov-jdk18on</artifactId>
             <version>1.78.1</version>
         </dependency>
+        <!-- web-push 5.1.2 将 jose4j 改为 runtime 作用域，但 WebPushService 编译期需要 JoseException，显式声明 compile 依赖 -->
+        <dependency>
+            <groupId>org.bitbucket.b_c</groupId>
+            <artifactId>jose4j</artifactId>
+            <version>0.7.9</version>
+        </dependency>
 
         <dependency>
             <groupId>org.projectlombok</groupId>
