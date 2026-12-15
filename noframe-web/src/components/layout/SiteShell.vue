@@ -32,6 +32,7 @@
     </main>
 
     <SiteFooter />
+    <AiMascotButton />
   </div>
 </template>
 
@@ -41,6 +42,7 @@ import { RouterView, useRoute } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import SiteHeader from './SiteHeader.vue'
 import SiteFooter from './SiteFooter.vue'
+import AiMascotButton from '@/components/AiMascotButton.vue'
 import ClickSpark from '@/components/bits/ClickSpark.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'
