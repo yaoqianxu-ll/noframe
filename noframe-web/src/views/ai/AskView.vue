@@ -75,10 +75,10 @@
                 <span v-if="message.streaming && message.content" class="stream-cursor" />
                 <p v-if="message.error" class="msg-error">{{ message.error }}</p>
 
-                <details v-if="message.sources.length" class="sources-box">
-                  <summary>参考来源 · {{ message.sources.length }}</summary>
+                <details v-if="displaySources(message).length" class="sources-box">
+                  <summary>参考来源 · {{ displaySources(message).length }}</summary>
                   <RouterLink
-                    v-for="source in message.sources"
+                    v-for="source in displaySources(message)"
                     :key="`${message.id}-${source.index}-${source.url}`"
                     :to="source.url"
                     class="source-card"
@@ -245,6 +245,24 @@ function persistMessages() {
 
 function findMessage(id: string) {
   return messages.value.find((item) => item.id === id)
+}
+
+/**
+ * 只在回答正文实际引用了 [编号] 时展示对应来源，避免普通闲聊也展示无关资料。
+ */
+function displaySources(message: ChatMessage) {
+  if (!message.sources.length) {
+    return []
+  }
+  const cited = new Set<number>()
+  for (const match of message.content.matchAll(/\[(\d+)]/g)) {
+    cited.add(Number(match[1]))
+  }
+  if (!cited.size) {
+    return []
+  }
+  const matched = message.sources.filter((source) => cited.has(source.index))
+  return matched.length ? matched : message.sources
 }
 
 function scrollToBottom() {
