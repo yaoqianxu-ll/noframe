@@ -22,6 +22,7 @@ public class OAuthConfigService {
 
     public static final String GITHUB = "GITHUB";
     public static final String GITEE = "GITEE";
+    public static final String GOOGLE = "GOOGLE";
 
     private final SysSiteConfigMapper configMapper;
 
@@ -34,7 +35,8 @@ public class OAuthConfigService {
         boolean enabled = parseBoolean(values.get("oauth_enabled"), true);
         ProviderConfig github = provider(values, GITHUB, "GitHub", "oauth_github");
         ProviderConfig gitee = provider(values, GITEE, "Gitee", "oauth_gitee");
-        return new OAuthSettings(enabled, github, gitee);
+        ProviderConfig google = provider(values, GOOGLE, "Google", "oauth_google");
+        return new OAuthSettings(enabled, github, gitee, google);
     }
 
     public ProviderConfig requireProvider(String providerCode) {
@@ -57,7 +59,7 @@ public class OAuthConfigService {
         if (!settings.enabled()) {
             return List.of();
         }
-        return List.of(settings.github(), settings.gitee()).stream()
+        return List.of(settings.github(), settings.gitee(), settings.google()).stream()
                 .filter(ProviderConfig::ready)
                 .toList();
     }
@@ -82,6 +84,9 @@ public class OAuthConfigService {
         if (GITEE.equals(code)) {
             return settings.gitee();
         }
+        if (GOOGLE.equals(code)) {
+            return settings.google();
+        }
         return null;
     }
 
@@ -104,7 +109,8 @@ public class OAuthConfigService {
         return value == null ? "" : value.trim();
     }
 
-    public record OAuthSettings(boolean enabled, ProviderConfig github, ProviderConfig gitee) {
+    public record OAuthSettings(boolean enabled, ProviderConfig github, ProviderConfig gitee,
+                                ProviderConfig google) {
     }
 
     public record ProviderConfig(

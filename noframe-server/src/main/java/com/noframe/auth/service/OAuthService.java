@@ -240,7 +240,11 @@ public class OAuthService {
     }
 
     private String generateUsername(String provider, String loginName) {
-        String prefix = OAuthConfigService.GITHUB.equals(provider) ? "gh_" : "ge_";
+        String prefix = switch (provider) {
+            case OAuthConfigService.GITHUB -> "gh_";
+            case OAuthConfigService.GOOGLE -> "gg_";
+            default -> "ge_";
+        };
         String raw = loginName == null ? "" : loginName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
         String base = prefix + raw;
         if (base.length() > 15) {
@@ -266,6 +270,9 @@ public class OAuthService {
     private OAuthProfile fetchProfile(ProviderConfig provider, String code, String redirectUri) {
         if (OAuthConfigService.GITHUB.equals(provider.code())) {
             return fetchGithubProfile(provider, code, redirectUri);
+        }
+        if (OAuthConfigService.GOOGLE.equals(provider.code())) {
+            return fetchGoogleProfile(provider, code, redirectUri);
         }
         return fetchGiteeProfile(provider, code, redirectUri);
     }
@@ -347,6 +354,58 @@ public class OAuthService {
         }
     }
 
+    private OAuthProfile fetchGoogleProfile(ProviderConfig provider, String code, String redirectUri) {
+        try {
+            HttpHeaders tokenHeaders = new HttpHeaders();
+            tokenHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            tokenHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("grant_type", "authorization_code");
+            form.add("code", code);
+            form.add("client_id", provider.clientId());
+            form.add("client_secret", provider.clientSecret());
+            form.add("redirect_uri", redirectUri);
+            String tokenBody = restTemplate().postForObject("https://oauth2.googleapis.com/token",
+                    new HttpEntity<>(form, tokenHeaders), String.class);
+            JsonNode tokenJson = objectMapper.readTree(tokenBody == null ? "{}" : tokenBody);
+            String accessToken = tokenJson.path("access_token").asText("");
+            if (!StringUtils.hasText(accessToken)) {
+                throw new BusinessException("Google 授权失败：" +
+                        tokenJson.path("error_description").asText(tokenJson.path("error").asText("请重试")));
+            }
+            HttpHeaders authHeaders = new HttpHeaders();
+            authHeaders.setBearerAuth(accessToken);
+            authHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
+            ResponseEntity<String> userResp = restTemplate().exchange(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    HttpMethod.GET, new HttpEntity<>(authHeaders), String.class);
+            JsonNode user = objectMapper.readTree(userResp.getBody() == null ? "{}" : userResp.getBody());
+            String openId = text(user.path("sub"));
+            if (!StringUtils.hasText(openId)) {
+                throw new BusinessException("Google 用户信息获取失败");
+            }
+            String email = text(user.path("email"));
+            if (!StringUtils.hasText(email)) {
+                throw new BusinessException("Google 账号未提供可用邮箱");
+            }
+            if (user.has("email_verified") && !user.path("email_verified").asBoolean(true)) {
+                throw new BusinessException("Google 账号邮箱未验证，请先完成邮箱验证");
+            }
+            String name = text(user.path("name"));
+            String loginName = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+            return new OAuthProfile(openId, loginName, StringUtils.hasText(name) ? name : loginName,
+                    text(user.path("picture")), email);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (RestClientException e) {
+            log.warn("Google OAuth 请求失败: {}", e.getMessage());
+            throw new BusinessException("Google 登录服务暂时不可用，请稍后重试");
+        } catch (Exception e) {
+            log.warn("Google OAuth 响应解析失败: {}", e.getMessage());
+            throw new BusinessException("Google 登录失败，请稍后重试");
+        }
+    }
+
     private OAuthProfile fetchGiteeProfile(ProviderConfig provider, String code, String redirectUri) {
         try {
             HttpHeaders tokenHeaders = new HttpHeaders();
@@ -417,6 +476,14 @@ public class OAuthService {
                     + "&redirect_uri=" + redirect
                     + "&scope=" + URLEncoder.encode("read:user user:email", StandardCharsets.UTF_8)
                     + "&state=" + encodedState;
+        }
+        if (OAuthConfigService.GOOGLE.equals(provider.code())) {
+            return "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + clientId
+                    + "&redirect_uri=" + redirect
+                    + "&response_type=code"
+                    + "&scope=" + URLEncoder.encode("openid email profile", StandardCharsets.UTF_8)
+                    + "&state=" + encodedState
+                    + "&prompt=select_account";
         }
         return "https://gitee.com/oauth/authorize?client_id=" + clientId
                 + "&redirect_uri=" + redirect

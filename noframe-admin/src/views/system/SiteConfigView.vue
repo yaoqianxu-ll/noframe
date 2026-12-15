@@ -68,10 +68,11 @@
               </div>
             </div>
             <div v-if="group.key === 'oauth'" class="storage-hint">
-              GitHub / Gitee OAuth 应用回调地址请分别填写
-              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>
+              GitHub / Gitee / Google OAuth 应用回调地址请分别填写
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>
               与
-              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>。
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/google/callback</code>。
               在对应开放平台创建 OAuth 应用后填写 Client ID / Client Secret；Secret 不会回显，留空表示不修改。
               启用且配置完整后，前台登录 / 注册页会显示对应第三方登录按钮。
             </div>

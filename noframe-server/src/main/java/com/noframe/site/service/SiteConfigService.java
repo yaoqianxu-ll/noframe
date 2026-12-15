@@ -39,7 +39,8 @@ public class SiteConfigService {
     private static final java.util.Set<String> SECRET_KEYS =
             java.util.Set.of("oss_access_key_secret", "mail_password",
                     "alert_webhook_url", "alert_webhook_secret",
-                    "web_push_vapid_private_key", "oauth_github_client_secret", "oauth_gitee_client_secret");
+                    "web_push_vapid_private_key", "oauth_github_client_secret", "oauth_gitee_client_secret",
+                    "oauth_google_client_secret");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
