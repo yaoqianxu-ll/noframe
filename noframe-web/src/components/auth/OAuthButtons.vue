@@ -159,10 +159,6 @@ async function start(item: OAuthProviderVO) {
 .oauth-logo--qq {
   width: 20px;
   height: 20px;
-  padding: 1px;
-  border-radius: 4px;
-  background: #fff;
-  box-sizing: border-box;
 }
 .oauth-error {
   margin: 10px 0 0;
