@@ -45,8 +45,34 @@ export interface ArticleVO {
   seoDescription: string
   seoKeywords: string
   publishTime?: string
+  scheduledPublishTime?: string | null
   createTime: string
   updateTime: string
+}
+
+export interface ArticleVersionVO {
+  id: number
+  articleId: number
+  versionNo: number
+  title: string
+  subtitle: string
+  slug: string
+  cover: string
+  summary: string
+  content?: string | null
+  categoryId?: number | null
+  tagIds: number[]
+  isTop: number
+  isRecommend: number
+  seoTitle: string
+  seoDescription: string
+  seoKeywords: string
+  status: number
+  reviewStatus: number
+  editorId?: number | null
+  editorName?: string
+  changeSummary: string
+  createTime: string
 }
 
 export interface ProjectVO {
@@ -149,6 +175,7 @@ export interface ArticlePayload {
   seoTitle?: string
   seoDescription?: string
   seoKeywords?: string
+  scheduledPublishTime?: string | null
 }
 
 export function pageArticles(params: {
@@ -172,8 +199,20 @@ export function updateArticle(id: number, data: ArticlePayload) {
 export function deleteArticle(id: number) {
   return request<void>({ url: `/admin/articles/${id}`, method: 'DELETE' })
 }
-export function updateArticleStatus(id: number, status: number) {
-  return request<void>({ url: `/admin/articles/${id}/status`, method: 'PATCH', data: { status } })
+export function updateArticleStatus(id: number, status: number, scheduledPublishTime?: string | null) {
+  return request<void>({ url: `/admin/articles/${id}/status`, method: 'PATCH', data: { status, scheduledPublishTime } })
+}
+
+export function listArticleVersions(id: number) {
+  return request<ArticleVersionVO[]>({ url: `/admin/articles/${id}/versions` })
+}
+
+export function getArticleVersion(id: number, versionId: number) {
+  return request<ArticleVersionVO>({ url: `/admin/articles/${id}/versions/${versionId}` })
+}
+
+export function rollbackArticleVersion(id: number, versionId: number) {
+  return request<ArticleVO>({ url: `/admin/articles/${id}/versions/${versionId}/rollback`, method: 'POST' })
 }
 
 /* ---------------- 作品 ---------------- */

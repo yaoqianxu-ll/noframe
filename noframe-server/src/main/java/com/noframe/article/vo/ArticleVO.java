@@ -82,6 +82,9 @@ public class ArticleVO {
 
     private LocalDateTime publishTime;
 
+    /** 预约发布时间 */
+    private LocalDateTime scheduledPublishTime;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

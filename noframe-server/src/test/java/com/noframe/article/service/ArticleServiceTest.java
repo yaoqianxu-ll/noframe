@@ -70,6 +70,8 @@ class ArticleServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private UserLocationService userLocationService;
+    @Mock
+    private ArticleVersionService versionService;
 
     private ArticleService service;
 
@@ -85,7 +87,7 @@ class ArticleServiceTest {
     void setUp() {
         service = new ArticleService(articleMapper, articleTagMapper, tagMapper, categoryMapper,
                 userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService,
-                eventPublisher, userLocationService);
+                eventPublisher, userLocationService, versionService);
     }
 
     @Test

@@ -41,6 +41,32 @@ export interface StudioArticlePayload {
   seoTitle?: string
   seoDescription?: string
   seoKeywords?: string
+  scheduledPublishTime?: string | null
+}
+
+export interface ArticleVersionVO {
+  id: number
+  articleId: number
+  versionNo: number
+  title: string
+  subtitle: string
+  slug: string
+  cover: string
+  summary: string
+  content?: string | null
+  categoryId?: number | null
+  tagIds: number[]
+  isTop: number
+  isRecommend: number
+  seoTitle: string
+  seoDescription: string
+  seoKeywords: string
+  status: number
+  reviewStatus: number
+  editorId?: number | null
+  editorName?: string
+  changeSummary: string
+  createTime: string
 }
 
 export interface UploadPolicyVO {
@@ -120,6 +146,18 @@ export function listArticleCollaborators(id: number) {
 
 export function removeArticleCollaborator(id: number, userId: number) {
   return request<void>({ url: `/studio/articles/${id}/collaborators/${userId}`, method: 'DELETE' })
+}
+
+export function listStudioArticleVersions(id: number) {
+  return request<ArticleVersionVO[]>({ url: `/studio/articles/${id}/versions` })
+}
+
+export function getStudioArticleVersion(id: number, versionId: number) {
+  return request<ArticleVersionVO>({ url: `/studio/articles/${id}/versions/${versionId}` })
+}
+
+export function rollbackStudioArticleVersion(id: number, versionId: number) {
+  return request<StudioArticleVO>({ url: `/studio/articles/${id}/versions/${versionId}/rollback`, method: 'POST' })
 }
 
 export function listStudioCategories() {

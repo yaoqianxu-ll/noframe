@@ -6,9 +6,11 @@ import com.noframe.article.dto.ArticleJoinRequest;
 import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.service.ArticleCollabService;
 import com.noframe.article.service.ArticleService;
+import com.noframe.article.service.ArticleVersionService;
 import com.noframe.article.vo.ArticleCollaboratorVO;
 import com.noframe.article.vo.ArticleInviteVO;
 import com.noframe.article.vo.ArticleVO;
+import com.noframe.article.vo.ArticleVersionVO;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +45,7 @@ public class StudioArticleController {
 
     private final ArticleService articleService;
     private final ArticleCollabService articleCollabService;
+    private final ArticleVersionService articleVersionService;
 
     @GetMapping
     @Operation(summary = "我的 / 协作文章分页")
@@ -116,5 +119,23 @@ public class StudioArticleController {
     public Result<Void> removeCollaborator(@PathVariable Long id, @PathVariable Long userId) {
         articleCollabService.removeCollaborator(id, userId, StpUtil.getLoginIdAsLong());
         return Result.ok();
+    }
+
+    @GetMapping("/{id}/versions")
+    @Operation(summary = "文章版本历史列表")
+    public Result<List<ArticleVersionVO>> versions(@PathVariable Long id) {
+        return Result.ok(articleVersionService.listForStudio(id, StpUtil.getLoginIdAsLong()));
+    }
+
+    @GetMapping("/{id}/versions/{versionId}")
+    @Operation(summary = "文章版本详情")
+    public Result<ArticleVersionVO> versionDetail(@PathVariable Long id, @PathVariable Long versionId) {
+        return Result.ok(articleVersionService.detailForStudio(id, versionId, StpUtil.getLoginIdAsLong()));
+    }
+
+    @PostMapping("/{id}/versions/{versionId}/rollback")
+    @Operation(summary = "回滚到指定版本")
+    public Result<ArticleVO> rollback(@PathVariable Long id, @PathVariable Long versionId) {
+        return Result.ok(articleService.rollbackByUser(id, versionId, StpUtil.getLoginIdAsLong()));
     }
 }

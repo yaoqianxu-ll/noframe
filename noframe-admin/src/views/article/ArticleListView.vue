@@ -93,6 +93,7 @@ const statusOptions = [
   { label: '草稿', value: 0 },
   { label: '已发布', value: 1 },
   { label: '已下线', value: 2 },
+  { label: '定时发布', value: 3 },
 ]
 
 const categoryOptions = ref<{ label: string; value: number }[]>([])
@@ -146,6 +147,7 @@ async function loadCategories() {
 function statusTag(status: number) {
   if (status === 1) return h(NTag, { size: 'small', bordered: false, type: 'success' }, { default: () => '已发布' })
   if (status === 2) return h(NTag, { size: 'small', bordered: false, type: 'warning' }, { default: () => '已下线' })
+  if (status === 3) return h(NTag, { size: 'small', bordered: false, type: 'info' }, { default: () => '定时发布' })
   return h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '草稿' })
 }
 

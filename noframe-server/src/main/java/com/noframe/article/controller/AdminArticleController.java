@@ -7,7 +7,9 @@ import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.dto.ArticleReviewRequest;
 import com.noframe.article.dto.ArticleStatusRequest;
 import com.noframe.article.service.ArticleService;
+import com.noframe.article.service.ArticleVersionService;
 import com.noframe.article.vo.ArticleVO;
+import com.noframe.article.vo.ArticleVersionVO;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminArticleController {
 
     private final ArticleService articleService;
+    private final ArticleVersionService articleVersionService;
 
     @GetMapping
     @Operation(summary = "文章分页列表")
@@ -95,9 +98,27 @@ public class AdminArticleController {
     }
 
     @PatchMapping("/{id}/status")
-    @Operation(summary = "更新文章状态（草稿 / 发布 / 下线）")
+    @Operation(summary = "更新文章状态（草稿 / 发布 / 下线 / 预约发布）")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody ArticleStatusRequest request) {
-        articleService.updateStatus(id, request.getStatus());
+        articleService.updateStatus(id, request.getStatus(), request.getScheduledPublishTime());
         return Result.ok();
+    }
+
+    @GetMapping("/{id}/versions")
+    @Operation(summary = "文章版本历史列表")
+    public Result<java.util.List<ArticleVersionVO>> versions(@PathVariable Long id) {
+        return Result.ok(articleVersionService.listForAdmin(id));
+    }
+
+    @GetMapping("/{id}/versions/{versionId}")
+    @Operation(summary = "文章版本详情")
+    public Result<ArticleVersionVO> versionDetail(@PathVariable Long id, @PathVariable Long versionId) {
+        return Result.ok(articleVersionService.detailForAdmin(id, versionId));
+    }
+
+    @PostMapping("/{id}/versions/{versionId}/rollback")
+    @Operation(summary = "回滚到指定版本")
+    public Result<ArticleVO> rollback(@PathVariable Long id, @PathVariable Long versionId) {
+        return Result.ok(articleService.rollbackAdmin(id, versionId));
     }
 }

@@ -1,11 +1,13 @@
 package com.noframe.article.service;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.entity.BlogArticleCollaborator;
+import com.noframe.article.entity.BlogArticleVersion;
 import com.noframe.article.entity.BlogArticleInvite;
 import com.noframe.article.entity.BlogArticleTag;
 import com.noframe.article.event.ArticlePublishedEvent;
@@ -59,6 +61,7 @@ public class ArticleService {
     private final SearchIndexService searchIndexService;
     private final ApplicationEventPublisher eventPublisher;
     private final UserLocationService userLocationService;
+    private final ArticleVersionService versionService;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
@@ -177,6 +180,13 @@ public class ArticleService {
         if (article.getStatus() == null) {
             article.setStatus(0);
         }
+        if (article.getStatus() == 3) {
+            LocalDateTime scheduled = request.getScheduledPublishTime();
+            validateScheduledPublish(scheduled);
+            article.setScheduledPublishTime(scheduled);
+        } else {
+            article.setScheduledPublishTime(null);
+        }
         article.setReviewStatus(2);
         article.setReviewRemark("");
         if (article.getStatus() == 1) {
@@ -187,6 +197,7 @@ public class ArticleService {
         }
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
+        versionService.record(article, authorId, articleRemark(article));
         searchIndexService.syncArticleAfterCommit(article.getId());
         if (isPublic(article)) {
             publishArticlePublished(article);
@@ -203,6 +214,15 @@ public class ArticleService {
         if (article.getReviewStatus() == null) {
             article.setReviewStatus(2);
         }
+        if (article.getStatus() != null && article.getStatus() == 3) {
+            LocalDateTime scheduled = request.getScheduledPublishTime() != null
+                    ? request.getScheduledPublishTime() : article.getScheduledPublishTime();
+            validateScheduledPublish(scheduled);
+            article.setScheduledPublishTime(scheduled);
+            article.setReviewStatus(2);
+        } else {
+            article.setScheduledPublishTime(null);
+        }
         if (article.getStatus() != null && article.getStatus() == 1 && article.getPublishTime() == null) {
             article.setPublishTime(LocalDateTime.now());
         }
@@ -211,6 +231,7 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
+        versionService.record(article, currentEditorId(), articleRemark(article));
         searchIndexService.syncArticleAfterCommit(id);
         if (!wasPublic && isPublic(article)) {
             publishArticlePublished(article);
@@ -226,17 +247,33 @@ public class ArticleService {
                 .eq(BlogArticleCollaborator::getArticleId, id));
         inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
                 .eq(BlogArticleInvite::getArticleId, id));
+        versionService.deleteByArticle(id);
         articleMapper.deleteById(id);
         searchIndexService.removeAfterCommit(SearchContentType.ARTICLE, id);
     }
 
     public void updateStatus(Long id, Integer status) {
+        updateStatus(id, status, null);
+    }
+
+    @Transactional
+    public void updateStatus(Long id, Integer status, LocalDateTime scheduledPublishTime) {
         BlogArticle article = getOrThrow(id);
         boolean wasPublic = isPublic(article);
         LambdaUpdateWrapper<BlogArticle> wrapper = new LambdaUpdateWrapper<BlogArticle>()
                 .eq(BlogArticle::getId, id)
                 .set(BlogArticle::getStatus, status);
         LocalDateTime publishTime = article.getPublishTime();
+        if (status == 3) {
+            LocalDateTime scheduled = scheduledPublishTime != null
+                    ? scheduledPublishTime : article.getScheduledPublishTime();
+            validateScheduledPublish(scheduled);
+            wrapper.set(BlogArticle::getReviewStatus, 2)
+                    .set(BlogArticle::getScheduledPublishTime, scheduled);
+            publishTime = null;
+        } else {
+            wrapper.set(BlogArticle::getScheduledPublishTime, null);
+        }
         if (status == 1) {
             wrapper.set(BlogArticle::getReviewStatus, 2);
             if (publishTime == null) {
@@ -249,13 +286,54 @@ public class ArticleService {
             }
         }
         articleMapper.update(null, wrapper);
-        if (!wasPublic && status == 1) {
+        if (status == 1 && !wasPublic) {
             article.setStatus(1);
             article.setReviewStatus(2);
             article.setPublishTime(publishTime);
+            article.setScheduledPublishTime(null);
             publishArticlePublished(article);
         }
         searchIndexService.syncArticleAfterCommit(id);
+    }
+
+    /**
+     * 定时任务调用：发布所有到达预约时间的文章。
+     */
+    @Transactional
+    public int publishDueArticles() {
+        LocalDateTime now = LocalDateTime.now();
+        List<BlogArticle> due = articleMapper.selectList(new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getStatus, 3)
+                .isNotNull(BlogArticle::getScheduledPublishTime)
+                .le(BlogArticle::getScheduledPublishTime, now));
+        int published = 0;
+        for (BlogArticle article : due) {
+            LocalDateTime publishTime = article.getScheduledPublishTime() == null
+                    ? now : article.getScheduledPublishTime();
+            LambdaUpdateWrapper<BlogArticle> wrapper = new LambdaUpdateWrapper<BlogArticle>()
+                    .eq(BlogArticle::getId, article.getId())
+                    .eq(BlogArticle::getStatus, 3)
+                    .set(BlogArticle::getStatus, 1)
+                    .set(BlogArticle::getReviewStatus, 2)
+                    .set(BlogArticle::getPublishTime, publishTime)
+                    .set(BlogArticle::getScheduledPublishTime, null);
+            if (!StringUtils.hasText(article.getPublishLocation())) {
+                String location = userLocationService.resolve(article.getAuthorId());
+                article.setPublishLocation(location);
+                wrapper.set(BlogArticle::getPublishLocation, location);
+            }
+            if (articleMapper.update(null, wrapper) <= 0) {
+                continue;
+            }
+            article.setStatus(1);
+            article.setReviewStatus(2);
+            article.setPublishTime(publishTime);
+            article.setScheduledPublishTime(null);
+            searchIndexService.syncArticleAfterCommit(article.getId());
+            publishArticlePublished(article);
+            published++;
+        }
+        return published;
     }
 
     // ------------------------------------------------------------------
@@ -342,13 +420,19 @@ public class ArticleService {
         article.setFavoriteCount(0L);
         article.setCommentCount(0L);
         boolean submit = request.getStatus() != null && request.getStatus() == 1;
+        LocalDateTime scheduled = submit ? request.getScheduledPublishTime() : null;
+        if (scheduled != null) {
+            validateScheduledPublish(scheduled);
+        }
         article.setStatus(0);
         article.setReviewStatus(submit ? 1 : 0);
         article.setReviewRemark("");
         article.setPublishTime(null);
+        article.setScheduledPublishTime(scheduled);
         articleMapper.insert(article);
         saveTags(article.getId(), request.getTagIds());
         saveOwner(article.getId(), userId);
+        versionService.record(article, userId, submit ? "提交审核" : "保存草稿");
         searchIndexService.syncArticleAfterCommit(article.getId());
         return toVO(article, true, userId);
     }
@@ -362,8 +446,13 @@ public class ArticleService {
         article.setIsTop(0);
         article.setIsRecommend(0);
         boolean submit = request.getStatus() != null && request.getStatus() == 1;
+        LocalDateTime scheduled = submit ? request.getScheduledPublishTime() : null;
+        if (scheduled != null) {
+            validateScheduledPublish(scheduled);
+        }
         article.setStatus(0);
         article.setPublishTime(null);
+        article.setScheduledPublishTime(scheduled);
         if (submit) {
             article.setReviewStatus(1);
             article.setReviewRemark("");
@@ -374,8 +463,49 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
+        versionService.record(article, userId, submit ? "重新提交审核" : "保存草稿");
         searchIndexService.syncArticleAfterCommit(id);
         return toVO(article, true, userId);
+    }
+
+    /**
+     * 创作中心回滚到历史版本：回滚后作为草稿继续编辑。
+     */
+    @Transactional
+    public ArticleVO rollbackByUser(Long id, Long versionId, Long userId) {
+        BlogArticle article = getOrThrow(id);
+        requireReadable(article, userId);
+        BlogArticleVersion version = versionService.requireVersionForStudio(id, versionId, userId);
+        applyVersion(article, version);
+        article.setStatus(0);
+        article.setReviewStatus(0);
+        article.setReviewRemark("");
+        article.setReviewerId(null);
+        article.setReviewTime(null);
+        article.setPublishTime(null);
+        article.setScheduledPublishTime(null);
+        article.setIsTop(0);
+        article.setIsRecommend(0);
+        articleMapper.updateById(article);
+        saveTags(id, versionService.parseTagIds(version.getTagIds()));
+        versionService.record(article, userId, "回滚到 v" + version.getVersionNo());
+        searchIndexService.syncArticleAfterCommit(id);
+        return toVO(article, true, userId);
+    }
+
+    /**
+     * 管理端回滚：恢复正文与元数据，保留当前发布 / 预约状态。
+     */
+    @Transactional
+    public ArticleVO rollbackAdmin(Long id, Long versionId) {
+        BlogArticle article = getOrThrow(id);
+        BlogArticleVersion version = versionService.requireVersionForAdmin(id, versionId);
+        applyVersion(article, version);
+        articleMapper.updateById(article);
+        saveTags(id, versionService.parseTagIds(version.getTagIds()));
+        versionService.record(article, currentEditorId(), "回滚到 v" + version.getVersionNo());
+        searchIndexService.syncArticleAfterCommit(id);
+        return toVO(article, true);
     }
 
     @Transactional
@@ -389,6 +519,7 @@ public class ArticleService {
                 .eq(BlogArticleCollaborator::getArticleId, id));
         inviteMapper.delete(new LambdaQueryWrapper<BlogArticleInvite>()
                 .eq(BlogArticleInvite::getArticleId, id));
+        versionService.deleteByArticle(id);
         articleMapper.deleteById(id);
         searchIndexService.removeAfterCommit(SearchContentType.ARTICLE, id);
     }
@@ -419,16 +550,29 @@ public class ArticleService {
         boolean wasPublic = isPublic(article);
         LocalDateTime now = LocalDateTime.now();
         String reviewRemark = remark == null ? "" : remark.trim();
+        LocalDateTime scheduled = article.getScheduledPublishTime();
+        boolean scheduledFuture = pass && scheduled != null && scheduled.isAfter(now);
         article.setReviewStatus(pass ? 2 : 3);
-        article.setStatus(pass ? 1 : 0);
         article.setReviewRemark(reviewRemark);
         article.setReviewerId(reviewerId);
         article.setReviewTime(now);
-        if (pass && article.getPublishTime() == null) {
-            article.setPublishTime(now);
-        }
-        if (pass && !wasPublic && !StringUtils.hasText(article.getPublishLocation())) {
-            article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
+        if (pass) {
+            if (scheduledFuture) {
+                article.setStatus(3);
+                article.setScheduledPublishTime(scheduled);
+            } else {
+                article.setStatus(1);
+                article.setScheduledPublishTime(null);
+                if (article.getPublishTime() == null) {
+                    article.setPublishTime(now);
+                }
+                if (!wasPublic && !StringUtils.hasText(article.getPublishLocation())) {
+                    article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
+                }
+            }
+        } else {
+            article.setStatus(0);
+            article.setScheduledPublishTime(null);
         }
         articleMapper.updateById(article);
         searchIndexService.syncArticleAfterCommit(id);
@@ -437,11 +581,20 @@ public class ArticleService {
         }
 
         String title = pass ? "文章审核通过" : "文章审核未通过";
-        String content = pass
-                ? "文章《" + article.getTitle() + "》已通过审核并发布"
-                : "文章《" + article.getTitle() + "》未通过审核"
-                        + (reviewRemark.isEmpty() ? "" : "：" + reviewRemark);
-        String link = pass ? "/journal/" + article.getSlug() : "/studio/edit/" + article.getId();
+        String content;
+        if (!pass) {
+            content = "文章《" + article.getTitle() + "》未通过审核"
+                    + (reviewRemark.isEmpty() ? "" : "：" + reviewRemark);
+        } else if (scheduledFuture) {
+            content = "文章《" + article.getTitle() + "》已通过审核，将于 "
+                    + scheduled.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                    + " 自动发布";
+        } else {
+            content = "文章《" + article.getTitle() + "》已通过审核并发布";
+        }
+        String link = pass && !scheduledFuture
+                ? "/journal/" + article.getSlug()
+                : "/studio/edit/" + article.getId();
         Set<Long> recipients = new LinkedHashSet<>();
         if (article.getAuthorId() != null) {
             recipients.add(article.getAuthorId());
@@ -454,6 +607,55 @@ public class ArticleService {
                     "ARTICLE", article.getId(), link);
         }
         return toVO(article, true, reviewerId);
+    }
+
+    private void validateScheduledPublish(LocalDateTime scheduled) {
+        if (scheduled == null || !scheduled.isAfter(LocalDateTime.now())) {
+            throw new BusinessException("预约发布时间需晚于当前时间");
+        }
+    }
+
+    private String articleRemark(BlogArticle article) {
+        if (article.getStatus() != null && article.getStatus() == 1) {
+            return "发布文章";
+        }
+        if (article.getStatus() != null && article.getStatus() == 3) {
+            return "预约发布";
+        }
+        return "创建草稿";
+    }
+
+    private Long currentEditorId() {
+        try {
+            return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void applyVersion(BlogArticle article, BlogArticleVersion version) {
+        article.setTitle(version.getTitle());
+        article.setSubtitle(version.getSubtitle());
+        if (StringUtils.hasText(version.getSlug())) {
+            article.setSlug(version.getSlug());
+        }
+        ensureSlugUnique(article.getSlug(), article.getId());
+        article.setCover(version.getCover());
+        article.setSummary(version.getSummary());
+        article.setContent(version.getContent());
+        Long categoryId = version.getCategoryId();
+        if (categoryId != null) {
+            BlogCategory category = categoryMapper.selectById(categoryId);
+            if (category == null || !"ARTICLE".equals(category.getType())) {
+                categoryId = null;
+            }
+        }
+        article.setCategoryId(categoryId);
+        article.setIsTop(version.getIsTop() == null ? 0 : version.getIsTop());
+        article.setIsRecommend(version.getIsRecommend() == null ? 0 : version.getIsRecommend());
+        article.setSeoTitle(version.getSeoTitle());
+        article.setSeoDescription(version.getSeoDescription());
+        article.setSeoKeywords(version.getSeoKeywords());
     }
 
     private void saveOwner(Long articleId, Long userId) {
@@ -640,6 +842,7 @@ public class ArticleService {
         vo.setSeoDescription(article.getSeoDescription());
         vo.setSeoKeywords(article.getSeoKeywords());
         vo.setPublishTime(article.getPublishTime());
+        vo.setScheduledPublishTime(article.getScheduledPublishTime());
         vo.setCreateTime(article.getCreateTime());
         vo.setUpdateTime(article.getUpdateTime());
         return vo;

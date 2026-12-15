@@ -45,6 +45,7 @@ export interface ArticleVO {
   seoDescription: string
   seoKeywords: string
   publishTime?: string
+  scheduledPublishTime?: string | null
   createTime: string
   updateTime: string
 }

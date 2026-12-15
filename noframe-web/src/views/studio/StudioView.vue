@@ -194,6 +194,7 @@ function setFilter(value: number | null) {
 function reviewLabel(article: StudioArticleVO) {
   if (article.reviewStatus === 1) return '待审核'
   if (article.reviewStatus === 3) return '已拒绝'
+  if (article.status === 3) return '预约发布'
   if (article.status === 1 && article.reviewStatus === 2) return '已发布'
   if (article.status === 2) return '已下线'
   return '草稿'
@@ -202,6 +203,7 @@ function reviewLabel(article: StudioArticleVO) {
 function reviewClass(article: StudioArticleVO) {
   if (article.reviewStatus === 1) return 'pending'
   if (article.reviewStatus === 3) return 'rejected'
+  if (article.status === 3) return 'pending'
   if (article.status === 1 && article.reviewStatus === 2) return 'published'
   return 'draft'
 }

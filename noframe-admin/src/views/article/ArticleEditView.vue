@@ -7,8 +7,11 @@
         <p class="page-desc">{{ isEdit ? `正在编辑：${form.title || '未命名'}` : 'Markdown 写作，支持代码高亮与实时预览。' }}</p>
       </div>
       <div class="head-actions">
+        <span v-if="autoSavedAt" class="auto-saved">已自动保存 {{ autoSavedAt }}</span>
         <n-button :loading="saving" @click="save(0)">存为草稿</n-button>
-        <n-button type="primary" :loading="saving" @click="save(1)">发布文章</n-button>
+        <n-button type="primary" :loading="saving" @click="save(form.status === 3 ? 3 : 1)">
+          {{ form.status === 3 ? '预约发布' : '发布文章' }}
+        </n-button>
       </div>
     </div>
 
@@ -37,7 +40,11 @@
                   <n-radio-button :value="0">草稿</n-radio-button>
                   <n-radio-button :value="1">已发布</n-radio-button>
                   <n-radio-button :value="2">已下线</n-radio-button>
+                  <n-radio-button :value="3">定时发布</n-radio-button>
                 </n-radio-group>
+              </n-form-item>
+              <n-form-item v-if="form.status === 3" label="预约发布时间">
+                <n-date-picker v-model:value="scheduledTs" type="datetime" clearable style="width: 100%" />
               </n-form-item>
               <n-form-item label="封面">
                 <ImageUploader v-model="form.cover" category="article" business="article-cover" />
@@ -80,18 +87,76 @@
               </n-form-item>
             </n-form>
           </n-card>
+
+          <n-card v-if="isEdit" title="版本历史" size="small" style="margin-top: 16px">
+            <p class="version-hint">每次保存都会记录快照，可对比差异并回滚。</p>
+            <n-button size="small" block @click="openVersions">查看版本历史</n-button>
+          </n-card>
         </div>
       </div>
     </n-spin>
+
+    <div v-if="versionsOpen" class="version-mask" @click.self="versionsOpen = false">
+      <div class="version-dialog">
+        <div class="version-head">
+          <div>
+            <span class="version-eyebrow">VERSIONS</span>
+            <h3>版本历史</h3>
+          </div>
+          <n-button size="small" quaternary @click="versionsOpen = false">关闭</n-button>
+        </div>
+        <div class="version-body">
+          <div class="version-list">
+            <div v-if="versionsLoading" class="version-empty">加载中…</div>
+            <div v-else-if="versions.length === 0" class="version-empty">暂无版本记录</div>
+            <button
+              v-for="item in versions"
+              :key="item.id"
+              type="button"
+              class="version-item"
+              :class="{ active: selectedVersion?.id === item.id }"
+              @click="selectVersion(item)"
+            >
+              <strong>v{{ item.versionNo }} · {{ item.changeSummary || '保存' }}</strong>
+              <span>{{ formatTime(item.createTime) }}<template v-if="item.editorName"> · {{ item.editorName }}</template></span>
+              <small>{{ item.title }}</small>
+            </button>
+          </div>
+          <div class="version-diff">
+            <template v-if="selectedVersion">
+              <div class="version-meta">
+                <span>v{{ selectedVersion.versionNo }} · {{ selectedVersion.title }}</span>
+                <n-button size="small" type="warning" :loading="rollingBack" @click="rollbackSelected">回滚到此版本</n-button>
+              </div>
+              <p class="version-diff-tip">以下对比：所选版本（-）→ 当前编辑内容（+）</p>
+              <div class="diff-box">
+                <div
+                  v-for="(line, index) in versionDiff"
+                  :key="index"
+                  class="diff-line"
+                  :class="line.type"
+                >
+                  <span class="diff-no">{{ line.oldLine ?? '' }} {{ line.newLine ?? '' }}</span>
+                  <span class="diff-sign">{{ line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ' }}</span>
+                  <code>{{ line.text || ' ' }}</code>
+                </div>
+              </div>
+            </template>
+            <div v-else class="version-empty">选择左侧版本查看与当前编辑内容的差异</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NButton,
   NCard,
+  NDatePicker,
   NForm,
   NFormItem,
   NInput,
@@ -107,13 +172,19 @@ import ImageUploader from '@/components/ImageUploader.vue'
 import {
   createArticle,
   getArticle,
+  getArticleVersion,
+  listArticleVersions,
   listCategories,
   listTags,
+  rollbackArticleVersion,
   updateArticle,
   type ArticlePayload,
+  type ArticleVersionVO,
+  type ArticleVO,
   type CategoryVO,
   type TagVO,
 } from '@/api/content'
+import { diffLines } from '@/utils/diff'
 
 const route = useRoute()
 const router = useRouter()
@@ -130,6 +201,41 @@ const loading = ref(false)
 const saving = ref(false)
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
+const autoSavedAt = ref('')
+const versionsOpen = ref(false)
+const versionsLoading = ref(false)
+const versions = ref<ArticleVersionVO[]>([])
+const selectedVersion = ref<ArticleVersionVO | null>(null)
+const rollingBack = ref(false)
+let autoSaveTimer: number | undefined
+let lastSavedSnapshot = ''
+
+const scheduledTs = computed<number | null>({
+  get() {
+    if (!form.scheduledPublishTime) return null
+    const time = new Date(form.scheduledPublishTime.replace(' ', 'T')).getTime()
+    return Number.isNaN(time) ? null : time
+  },
+  set(value: number | null) {
+    form.scheduledPublishTime = value ? toBackendTime(value) : null
+  },
+})
+
+const versionDiff = computed(() => diffLines(selectedVersion.value?.content || '', form.content || ''))
+
+function toBackendTime(timestamp: number) {
+  const date = new Date(timestamp)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+function formatTime(value?: string | null) {
+  return value ? value.replace('T', ' ').slice(0, 16) : ''
+}
+
+function currentSnapshot() {
+  return JSON.stringify({ ...form, tagIds: form.tagIds ?? [] })
+}
 
 const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
 const tagOptions = computed(() => tags.value.map((t) => ({ label: t.name, value: t.id })))
@@ -161,27 +267,36 @@ async function loadOptions() {
   }
 }
 
+function applyArticleToForm(article: ArticleVO) {
+  Object.assign(form, {
+    title: article.title,
+    subtitle: article.subtitle,
+    slug: article.slug,
+    cover: article.cover,
+    summary: article.summary,
+    content: article.content || '',
+    categoryId: article.categoryId ?? null,
+    tagIds: (article.tags || []).map((tag) => tag.id),
+    status: article.status,
+    isTop: article.isTop,
+    isRecommend: article.isRecommend,
+    seoTitle: article.seoTitle,
+    seoDescription: article.seoDescription,
+    seoKeywords: article.seoKeywords,
+    scheduledPublishTime: article.scheduledPublishTime ?? null,
+  })
+  lastSavedSnapshot = currentSnapshot()
+}
+
 async function loadArticle() {
-  if (!articleId.value) return
+  if (!articleId.value) {
+    lastSavedSnapshot = currentSnapshot()
+    return
+  }
   loading.value = true
   try {
     const article = await getArticle(articleId.value)
-    Object.assign(form, {
-      title: article.title,
-      subtitle: article.subtitle,
-      slug: article.slug,
-      cover: article.cover,
-      summary: article.summary,
-      content: article.content || '',
-      categoryId: article.categoryId ?? null,
-      tagIds: (article.tags || []).map((tag) => tag.id),
-      status: article.status,
-      isTop: article.isTop,
-      isRecommend: article.isRecommend,
-      seoTitle: article.seoTitle,
-      seoDescription: article.seoDescription,
-      seoKeywords: article.seoKeywords,
-    })
+    applyArticleToForm(article)
   } catch (e) {
     message.error((e as Error).message)
     await router.push({ name: 'articles' })
@@ -209,6 +324,10 @@ async function save(status: number) {
     message.error('请填写文章标题')
     return
   }
+  if (status === 3 && !form.scheduledPublishTime) {
+    message.error('请选择预约发布时间')
+    return
+  }
   saving.value = true
   try {
     const payload: ArticlePayload = {
@@ -216,13 +335,14 @@ async function save(status: number) {
       status,
       categoryId: form.categoryId ?? null,
       tagIds: form.tagIds ?? [],
+      scheduledPublishTime: status === 3 ? form.scheduledPublishTime : null,
     }
     if (articleId.value) {
       await updateArticle(articleId.value, payload)
     } else {
       await createArticle(payload)
     }
-    message.success(status === 1 ? '文章已发布' : '文章已保存')
+    message.success(status === 3 ? '已设置预约发布' : status === 1 ? '文章已发布' : '文章已保存')
     await router.push({ name: 'articles' })
   } catch (e) {
     message.error((e as Error).message)
@@ -231,9 +351,80 @@ async function save(status: number) {
   }
 }
 
+async function autoSaveDraft() {
+  if (!articleId.value || loading.value || saving.value || autoSavedAt.value === 'saving') return
+  if (form.status !== 0 || !form.title.trim()) return
+  if (currentSnapshot() === lastSavedSnapshot) return
+  autoSavedAt.value = 'saving'
+  try {
+    const article = await updateArticle(articleId.value, {
+      ...form,
+      status: 0,
+      categoryId: form.categoryId ?? null,
+      tagIds: form.tagIds ?? [],
+      scheduledPublishTime: null,
+    })
+    if (!form.slug && article.slug) form.slug = article.slug
+    lastSavedSnapshot = currentSnapshot()
+    autoSavedAt.value = formatTime(new Date().toISOString().replace('T', ' ').slice(0, 19))
+  } catch {
+    autoSavedAt.value = ''
+  }
+}
+
+async function loadVersions() {
+  if (!articleId.value) return
+  versionsLoading.value = true
+  try {
+    versions.value = await listArticleVersions(articleId.value)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    versionsLoading.value = false
+  }
+}
+
+async function openVersions() {
+  versionsOpen.value = true
+  selectedVersion.value = null
+  await loadVersions()
+}
+
+async function selectVersion(version: ArticleVersionVO) {
+  if (!articleId.value) return
+  try {
+    selectedVersion.value = await getArticleVersion(articleId.value, version.id)
+  } catch (e) {
+    message.error((e as Error).message)
+  }
+}
+
+async function rollbackSelected() {
+  if (!articleId.value || !selectedVersion.value || rollingBack.value) return
+  const versionNo = selectedVersion.value.versionNo
+  if (!window.confirm(`确定回滚到 v${versionNo}？当前正文与元数据将被替换为历史版本。`)) return
+  rollingBack.value = true
+  try {
+    const article = await rollbackArticleVersion(articleId.value, selectedVersion.value.id)
+    applyArticleToForm(article)
+    selectedVersion.value = null
+    await loadVersions()
+    message.success(`已回滚到 v${versionNo}`)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    rollingBack.value = false
+  }
+}
+
 onMounted(async () => {
   await loadOptions()
   await loadArticle()
+  autoSaveTimer = window.setInterval(() => { void autoSaveDraft() }, 20000)
+})
+
+onBeforeUnmount(() => {
+  if (autoSaveTimer) window.clearInterval(autoSaveTimer)
 })
 </script>
 
@@ -282,6 +473,153 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.auto-saved {
+  align-self: center;
+  font-size: 11px;
+  color: var(--a-muted);
+}
+.version-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--a-text-3);
+  line-height: 1.6;
+}
+.version-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.5);
+}
+.version-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, 100%);
+  max-height: 82vh;
+  border: 1px solid var(--a-border);
+  border-radius: 10px;
+  background: var(--a-card);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+.version-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--a-border-soft);
+}
+.version-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--a-muted-2);
+}
+.version-head h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.version-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.version-list {
+  overflow-y: auto;
+  border-right: 1px solid var(--a-border-soft);
+  padding: 8px;
+}
+.version-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--a-text-2);
+  text-align: left;
+  cursor: pointer;
+}
+.version-item:hover,
+.version-item.active {
+  border-color: var(--a-primary);
+  background: rgb(var(--a-primary-rgb) / 0.06);
+}
+.version-item strong {
+  font-size: 12px;
+}
+.version-item span,
+.version-item small {
+  font-size: 10px;
+  color: var(--a-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.version-diff {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 18px;
+}
+.version-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.version-diff-tip {
+  margin: 8px 0;
+  font-size: 10px;
+  color: var(--a-muted-2);
+}
+.diff-box {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--a-border-soft);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.diff-line {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.diff-line.add {
+  background: rgb(0 180 90 / 0.14);
+  color: var(--a-primary);
+}
+.diff-line.remove {
+  background: rgb(220 60 30 / 0.14);
+  color: #e46b4a;
+}
+.diff-no {
+  flex: none;
+  width: 44px;
+  color: var(--a-muted-2);
+  text-align: right;
+  user-select: none;
+}
+.diff-sign {
+  flex: none;
+  width: 12px;
+  user-select: none;
+}
+.version-empty {
+  padding: 30px 10px;
+  font-size: 12px;
+  color: var(--a-muted);
 }
 @media (max-width: 1200px) {
   .edit-grid {

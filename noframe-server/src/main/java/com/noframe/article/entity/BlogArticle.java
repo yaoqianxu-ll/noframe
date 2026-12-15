@@ -31,7 +31,7 @@ public class BlogArticle extends BaseEntity {
 
     private Long authorId;
 
-    /** 0 草稿，1 已发布，2 已下线 */
+    /** 0 草稿，1 已发布，2 已下线，3 预约发布 */
     private Integer status;
 
     /** 0 未提交，1 待审核，2 已通过，3 已拒绝 */
@@ -65,4 +65,7 @@ public class BlogArticle extends BaseEntity {
 
     /** 发布 IP 属地（省份），发布时写入后不再变化 */
     private String publishLocation;
+
+    /** 预约发布时间（status=3 时生效） */
+    private LocalDateTime scheduledPublishTime;
 }

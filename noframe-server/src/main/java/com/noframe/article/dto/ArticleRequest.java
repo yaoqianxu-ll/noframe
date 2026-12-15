@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -41,8 +42,11 @@ public class ArticleRequest {
     private List<Long> tagIds;
 
     @Min(value = 0, message = "状态值不正确")
-    @Max(value = 2, message = "状态值不正确")
+    @Max(value = 3, message = "状态值不正确")
     private Integer status = 0;
+
+    /** 预约发布时间（管理端 status=3，或创作中心提交审核时附带） */
+    private LocalDateTime scheduledPublishTime;
 
     @Min(value = 0, message = "置顶值不正确")
     @Max(value = 1, message = "置顶值不正确")

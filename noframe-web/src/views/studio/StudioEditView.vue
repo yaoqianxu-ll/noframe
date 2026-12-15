@@ -6,10 +6,11 @@
         <span class="bar-divider" />
         <span class="bar-status" :class="statusTone">{{ statusLabel }}</span>
         <span v-if="savedAt" class="bar-saved">已保存 {{ savedAt }}</span>
+        <span v-if="autoSaveStatus" class="bar-saved auto-save">{{ autoSaveStatus }}</span>
       </div>
       <div class="bar-actions">
         <BaseButton variant="ghost" size="sm" @click="save(0)" :loading="saving === 'draft'">保存草稿</BaseButton>
-        <BaseButton size="sm" @click="save(1)" :loading="saving === 'review'">提交审核</BaseButton>
+        <BaseButton size="sm" @click="save(1)" :loading="saving === 'review'">{{ scheduleInput ? '预约提交' : '提交审核' }}</BaseButton>
       </div>
     </header>
 
@@ -103,6 +104,13 @@
               </button>
             </div>
           </div>
+          <div class="field">
+            <label>预约发布（可选）</label>
+            <input v-model="scheduleInput" type="datetime-local" class="select" />
+            <small class="field-hint">
+              {{ scheduleInput ? '提交审核通过后，将在预约时间自动发布' : '留空则审核通过后立即发布' }}
+            </small>
+          </div>
           <div class="field-row">
             <label class="switch">
               <input v-model="topFlag" type="checkbox" />
@@ -170,8 +178,63 @@
           <h3>{{ shareTitle }}</h3>
           <p>{{ shareHint }}</p>
           <button class="copy-link" type="button" @click="copyArticleLink">复制文章链接</button>
+          <button class="copy-link" type="button" @click="openVersions">版本历史</button>
         </div>
       </aside>
+    </div>
+
+    <div v-if="versionsOpen" class="version-mask" @click.self="versionsOpen = false">
+      <div class="version-dialog">
+        <header class="version-head">
+          <div>
+            <p class="panel-label">VERSIONS</p>
+            <h3>版本历史</h3>
+          </div>
+          <button type="button" class="version-close" @click="versionsOpen = false">关闭</button>
+        </header>
+        <div class="version-body">
+          <div class="version-list">
+            <div v-if="versionsLoading" class="version-empty">加载中…</div>
+            <div v-else-if="versions.length === 0" class="version-empty">暂无版本记录</div>
+            <button
+              v-for="item in versions"
+              :key="item.id"
+              type="button"
+              class="version-item"
+              :class="{ active: selectedVersion?.id === item.id }"
+              @click="selectVersion(item)"
+            >
+              <strong>v{{ item.versionNo }} · {{ item.changeSummary || '保存' }}</strong>
+              <span>{{ formatDateTime(item.createTime) }}<template v-if="item.editorName"> · {{ item.editorName }}</template></span>
+              <small>{{ item.title }}</small>
+            </button>
+          </div>
+          <div class="version-diff">
+            <template v-if="selectedVersion">
+              <div class="version-meta">
+                <span>v{{ selectedVersion.versionNo }} · {{ selectedVersion.title }}</span>
+                <button type="button" class="rollback-btn" :disabled="rollingBack" @click="rollbackSelected">
+                  {{ rollingBack ? '回滚中…' : '回滚到此版本' }}
+                </button>
+              </div>
+              <p class="version-diff-tip">以下对比：所选版本（-）→ 当前编辑内容（+）</p>
+              <div class="diff-box">
+                <div
+                  v-for="(line, index) in versionDiff"
+                  :key="index"
+                  class="diff-line"
+                  :class="line.type"
+                >
+                  <span class="diff-no">{{ line.oldLine ?? '' }} {{ line.newLine ?? '' }}</span>
+                  <span class="diff-sign">{{ line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ' }}</span>
+                  <code>{{ line.text || ' ' }}</code>
+                </div>
+              </div>
+            </template>
+            <div v-else class="version-empty">选择左侧版本查看与当前内容的差异</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <Transition name="toast">
@@ -181,7 +244,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -192,19 +255,25 @@ import {
   generateArticleInvite,
   getArticleInvite,
   getStudioArticle,
+  getStudioArticleVersion,
   listArticleCollaborators,
+  listStudioArticleVersions,
   listStudioCategories,
   listStudioTags,
   removeArticleCollaborator,
+  rollbackStudioArticleVersion,
   updateStudioArticle,
   type ArticleCollaboratorVO,
   type ArticleInviteVO,
+  type ArticleVersionVO,
   type CategoryVO,
   type StudioArticlePayload,
   type TagVO,
 } from '@/api/studio'
+import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, fromDateTimeLocalInput, toDateTimeLocalInput } from '@/lib/utils'
+import { diffLines } from '@/utils/diff'
 
 const route = useRoute()
 const router = useRouter()
@@ -229,11 +298,22 @@ const invite = ref<ArticleInviteVO | null>(null)
 const myRole = ref<'OWNER' | 'EDITOR' | null>(null)
 const reviewStatus = ref(2)
 const reviewRemark = ref('')
+const currentStatus = ref(0)
 const wasPublished = ref(false)
 const savedAt = ref('')
+const scheduleInput = ref('')
+const autoSaving = ref(false)
+const autoSaveStatus = ref('')
 const message = ref('')
 const messageError = ref(false)
+const versionsOpen = ref(false)
+const versionsLoading = ref(false)
+const versions = ref<ArticleVersionVO[]>([])
+const selectedVersion = ref<ArticleVersionVO | null>(null)
+const rollingBack = ref(false)
 let messageTimer: number | undefined
+let autoSaveTimer: number | undefined
+let lastSavedSnapshot = ''
 
 const form = reactive<StudioArticlePayload>({
   title: '',
@@ -270,6 +350,7 @@ const statusTone = computed(() => {
 const statusLabel = computed(() => {
   if (reviewStatus.value === 1) return '待审核'
   if (reviewStatus.value === 3) return '审核未通过'
+  if (reviewStatus.value === 2 && currentStatus.value === 3) return '预约发布'
   if (reviewStatus.value === 2) return '已通过审核'
   return '草稿'
 })
@@ -277,6 +358,7 @@ const statusLabel = computed(() => {
 const statusHint = computed(() => {
   if (reviewStatus.value === 1) return '管理员审核通过后自动发布'
   if (reviewStatus.value === 3) return '根据意见修改后可重新提交'
+  if (reviewStatus.value === 2 && currentStatus.value === 3) return '到达预约时间后自动发布'
   if (reviewStatus.value === 2) return '修改并提交后将重新审核'
   return '尚未提交审核'
 })
@@ -290,6 +372,126 @@ const shareHint = computed(() => {
   if (reviewStatus.value === 2) return '读者可以通过链接直接访问。'
   return '也可以先把邀请码发给朋友，一起完成这篇文章。'
 })
+
+const versionDiff = computed(() => diffLines(selectedVersion.value?.content || '', form.content || ''))
+
+function currentSnapshot() {
+  return JSON.stringify({
+    ...form,
+    tagIds: form.tagIds ?? [],
+  })
+}
+
+function buildPayload(targetStatus: number): StudioArticlePayload {
+  return {
+    ...form,
+    categoryId: form.categoryId ?? null,
+    tagIds: form.tagIds ?? [],
+    status: targetStatus,
+    scheduledPublishTime: targetStatus === 1 ? fromDateTimeLocalInput(scheduleInput.value) : null,
+  }
+}
+
+function applyArticleToForm(article: ArticleVO & { reviewStatus?: number; reviewRemark?: string; myRole?: string | null }) {
+  Object.assign(form, {
+    title: article.title,
+    subtitle: article.subtitle || '',
+    slug: article.slug,
+    cover: article.cover || '',
+    summary: article.summary || '',
+    content: article.content || '',
+    categoryId: article.categoryId ?? null,
+    tagIds: (article.tags || []).map((tag) => tag.id),
+    isTop: article.isTop || 0,
+    isRecommend: article.isRecommend || 0,
+    seoTitle: article.seoTitle || '',
+    seoDescription: article.seoDescription || '',
+    seoKeywords: article.seoKeywords || '',
+  })
+  scheduleInput.value = toDateTimeLocalInput(article.scheduledPublishTime)
+  reviewStatus.value = article.reviewStatus ?? 0
+  currentStatus.value = article.status ?? 0
+  reviewRemark.value = article.reviewRemark || ''
+  wasPublished.value = article.status === 1 && article.reviewStatus === 2
+  savedAt.value = formatDateTime(article.updateTime)
+  lastSavedSnapshot = currentSnapshot()
+}
+
+async function loadVersions() {
+  if (!articleId.value) return
+  versionsLoading.value = true
+  try {
+    versions.value = await listStudioArticleVersions(articleId.value)
+  } catch (error) {
+    flash((error as Error).message, true)
+  } finally {
+    versionsLoading.value = false
+  }
+}
+
+async function openVersions() {
+  versionsOpen.value = true
+  selectedVersion.value = null
+  await loadVersions()
+}
+
+async function selectVersion(version: ArticleVersionVO) {
+  if (!articleId.value) return
+  try {
+    selectedVersion.value = await getStudioArticleVersion(articleId.value, version.id)
+  } catch (error) {
+    flash((error as Error).message, true)
+  }
+}
+
+async function rollbackSelected() {
+  if (!articleId.value || !selectedVersion.value || rollingBack.value) return
+  if (!window.confirm(`确定回滚到 v${selectedVersion.value.versionNo}？回滚后文章将回到草稿状态。`)) return
+  rollingBack.value = true
+  try {
+    const article = await rollbackStudioArticleVersion(articleId.value, selectedVersion.value.id)
+    applyArticleToForm(article)
+    myRole.value = ((article as ArticleVO & { myRole?: 'OWNER' | 'EDITOR' }).myRole) || myRole.value
+    const versionNo = selectedVersion.value.versionNo
+    selectedVersion.value = null
+    await loadVersions()
+    flash(`已回滚到 v${versionNo}，当前内容已恢复为草稿`)
+  } catch (error) {
+    flash((error as Error).message, true)
+  } finally {
+    rollingBack.value = false
+  }
+}
+
+async function autoSaveDraft() {
+  if (loading.value || saving.value || autoSaving.value || !form.title.trim()) return
+  if (articleId.value && !(reviewStatus.value === 0 || reviewStatus.value === 3)) return
+  if (currentSnapshot() === lastSavedSnapshot) return
+  autoSaving.value = true
+  autoSaveStatus.value = '自动保存中…'
+  try {
+    const payload = buildPayload(0)
+    const article = articleId.value
+      ? await updateStudioArticle(articleId.value, payload)
+      : await createStudioArticle(payload)
+    if (!articleId.value) {
+      await router.replace({ name: 'studio-edit', params: { id: article.id } })
+      myRole.value = 'OWNER'
+    }
+    if (!form.slug && article.slug) form.slug = article.slug
+    reviewStatus.value = article.reviewStatus ?? 0
+    currentStatus.value = article.status ?? 0
+    wasPublished.value = article.status === 1 && article.reviewStatus === 2
+    savedAt.value = formatDateTime(article.updateTime)
+    lastSavedSnapshot = currentSnapshot()
+    autoSaveStatus.value = '草稿已自动保存'
+    if (versionsOpen.value) void loadVersions()
+  } catch {
+    autoSaveStatus.value = '自动保存失败，请手动保存'
+  } finally {
+    autoSaving.value = false
+  }
+}
 
 function flash(text: string, error = false) {
   message.value = text
@@ -319,31 +521,14 @@ async function loadOptions() {
 async function loadArticle() {
   if (!articleId.value) {
     reviewStatus.value = 0
+    lastSavedSnapshot = currentSnapshot()
     return
   }
   loading.value = true
   try {
     const article = await getStudioArticle(articleId.value)
-    Object.assign(form, {
-      title: article.title,
-      subtitle: article.subtitle || '',
-      slug: article.slug,
-      cover: article.cover || '',
-      summary: article.summary || '',
-      content: article.content || '',
-      categoryId: article.categoryId ?? null,
-      tagIds: (article.tags || []).map((tag) => tag.id),
-      isTop: article.isTop || 0,
-      isRecommend: article.isRecommend || 0,
-      seoTitle: article.seoTitle || '',
-      seoDescription: article.seoDescription || '',
-      seoKeywords: article.seoKeywords || '',
-    })
-    reviewStatus.value = article.reviewStatus ?? 0
-    reviewRemark.value = article.reviewRemark || ''
-    wasPublished.value = article.status === 1 && article.reviewStatus === 2
+    applyArticleToForm(article)
     myRole.value = article.myRole || null
-    savedAt.value = formatDateTime(article.updateTime)
     if (article.myRole === 'OWNER' || article.myRole === 'EDITOR') {
       const list = await listArticleCollaborators(article.id)
       collaborators.value = list.filter((person) => person.role !== 'OWNER')
@@ -360,7 +545,7 @@ async function loadArticle() {
 }
 
 async function save(targetStatus: number) {
-  if (saving.value) return
+  if (saving.value || autoSaving.value) return
   if (!form.title.trim()) {
     flash('请先填写文章标题', true)
     return
@@ -370,24 +555,28 @@ async function save(targetStatus: number) {
   }
   saving.value = targetStatus === 1 ? 'review' : 'draft'
   try {
-    const payload: StudioArticlePayload = {
-      ...form,
-      categoryId: form.categoryId ?? null,
-      tagIds: form.tagIds ?? [],
-      status: targetStatus,
-    }
+    const payload = buildPayload(targetStatus)
     const article = articleId.value
       ? await updateStudioArticle(articleId.value, payload)
       : await createStudioArticle(payload)
     if (!articleId.value) {
       await router.replace({ name: 'studio-edit', params: { id: article.id } })
     }
+    if (!form.slug && article.slug) form.slug = article.slug
     reviewStatus.value = article.reviewStatus ?? 0
+    currentStatus.value = article.status ?? 0
     reviewRemark.value = article.reviewRemark || ''
     wasPublished.value = article.status === 1 && article.reviewStatus === 2
     myRole.value = article.myRole || 'OWNER'
     savedAt.value = formatDateTime(article.updateTime)
-    flash(targetStatus === 1 ? '已提交审核，请等待管理员处理' : '草稿已保存')
+    autoSaveStatus.value = ''
+    if (targetStatus === 0) scheduleInput.value = ''
+    lastSavedSnapshot = currentSnapshot()
+    const hasSchedule = targetStatus === 1 && payload.scheduledPublishTime
+    flash(targetStatus === 1
+      ? (hasSchedule ? '已提交预约发布申请，审核通过后按预约时间发布' : '已提交审核，请等待管理员处理')
+      : '草稿已保存')
+    if (versionsOpen.value) void loadVersions()
   } catch (error) {
     flash((error as Error).message, true)
   } finally {
@@ -442,6 +631,12 @@ async function removeCollaborator(userId: number) {
 onMounted(async () => {
   await loadOptions()
   await loadArticle()
+  autoSaveTimer = window.setInterval(() => { void autoSaveDraft() }, 20000)
+})
+
+onBeforeUnmount(() => {
+  if (autoSaveTimer) window.clearInterval(autoSaveTimer)
+  if (messageTimer) window.clearTimeout(messageTimer)
 })
 </script>
 
@@ -880,6 +1075,160 @@ onMounted(async () => {
 .toast-leave-to {
   opacity: 0;
   transform: translate(-50%, 8px);
+}
+.auto-save {
+  color: rgb(var(--acid-rgb) / 0.7);
+}
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.share-panel .copy-link + .copy-link {
+  margin-top: 8px;
+}
+.version-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+}
+.version-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, 100%);
+  max-height: 82vh;
+  border: 1px solid rgb(var(--paper-rgb) / 0.15);
+  background: rgb(var(--ink-rgb));
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.45);
+}
+.version-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.version-head h3 {
+  margin: 4px 0 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+}
+.version-close,
+.rollback-btn {
+  border: 1px solid rgb(var(--paper-rgb) / 0.2);
+  padding: 7px 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.7);
+}
+.version-close:hover,
+.rollback-btn:hover {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+}
+.version-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.version-list {
+  overflow-y: auto;
+  border-right: 1px solid rgb(var(--paper-rgb) / 0.1);
+  padding: 10px;
+}
+.version-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  color: rgb(var(--paper-rgb) / 0.75);
+  border: 1px solid transparent;
+}
+.version-item:hover,
+.version-item.active {
+  border-color: rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.version-item strong {
+  font-size: 12px;
+}
+.version-item span,
+.version-item small {
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.version-diff {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 18px;
+}
+.version-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.version-diff-tip {
+  margin: 8px 0;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.diff-box {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.diff-line {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.diff-line.add {
+  background: rgb(var(--acid-rgb) / 0.1);
+  color: rgb(var(--acid-rgb));
+}
+.diff-line.remove {
+  background: rgb(var(--ember-rgb) / 0.12);
+  color: #ff9b7a;
+}
+.diff-no {
+  flex: none;
+  width: 44px;
+  color: rgb(var(--paper-rgb) / 0.25);
+  text-align: right;
+  user-select: none;
+}
+.diff-sign {
+  flex: none;
+  width: 12px;
+  user-select: none;
+}
+.version-empty {
+  padding: 30px 10px;
+  font-size: 12px;
+  color: rgb(var(--paper-rgb) / 0.35);
 }
 @media (max-width: 1024px) {
   .editor-grid {
