@@ -117,15 +117,12 @@
 
         <div v-else class="chat-thread">
           <div v-for="message in activeMessages" :key="message.id" class="chat-row" :class="message.role">
+            <div class="chat-avatar" :class="message.role" aria-hidden="true">
+              <img v-if="message.role === 'assistant'" src="/ai-mascot.gif" alt="" />
+              <img v-else-if="userAvatar && !avatarFailed" :src="userAvatar" alt="" @error="avatarFailed = true" />
+              <span v-else class="avatar-fallback">{{ userInitial }}</span>
+            </div>
             <div class="chat-bubble">
-              <div class="bubble-meta">
-                <span class="bubble-avatar" :class="message.role">
-                  <img v-if="message.role === 'assistant'" src="/ai-mascot.gif" alt="" />
-                  <template v-else>YOU</template>
-                </span>
-                <span>{{ message.role === 'user' ? '你' : 'NOFRAME AI' }}</span>
-              </div>
-
               <template v-if="message.role === 'user'">
                 <p class="user-text">{{ message.content }}</p>
               </template>
@@ -216,6 +213,7 @@ import {
   type AiHistoryMessage,
   type AiStatusVO,
 } from '@/api/ai'
+import { useAuthStore } from '@/stores/auth'
 import { useSeo } from '@/composables/useSeo'
 
 interface ChatMessage {
@@ -242,7 +240,9 @@ const MAX_CONVERSATIONS = 30
 const MAX_MESSAGES_PER_CONVERSATION = 100
 
 const route = useRoute()
+const auth = useAuthStore()
 const aiStatus = ref<AiStatusVO | null>(null)
+const avatarFailed = ref(false)
 const statusFailed = ref(false)
 const conversations = ref<Conversation[]>([])
 const activeId = ref('')
@@ -256,6 +256,8 @@ let scrollTimer: number | null = null
 let autoScroll = true
 
 const ready = computed(() => aiStatus.value?.chatEnabled === true)
+const userAvatar = computed(() => auth.user?.avatar || '')
+const userInitial = computed(() => (auth.displayName || '访客').trim().slice(0, 1).toUpperCase() || '访')
 const activeConversation = computed(() => conversations.value.find((item) => item.id === activeId.value) ?? null)
 const activeMessages = computed(() => activeConversation.value?.messages ?? [])
 const activeTitle = computed(() => activeConversation.value?.title || '新聊天')
@@ -660,6 +662,13 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(async () => {
   restoreState()
+  if (auth.isLoggedIn) {
+    auth.fetchMe()
+      .then(() => {
+        avatarFailed.value = false
+      })
+      .catch(() => undefined)
+  }
   await nextTick()
   scrollToBottom(true)
   await loadStatus()
@@ -1055,60 +1064,57 @@ onBeforeUnmount(() => {
 }
 .chat-row {
   display: flex;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
 }
 .chat-row.user {
-  justify-content: flex-end;
+  flex-direction: row-reverse;
 }
 .chat-row.assistant {
-  justify-content: flex-start;
+  flex-direction: row;
+}
+.chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: 2px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  border-radius: 8px;
+  background: rgb(var(--surface-2-rgb));
+}
+.chat-avatar.assistant {
+  border-color: rgb(var(--acid-rgb) / 0.3);
+}
+.chat-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-fallback {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--paper-rgb) / 0.7);
 }
 .chat-bubble {
   min-width: 0;
   max-width: 100%;
 }
 .chat-row.user .chat-bubble {
-  max-width: min(76%, 620px);
-  padding: 12px 16px;
+  max-width: min(72%, 600px);
+  padding: 11px 15px;
   border: 1px solid rgb(var(--acid-rgb) / 0.2);
   border-radius: 12px;
   background: rgb(var(--acid-rgb) / 0.08);
 }
 .chat-row.assistant .chat-bubble {
   flex: 1;
-}
-.bubble-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  color: rgb(var(--paper-rgb) / 0.32);
-}
-.bubble-avatar {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  overflow: hidden;
-  border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  border-radius: 6px;
-  font-size: 7px;
-  letter-spacing: 0;
-  color: rgb(var(--paper-rgb) / 0.55);
-  background: rgb(var(--surface-2-rgb));
-}
-.bubble-avatar.assistant {
-  border-color: rgb(var(--acid-rgb) / 0.3);
-  padding: 0;
-}
-.bubble-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  padding-top: 3px;
 }
 .user-text {
   margin: 0;
