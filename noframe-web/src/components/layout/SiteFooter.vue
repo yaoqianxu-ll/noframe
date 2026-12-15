@@ -13,9 +13,9 @@
         <div class="footer-columns">
           <div>
             <p class="column-title">Sitemap</p>
-            <template v-for="item in navItems" :key="item.path">
+            <template v-for="item in footerLinks" :key="item.path">
               <a
-                v-if="!item.path.startsWith('/')"
+                v-if="item.external"
                 :href="item.path"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -25,12 +25,6 @@
               </a>
               <RouterLink v-else :to="item.path" class="footer-link">{{ item.label }}</RouterLink>
             </template>
-            <RouterLink to="/search" class="footer-link">Search</RouterLink>
-            <RouterLink to="/ask" class="footer-link">Ask AI</RouterLink>
-            <RouterLink to="/stats" class="footer-link">Stats</RouterLink>
-            <RouterLink to="/now" class="footer-link">Now</RouterLink>
-            <RouterLink to="/offline" class="footer-link">Offline</RouterLink>
-            <a href="/feed.xml" target="_blank" rel="noopener noreferrer" class="footer-link">RSS 订阅</a>
           </div>
           <div>
             <p class="column-title">Social</p>
@@ -94,6 +88,21 @@ import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
 const navItems = computed(() => site.navItems)
+
+// 页脚只保留顶部导航没有的次级入口，避免 Sitemap 重复且过长
+const secondaryLinks = [
+  { label: 'Search', path: '/search', external: false },
+  { label: 'Ask AI', path: '/ask', external: false },
+  { label: 'Stats', path: '/stats', external: false },
+  { label: 'Now', path: '/now', external: false },
+  { label: 'Offline', path: '/offline', external: false },
+  { label: 'RSS 订阅', path: '/feed.xml', external: true },
+]
+
+const footerLinks = computed(() => {
+  const navPaths = new Set(navItems.value.map((item) => item.path))
+  return secondaryLinks.filter((item) => !navPaths.has(item.path))
+})
 </script>
 
 <style scoped>
