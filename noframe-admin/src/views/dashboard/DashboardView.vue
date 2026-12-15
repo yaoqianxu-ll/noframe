@@ -199,7 +199,22 @@ const statCards = computed(() => [
     icon: 'carbon:view',
     color: 'var(--a-purple)',
   },
+  {
+    label: '文章阅读体验',
+    value: `${(dashboard.value?.completionRate ?? 0).toFixed(0)}%`,
+    sub: `平均阅读 ${formatDuration(dashboard.value?.averageReadSeconds ?? 0)} · 统计 ${dashboard.value?.readingCount ?? 0} 次`,
+    icon: 'carbon:book',
+    color: 'var(--a-info)',
+  },
 ])
+
+function formatDuration(seconds: number) {
+  const total = Math.max(0, Math.round(seconds))
+  if (total < 60) return `${total} 秒`
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
+  return rest ? `${minutes} 分 ${rest} 秒` : `${minutes} 分钟`
+}
 
 const trendOption = computed(() => {
   const c = chartTheme.value

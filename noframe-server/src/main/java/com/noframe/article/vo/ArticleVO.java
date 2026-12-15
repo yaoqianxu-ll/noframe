@@ -74,6 +74,19 @@ public class ArticleVO {
 
     private Long commentCount;
 
+    /** 阅读统计次数 */
+    private Long readCount;
+
+    private Long totalReadSeconds;
+
+    private Long completeReadCount;
+
+    /** 平均阅读时长（秒） */
+    private Double avgReadSeconds;
+
+    /** 完读率（0-100） */
+    private Double completionRate;
+
     private String seoTitle;
 
     private String seoDescription;

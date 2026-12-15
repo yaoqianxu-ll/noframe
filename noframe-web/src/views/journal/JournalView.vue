@@ -53,6 +53,27 @@
       </button>
     </section>
 
+    <section v-if="hotArticles.length" v-reveal class="container-nf hot-section">
+      <div class="hot-head">
+        <span class="eyebrow">TRENDING NOW</span>
+        <h2 class="display-title text-2xl md:text-3xl">热门排行</h2>
+      </div>
+      <div class="hot-grid">
+        <RouterLink
+          v-for="(item, index) in hotArticles"
+          :key="item.id"
+          :to="`/journal/${item.slug}`"
+          class="hot-item"
+        >
+          <span class="hot-rank" :class="{ top: index < 3 }">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="hot-main">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.viewCount }} 阅读 · {{ item.likeCount }} 赞 · {{ item.commentCount }} 评论</small>
+          </span>
+        </RouterLink>
+      </div>
+    </section>
+
     <section v-reveal class="container-nf article-list">
       <div v-if="loading && articles.length === 0" class="loading-list">
         <div v-for="i in 4" :key="i" class="skeleton-row" />
@@ -82,7 +103,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ArrowDown, Search, X } from 'lucide-vue-next'
 import ArticleRow from '@/components/ArticleRow.vue'
-import { listCategories, listTags, pageArticles, type ArticleVO, type CategoryVO, type TagVO } from '@/api/content'
+import { getHotArticles, listCategories, listTags, pageArticles, type ArticleVO, type CategoryVO, type TagVO } from '@/api/content'
 import LightRays from '@/components/bits/LightRays.vue'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
@@ -91,6 +112,7 @@ const site = useSiteStore()
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
 const articles = ref<ArticleVO[]>([])
+const hotArticles = ref<ArticleVO[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = 10
@@ -164,17 +186,78 @@ function loadMore() {
 }
 
 onMounted(async () => {
-  const [categoryList, tagList] = await Promise.all([
+  const [categoryList, tagList, hot] = await Promise.all([
     listCategories('ARTICLE').catch(() => [] as CategoryVO[]),
     listTags().catch(() => [] as TagVO[]),
+    getHotArticles(8).catch(() => [] as ArticleVO[]),
   ])
   categories.value = categoryList
   tags.value = tagList
+  hotArticles.value = hot
   await load(true)
 })
 </script>
 
 <style scoped>
+.hot-section {
+  padding-top: 32px;
+  padding-bottom: 8px;
+}
+.hot-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.hot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px 28px;
+}
+.hot-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.08);
+  transition: border-color 0.2s, background 0.2s;
+}
+.hot-item:hover {
+  border-color: rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.04);
+}
+.hot-rank {
+  flex: none;
+  width: 34px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(var(--paper-rgb) / 0.28);
+}
+.hot-rank.top {
+  color: rgb(var(--acid-rgb));
+}
+.hot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.hot-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(var(--paper-rgb) / 0.85);
+}
+.hot-main small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
 .page-hero {
   position: relative;
   isolation: isolate;

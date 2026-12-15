@@ -64,6 +64,13 @@ public class StatisticsService {
         vo.setTodayVisits(count(visitLogMapper.selectCount(
                 new LambdaQueryWrapper<BlogVisitLog>().ge(BlogVisitLog::getCreateTime,
                         LocalDate.now().atStartOfDay()))));
+        Map<String, Object> reading = articleMapper.selectReadingTotals();
+        long readingCount = reading == null ? 0L : toLong(reading.get("readCount"));
+        long totalReadSeconds = reading == null ? 0L : toLong(reading.get("totalSeconds"));
+        long completeCount = reading == null ? 0L : toLong(reading.get("completeCount"));
+        vo.setReadingCount(readingCount);
+        vo.setAverageReadSeconds(readingCount > 0 ? (double) totalReadSeconds / readingCount : 0D);
+        vo.setCompletionRate(readingCount > 0 ? completeCount * 100D / readingCount : 0D);
 
         vo.setVisitTrend(loadVisitTrend());
         vo.setArticleRanking(loadArticleRanking());
@@ -183,5 +190,19 @@ public class StatisticsService {
 
     private long count(Long value) {
         return value == null ? 0L : value;
+    }
+
+    private long toLong(Object value) {
+        if (value == null) {
+            return 0L;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(value.toString());
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 }

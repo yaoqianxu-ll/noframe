@@ -55,6 +55,15 @@ public class BlogArticle extends BaseEntity {
 
     private Long commentCount;
 
+    /** 阅读统计次数 */
+    private Long readCount;
+
+    /** 累计阅读时长（秒） */
+    private Long totalReadSeconds;
+
+    /** 完读次数（进度 >= 90%） */
+    private Long completeReadCount;
+
     private String seoTitle;
 
     private String seoDescription;

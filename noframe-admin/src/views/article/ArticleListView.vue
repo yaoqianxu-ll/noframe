@@ -96,6 +96,14 @@ const statusOptions = [
   { label: '定时发布', value: 3 },
 ]
 
+function formatDuration(seconds: number) {
+  const total = Math.max(0, Math.round(seconds))
+  if (total < 60) return `${total} 秒`
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
+  return rest ? `${minutes} 分 ${rest} 秒` : `${minutes} 分钟`
+}
+
 const categoryOptions = ref<{ label: string; value: number }[]>([])
 
 const pagination = reactive<PaginationProps>({
@@ -218,6 +226,19 @@ const columns: DataTableColumns<ArticleVO> = [
         (row.tags || []).map((tag) => h(NTag, { size: 'tiny', bordered: false }, { default: () => tag.name }))),
   },
   { title: '状态', key: 'status', width: 90, render: (row) => statusTag(row.status) },
+  {
+    title: '阅读数据',
+    key: 'reading',
+    width: 150,
+    render: (row) => {
+      const avg = row.avgReadSeconds ?? 0
+      const rate = row.completionRate ?? 0
+      return h('div', { style: 'font-size:11px;color:var(--a-text-2);line-height:1.7' }, [
+        h('div', {}, `完读率 ${row.readCount ? `${rate.toFixed(0)}%` : '—'}`),
+        h('div', { style: 'color:var(--a-muted)' }, `时长 ${row.readCount ? formatDuration(avg) : '—'}`),
+      ])
+    },
+  },
   { title: '更新时间', key: 'updateTime', width: 170 },
   {
     title: '操作',

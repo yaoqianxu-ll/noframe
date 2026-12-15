@@ -41,6 +41,9 @@ export interface ArticleVO {
   likeCount: number
   favoriteCount: number
   commentCount: number
+  readCount?: number
+  avgReadSeconds?: number
+  completionRate?: number
   seoTitle: string
   seoDescription: string
   seoKeywords: string
@@ -167,6 +170,21 @@ export function getArticleBySlug(slug: string) {
 
 export function getArticleCollaborators(id: number) {
   return request<ArticleCollaboratorVO[]>({ url: `/articles/${id}/collaborators` })
+}
+
+export function getRelatedArticles(id: number, limit = 4) {
+  return request<ArticleVO[]>({ url: `/articles/${id}/related`, params: { limit } })
+}
+
+export function getHotArticles(limit = 10) {
+  return request<ArticleVO[]>({ url: '/articles/hot', params: { limit } })
+}
+
+export function reportArticleReading(
+  id: number,
+  data: { sessionId: string; durationSeconds: number; progress: number },
+) {
+  return request<void>({ url: `/articles/${id}/reading`, method: 'POST', data })
 }
 
 export function listCategories(type?: string) {

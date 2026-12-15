@@ -35,6 +35,15 @@ public class DashboardVO {
 
     private long todayVisits;
 
+    /** 阅读统计总次数 */
+    private long readingCount;
+
+    /** 平均阅读时长（秒） */
+    private double averageReadSeconds;
+
+    /** 完读率（0-100） */
+    private double completionRate;
+
     private List<VisitTrendVO> visitTrend;
 
     private List<ArticleRankVO> articleRanking;

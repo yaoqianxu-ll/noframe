@@ -49,6 +49,10 @@
           <span>{{ formatNumber(article.viewCount) }} 阅读</span>
           <span class="divider" />
           <span>{{ readingTime }} 分钟</span>
+          <template v-if="article.avgReadSeconds && article.avgReadSeconds >= 1">
+            <span class="divider" />
+            <span>平均阅读 {{ formatDuration(article.avgReadSeconds) }}</span>
+          </template>
           <template v-if="article.location">
             <span class="divider" />
             <span class="meta-location">
@@ -185,7 +189,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
@@ -196,7 +200,7 @@ import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
 import {
   getArticleBySlug,
   getArticleCollaborators,
-  pageArticles,
+  getRelatedArticles,
   type ArticleCollaboratorVO,
   type ArticleVO,
 } from '@/api/content'
@@ -211,7 +215,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
 
 const route = useRoute()
@@ -306,6 +310,75 @@ useSeo(() => {
   }
 })
 
+let readingSessionId = ''
+let readingStart = 0
+let maxReadingProgress = 0
+let readingSent = false
+
+function currentReadingProgress(): number {
+  const height = document.documentElement.scrollHeight - window.innerHeight
+  if (height <= 0) return 100
+  return Math.min(100, Math.max(0, (window.scrollY / height) * 100))
+}
+
+function onReadingScroll() {
+  maxReadingProgress = Math.max(maxReadingProgress, currentReadingProgress())
+}
+
+function onReadingVisibilityChange() {
+  if (document.visibilityState === 'hidden') {
+    sendReadingReport()
+  }
+}
+
+function onReadingPageHide() {
+  sendReadingReport()
+}
+
+function startReadingTracking(articleId: number) {
+  cleanupReadingTracking()
+  readingSessionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now()}${Math.random().toString(36).slice(2, 10)}`
+  readingStart = Date.now()
+  maxReadingProgress = currentReadingProgress()
+  readingSent = false
+  window.addEventListener('scroll', onReadingScroll, { passive: true })
+  window.addEventListener('pagehide', onReadingPageHide)
+  document.addEventListener('visibilitychange', onReadingVisibilityChange)
+  // 供 sendReadingReport 使用
+  readingArticleId = articleId
+}
+
+let readingArticleId: number | null = null
+
+function cleanupReadingTracking() {
+  window.removeEventListener('scroll', onReadingScroll)
+  window.removeEventListener('pagehide', onReadingPageHide)
+  document.removeEventListener('visibilitychange', onReadingVisibilityChange)
+}
+
+function sendReadingReport() {
+  if (readingSent || !readingArticleId || !readingSessionId || !readingStart) return
+  const seconds = Math.max(1, Math.round((Date.now() - readingStart) / 1000))
+  readingSent = true
+  const token = localStorage.getItem('noframe_token')
+  const body = JSON.stringify({
+    sessionId: readingSessionId,
+    durationSeconds: Math.min(seconds, 86400),
+    progress: Math.round(maxReadingProgress),
+  })
+  void fetch(`/api/v1/articles/${readingArticleId}/reading`, {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body,
+  }).catch(() => undefined)
+}
+
 async function load() {
   loading.value = true
   error.value = ''
@@ -317,10 +390,8 @@ async function load() {
     if (data.collaboratorCount) {
       collaborators.value = await getArticleCollaborators(data.id).catch(() => [])
     }
-    if (data.categoryId) {
-      const result = await pageArticles({ page: 1, pageSize: 3, categoryId: data.categoryId }).catch(() => null)
-      related.value = (result?.records ?? []).filter((item) => item.id !== data.id).slice(0, 2)
-    }
+    related.value = await getRelatedArticles(data.id, 4).catch(() => [])
+    startReadingTracking(data.id)
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -391,6 +462,11 @@ async function copyLink() {
 }
 
 onMounted(load)
+
+onBeforeUnmount(() => {
+  sendReadingReport()
+  cleanupReadingTracking()
+})
 </script>
 
 <style scoped>

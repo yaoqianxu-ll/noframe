@@ -41,6 +41,11 @@ export interface ArticleVO {
   likeCount: number
   favoriteCount: number
   commentCount: number
+  readCount?: number
+  totalReadSeconds?: number
+  completeReadCount?: number
+  avgReadSeconds?: number
+  completionRate?: number
   seoTitle: string
   seoDescription: string
   seoKeywords: string

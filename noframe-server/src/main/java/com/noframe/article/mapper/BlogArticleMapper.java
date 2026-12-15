@@ -4,7 +4,10 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.noframe.article.entity.BlogArticle;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
+
+import java.util.Map;
 
 @Mapper
 public interface BlogArticleMapper extends BaseMapper<BlogArticle> {
@@ -23,4 +26,21 @@ public interface BlogArticleMapper extends BaseMapper<BlogArticle> {
 
     @Update("UPDATE blog_article SET comment_count = GREATEST(comment_count + #{delta}, 0) WHERE id = #{id}")
     int changeCommentCount(@Param("id") Long id, @Param("delta") int delta);
+
+    @Update("""
+            UPDATE blog_article
+            SET read_count = read_count + 1,
+                total_read_seconds = total_read_seconds + #{seconds},
+                complete_read_count = complete_read_count + #{completed}
+            WHERE id = #{id}
+            """)
+    int recordReading(@Param("id") Long id, @Param("seconds") int seconds, @Param("completed") int completed);
+
+    @Select("""
+            SELECT COALESCE(SUM(read_count), 0) AS readCount,
+                   COALESCE(SUM(total_read_seconds), 0) AS totalSeconds,
+                   COALESCE(SUM(complete_read_count), 0) AS completeCount
+            FROM blog_article
+            """)
+    Map<String, Object> selectReadingTotals();
 }

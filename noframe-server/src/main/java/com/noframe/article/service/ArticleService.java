@@ -692,6 +692,60 @@ public class ArticleService {
         articleMapper.incrementViewCount(id);
     }
 
+    /**
+     * 相关文章推荐：同分类或共享标签优先，不足时由热门 / 最新文章补足。
+     */
+    public List<ArticleVO> relatedArticles(Long id, int limit) {
+        BlogArticle current = getOrThrow(id);
+        int safeLimit = Math.max(1, Math.min(12, limit));
+        List<Long> tagIds = articleTagMapper.selectTagsByArticleId(id).stream()
+                .map(BlogTag::getId)
+                .toList();
+        LinkedHashSet<Long> relatedIds = new LinkedHashSet<>();
+        for (Long tagId : tagIds) {
+            relatedIds.addAll(articleTagMapper.selectArticleIdsByTagId(tagId));
+        }
+        relatedIds.remove(id);
+        LambdaQueryWrapper<BlogArticle> wrapper = new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2)
+                .ne(BlogArticle::getId, id);
+        if (current.getCategoryId() != null || !relatedIds.isEmpty()) {
+            wrapper.and(w -> {
+                boolean added = false;
+                if (current.getCategoryId() != null) {
+                    w.eq(BlogArticle::getCategoryId, current.getCategoryId());
+                    added = true;
+                }
+                if (!relatedIds.isEmpty()) {
+                    if (added) {
+                        w.or();
+                    }
+                    w.in(BlogArticle::getId, relatedIds);
+                }
+            });
+        }
+        wrapper.orderByDesc(BlogArticle::getIsRecommend)
+                .orderByDesc(BlogArticle::getViewCount)
+                .orderByDesc(BlogArticle::getPublishTime)
+                .last("LIMIT " + safeLimit);
+        return articleMapper.selectList(wrapper).stream()
+                .map(article -> toVO(article, false))
+                .toList();
+    }
+
+    /**
+     * 热门文章排行：综合阅读、点赞、收藏、评论与阅读时长。
+     */
+    public List<ArticleVO> hotArticles(int limit) {
+        int safeLimit = Math.max(1, Math.min(20, limit));
+        List<BlogArticle> list = articleMapper.selectList(new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2)
+                .last("ORDER BY (view_count + like_count * 5 + favorite_count * 8 + comment_count * 10 + read_count * 3) DESC, publish_time DESC LIMIT " + safeLimit));
+        return list.stream().map(article -> toVO(article, false)).toList();
+    }
+
     private void validateCategory(Long categoryId) {
         if (categoryId == null) {
             return;
@@ -838,6 +892,14 @@ public class ArticleService {
         vo.setLikeCount(article.getLikeCount());
         vo.setFavoriteCount(article.getFavoriteCount());
         vo.setCommentCount(article.getCommentCount());
+        long readCount = article.getReadCount() == null ? 0L : article.getReadCount();
+        long totalReadSeconds = article.getTotalReadSeconds() == null ? 0L : article.getTotalReadSeconds();
+        long completeReadCount = article.getCompleteReadCount() == null ? 0L : article.getCompleteReadCount();
+        vo.setReadCount(readCount);
+        vo.setTotalReadSeconds(totalReadSeconds);
+        vo.setCompleteReadCount(completeReadCount);
+        vo.setAvgReadSeconds(readCount > 0 ? (double) totalReadSeconds / readCount : 0D);
+        vo.setCompletionRate(readCount > 0 ? completeReadCount * 100D / readCount : 0D);
         vo.setSeoTitle(article.getSeoTitle());
         vo.setSeoDescription(article.getSeoDescription());
         vo.setSeoKeywords(article.getSeoKeywords());

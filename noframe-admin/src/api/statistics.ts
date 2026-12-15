@@ -17,6 +17,9 @@ export interface DashboardVO {
   fileCount: number
   totalVisits: number
   todayVisits: number
+  readingCount: number
+  averageReadSeconds: number
+  completionRate: number
   visitTrend: VisitTrendVO[]
   articleRanking: { id: number; title: string; viewCount: number }[]
   contentDistribution: { name: string; value: number }[]
