@@ -26,7 +26,7 @@ export interface LoginVO {
 }
 
 export interface OAuthProviderVO {
-  provider: 'GITHUB' | 'GITEE' | 'GOOGLE'
+  provider: 'GITHUB' | 'GITEE' | 'GOOGLE' | 'QQ'
   name: string
 }
 

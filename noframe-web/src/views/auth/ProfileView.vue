@@ -50,6 +50,9 @@
             </div>
             <p v-if="auth.user.avatarReviewStatus === 1" class="avatar-status pending">新头像审核中，通过后自动展示</p>
             <p v-else-if="auth.user.avatarReviewStatus === 2" class="avatar-status rejected">上次头像未通过审核，请重新上传</p>
+            <p v-if="needsEmailBind" class="avatar-status pending">
+              当前账号通过 QQ 登录创建，尚未绑定真实邮箱；请先在下方「修改邮箱」绑定常用邮箱，之后再设置登录密码。
+            </p>
             <p v-if="avatarMessage && (avatarError || auth.user.avatarReviewStatus !== 1)" class="avatar-status" :class="avatarError ? 'rejected' : 'pending'">{{ avatarMessage }}</p>
           </div>
         </div>
@@ -108,11 +111,14 @@
           <h2 class="mb-4 mt-14 font-display text-2xl font-semibold">
             {{ !hasPassword || passwordMode === 'code' ? '设置登录密码' : '修改密码' }}
           </h2>
-          <p v-if="!hasPassword" class="mb-5 max-w-xl text-xs leading-relaxed text-fog">
+          <p v-if="!hasPassword && !needsEmailBind" class="mb-5 max-w-xl text-xs leading-relaxed text-fog">
             当前账号通过第三方登录创建，尚未设置登录密码。验证绑定邮箱后即可设置密码，设置完成后可以使用邮箱 / 用户名 + 密码登录。
           </p>
+          <p v-if="!hasPassword && needsEmailBind" class="mb-5 max-w-xl text-xs leading-relaxed text-fog">
+            当前账号尚未绑定真实邮箱，请先在「修改邮箱」中绑定常用邮箱，之后再设置登录密码。
+          </p>
 
-          <form v-if="!hasPassword || passwordMode === 'code'" class="space-y-5" @submit.prevent="savePasswordByCode">
+          <form v-if="!needsEmailBind && (!hasPassword || passwordMode === 'code')" class="space-y-5" @submit.prevent="savePasswordByCode">
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱验证码</label>
               <div class="flex gap-3">
@@ -152,7 +158,7 @@
             </div>
           </form>
 
-          <form v-else class="space-y-5" @submit.prevent="savePassword">
+          <form v-else-if="!needsEmailBind" class="space-y-5" @submit.prevent="savePassword">
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">原密码</label>
               <BaseInput v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" />
@@ -630,6 +636,7 @@ const passwordMode = ref<'old' | 'code'>('old')
 const passwordCountdown = ref(0)
 let passwordTimer: ReturnType<typeof setInterval> | undefined
 const hasPassword = computed(() => auth.user?.passwordSet !== false)
+const needsEmailBind = computed(() => (auth.user?.email || '').endsWith('@qq-oauth.local'))
 watch(() => auth.user?.passwordSet, (value) => {
   passwordMode.value = value === false ? 'code' : 'old'
 }, { immediate: true })

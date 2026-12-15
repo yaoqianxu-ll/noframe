@@ -72,13 +72,14 @@
               测速目标默认使用 https://www.gstatic.com/generate_204；修改后点击顶部「保存全部修改」生效。
             </div>
             <div v-if="group.key === 'oauth'" class="storage-hint">
-              GitHub / Gitee / Google OAuth 应用回调地址请分别填写
+              GitHub / Gitee / Google / QQ OAuth 应用回调地址请分别填写
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
-              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>、
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/google/callback</code>
               与
-              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/google/callback</code>。
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/qq/callback</code>。
               在对应开放平台创建 OAuth 应用后填写 Client ID / Client Secret；Secret 不会回显，留空表示不修改。
-              启用且配置完整后，前台登录 / 注册页会显示对应第三方登录按钮。
+              QQ 互联不返回邮箱，首次 QQ 登录会生成占位邮箱，用户需在个人中心绑定真实邮箱后再设置密码。
             </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">

@@ -23,6 +23,7 @@ public class OAuthConfigService {
     public static final String GITHUB = "GITHUB";
     public static final String GITEE = "GITEE";
     public static final String GOOGLE = "GOOGLE";
+    public static final String QQ = "QQ";
 
     private final SysSiteConfigMapper configMapper;
 
@@ -36,8 +37,9 @@ public class OAuthConfigService {
         ProviderConfig github = provider(values, GITHUB, "GitHub", "oauth_github");
         ProviderConfig gitee = provider(values, GITEE, "Gitee", "oauth_gitee");
         ProviderConfig google = provider(values, GOOGLE, "Google", "oauth_google");
+        ProviderConfig qq = provider(values, QQ, "QQ", "oauth_qq");
         String googleProxy = safe(values.get("oauth_google_proxy"));
-        return new OAuthSettings(enabled, github, gitee, google, googleProxy);
+        return new OAuthSettings(enabled, github, gitee, google, qq, googleProxy);
     }
 
     public ProviderConfig requireProvider(String providerCode) {
@@ -60,7 +62,7 @@ public class OAuthConfigService {
         if (!settings.enabled()) {
             return List.of();
         }
-        return List.of(settings.github(), settings.gitee(), settings.google()).stream()
+        return List.of(settings.github(), settings.gitee(), settings.google(), settings.qq()).stream()
                 .filter(ProviderConfig::ready)
                 .toList();
     }
@@ -88,6 +90,9 @@ public class OAuthConfigService {
         if (GOOGLE.equals(code)) {
             return settings.google();
         }
+        if (QQ.equals(code)) {
+            return settings.qq();
+        }
         return null;
     }
 
@@ -111,7 +116,7 @@ public class OAuthConfigService {
     }
 
     public record OAuthSettings(boolean enabled, ProviderConfig github, ProviderConfig gitee,
-                                ProviderConfig google, String googleProxy) {
+                                ProviderConfig google, ProviderConfig qq, String googleProxy) {
     }
 
     public record ProviderConfig(

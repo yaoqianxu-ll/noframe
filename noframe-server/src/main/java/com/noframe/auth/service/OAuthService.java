@@ -37,6 +37,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -248,6 +249,7 @@ public class OAuthService {
         String prefix = switch (provider) {
             case OAuthConfigService.GITHUB -> "gh_";
             case OAuthConfigService.GOOGLE -> "gg_";
+            case OAuthConfigService.QQ -> "qq_";
             default -> "ge_";
         };
         String raw = loginName == null ? "" : loginName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
@@ -279,7 +281,90 @@ public class OAuthService {
         if (OAuthConfigService.GOOGLE.equals(provider.code())) {
             return fetchGoogleProfile(provider, code, redirectUri);
         }
+        if (OAuthConfigService.QQ.equals(provider.code())) {
+            return fetchQqProfile(provider, code, redirectUri);
+        }
         return fetchGiteeProfile(provider, code, redirectUri);
+    }
+
+    private OAuthProfile fetchQqProfile(ProviderConfig provider, String code, String redirectUri) {
+        try {
+            RestTemplate client = restTemplate();
+            URI tokenUri = UriComponentsBuilder.fromHttpUrl("https://graph.qq.com/oauth2.0/token")
+                    .queryParam("grant_type", "authorization_code")
+                    .queryParam("client_id", provider.clientId())
+                    .queryParam("client_secret", provider.clientSecret())
+                    .queryParam("code", code)
+                    .queryParam("redirect_uri", redirectUri)
+                    .queryParam("fmt", "json")
+                    .build().encode().toUri();
+            String tokenBody = client.getForObject(tokenUri, String.class);
+            JsonNode tokenJson = parseQqJson(tokenBody);
+            String accessToken = tokenJson.path("access_token").asText("");
+            if (!StringUtils.hasText(accessToken)) {
+                String message = tokenJson.path("error_description").asText(tokenJson.path("error").asText("请重试"));
+                throw new BusinessException("QQ 授权失败：" + message);
+            }
+            URI meUri = UriComponentsBuilder.fromHttpUrl("https://graph.qq.com/oauth2.0/me")
+                    .queryParam("access_token", accessToken)
+                    .queryParam("fmt", "json")
+                    .build().encode().toUri();
+            JsonNode meJson = parseQqJson(client.getForObject(meUri, String.class));
+            String openId = meJson.path("openid").asText("");
+            if (!StringUtils.hasText(openId)) {
+                throw new BusinessException("QQ 用户标识获取失败");
+            }
+            URI infoUri = UriComponentsBuilder.fromHttpUrl("https://graph.qq.com/user/get_user_info")
+                    .queryParam("access_token", accessToken)
+                    .queryParam("oauth_consumer_key", provider.clientId())
+                    .queryParam("openid", openId)
+                    .queryParam("fmt", "json")
+                    .build().encode().toUri();
+            JsonNode user = parseQqJson(client.getForObject(infoUri, String.class));
+            if (user.has("ret") && user.path("ret").asInt(0) != 0) {
+                throw new BusinessException("QQ 授权失败："
+                        + user.path("msg").asText("获取用户信息失败"));
+            }
+            String nickname = text(user.path("nickname"));
+            if (!StringUtils.hasText(nickname)) {
+                nickname = "QQ 用户";
+            }
+            String avatar = text(user.path("figureurl_qq_2"));
+            if (!StringUtils.hasText(avatar)) {
+                avatar = text(user.path("figureurl_qq"));
+            }
+            if (!StringUtils.hasText(avatar)) {
+                avatar = text(user.path("figureurl_1"));
+            }
+            // QQ 互联不返回邮箱，先使用占位邮箱，用户可在个人中心绑定真实邮箱
+            String email = openId.toLowerCase(Locale.ROOT) + "@qq-oauth.local";
+            return new OAuthProfile(openId, openId, nickname, avatar, email);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (RestClientResponseException e) {
+            log.warn("QQ OAuth 请求失败: {}", e.getMessage());
+            throw new BusinessException("QQ 授权失败：" + extractOAuthError(e.getResponseBodyAsString()));
+        } catch (RestClientException e) {
+            log.warn("QQ OAuth 请求失败: {}", e.getMessage());
+            throw new BusinessException("QQ 登录服务暂时不可用，请稍后重试");
+        } catch (Exception e) {
+            log.warn("QQ OAuth 响应解析失败: {}", e.getMessage());
+            throw new BusinessException("QQ 登录失败，请稍后重试");
+        }
+    }
+
+    private JsonNode parseQqJson(String body) throws Exception {
+        String text = body == null ? "{}" : body.trim();
+        if (text.startsWith("callback(")) {
+            int end = text.lastIndexOf(')');
+            if (end > 9) {
+                text = text.substring(9, end).trim();
+            }
+            if (text.endsWith(";")) {
+                text = text.substring(0, text.length() - 1).trim();
+            }
+        }
+        return objectMapper.readTree(text);
     }
 
     private OAuthProfile fetchGithubProfile(ProviderConfig provider, String code, String redirectUri) {
@@ -526,6 +611,12 @@ public class OAuthService {
                     + "&scope=" + URLEncoder.encode("openid email profile", StandardCharsets.UTF_8)
                     + "&state=" + encodedState
                     + "&prompt=select_account";
+        }
+        if (OAuthConfigService.QQ.equals(provider.code())) {
+            return "https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=" + clientId
+                    + "&redirect_uri=" + redirect
+                    + "&scope=" + URLEncoder.encode("get_user_info", StandardCharsets.UTF_8)
+                    + "&state=" + encodedState;
         }
         return "https://gitee.com/oauth/authorize?client_id=" + clientId
                 + "&redirect_uri=" + redirect
