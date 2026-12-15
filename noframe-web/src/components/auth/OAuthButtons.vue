@@ -96,13 +96,13 @@ async function start(item: OAuthProviderVO) {
 
 <style scoped>
 .oauth-box {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 .oauth-divider {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 .oauth-divider span {
   flex: 1;
@@ -111,11 +111,10 @@ async function start(item: OAuthProviderVO) {
 }
 .oauth-divider em {
   font-style: normal;
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.35);
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--paper-rgb) / 0.38);
 }
 .oauth-buttons {
   display: flex;
@@ -128,37 +127,43 @@ async function start(item: OAuthProviderVO) {
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 48px;
-  border: 1px solid rgb(var(--paper-rgb) / 0.15);
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: rgb(var(--paper-rgb) / 0.75);
-  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
+  border-radius: 10px;
+  background: rgb(var(--paper-rgb) / 0.045);
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgb(var(--paper-rgb) / 0.86);
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.15s;
 }
 .oauth-btn:hover:not(:disabled) {
-  border-color: rgb(var(--acid-rgb) / 0.55);
+  border-color: rgb(var(--acid-rgb) / 0.45);
   color: rgb(var(--acid-rgb));
-  background: rgb(var(--acid-rgb) / 0.05);
+  background: rgb(var(--acid-rgb) / 0.07);
+}
+.oauth-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .oauth-btn:disabled {
   opacity: 0.55;
   cursor: default;
 }
 .oauth-logo {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .oauth-logo--gitee,
-.oauth-logo--google,
-.oauth-logo--qq {
+.oauth-logo--google {
   width: 18px;
   height: 18px;
 }
 .oauth-logo--qq {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .oauth-error {
   margin: 10px 0 0;
