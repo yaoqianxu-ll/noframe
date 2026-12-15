@@ -1,44 +1,293 @@
 <template>
-  <RouterLink
+  <a
     v-if="!hidden"
-    to="/ask"
+    ref="elementEl"
+    href="/ask"
     class="ai-mascot"
+    :class="{ 'is-retracted': retracted, 'dock-left': dockLeft }"
+    :style="mascotStyle"
     aria-label="打开 NOFRAME AI 助手"
     title="问问 NOFRAME AI"
+    draggable="false"
+    @click="onClick"
+    @dragstart.prevent
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="finishPointer"
+    @pointercancel="finishPointer"
+    @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
+    @focus="onFocus"
+    @blur="onBlur"
   >
     <span class="mascot-tip">问问我 ↗</span>
     <span class="mascot-frame">
       <img src="/media/agent/agent.gif" alt="" width="108" height="108" draggable="false" />
-      <span class="mascot-badge">AI</span>
     </span>
-  </RouterLink>
+  </a>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+interface Point {
+  x: number
+  y: number
+}
 
 const route = useRoute()
+const router = useRouter()
 const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].includes(String(route.name)))
+
+const RETRACT_DELAY = 5000
+const POSITION_STORAGE = 'noframe_ai_mascot_position_v1'
+
+const elementEl = ref<HTMLAnchorElement | null>(null)
+const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
+const viewportHeight = ref(typeof window === 'undefined' ? 800 : window.innerHeight)
+const retracted = ref(false)
+const dockLeft = ref(false)
+const dockShift = ref(0)
+const dragging = ref(false)
+const hovered = ref(false)
+
+function fallbackSize() {
+  return viewportWidth.value <= 640 ? 86 : 108
+}
+
+function defaultPosition(): Point {
+  const size = fallbackSize()
+  const marginX = viewportWidth.value <= 640 ? 14 : 24
+  const marginY = viewportWidth.value <= 640 ? 16 : 24
+  return {
+    x: Math.max(0, viewportWidth.value - size - marginX),
+    y: Math.max(0, viewportHeight.value - size - marginY),
+  }
+}
+
+function readStoredPosition(): Point | null {
+  try {
+    const raw = localStorage.getItem(POSITION_STORAGE)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as unknown
+    if (
+      parsed && typeof parsed === 'object'
+      && typeof (parsed as Point).x === 'number'
+      && typeof (parsed as Point).y === 'number'
+      && Number.isFinite((parsed as Point).x)
+      && Number.isFinite((parsed as Point).y)
+    ) {
+      return { x: (parsed as Point).x, y: (parsed as Point).y }
+    }
+  } catch {
+    // ignore invalid storage
+  }
+  return null
+}
+
+function clampRaw(point: Point): Point {
+  if (typeof window === 'undefined') return point
+  const size = fallbackSize()
+  return {
+    x: Math.min(Math.max(0, point.x), Math.max(0, window.innerWidth - size)),
+    y: Math.min(Math.max(0, point.y), Math.max(0, window.innerHeight - size)),
+  }
+}
+
+function clampPosition(x: number, y: number): Point {
+  const el = elementEl.value
+  const width = el?.offsetWidth || fallbackSize()
+  const height = el?.offsetHeight || fallbackSize()
+  const maxX = Math.max(0, window.innerWidth - width)
+  const maxY = Math.max(0, window.innerHeight - height)
+  return {
+    x: Math.min(Math.max(0, x), maxX),
+    y: Math.min(Math.max(0, y), maxY),
+  }
+}
+
+const position = ref<Point>(clampRaw(readStoredPosition() ?? defaultPosition()))
+
+let retractTimer: number | null = null
+let activePointerId: number | null = null
+let dragStart = { pointerX: 0, pointerY: 0, originX: 0, originY: 0 }
+let movedDistance = 0
+let suppressClick = false
+
+function savePosition() {
+  try {
+    localStorage.setItem(POSITION_STORAGE, JSON.stringify(position.value))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const mascotStyle = computed(() => ({
+  left: `${position.value.x}px`,
+  top: `${position.value.y}px`,
+  '--dock-shift': `${dockShift.value}px`,
+}))
+
+function updateDockSide() {
+  const width = elementEl.value?.offsetWidth || fallbackSize()
+  const peek = window.innerWidth <= 640 ? 44 : 56
+  dockLeft.value = position.value.x + width / 2 < window.innerWidth / 2
+  dockShift.value = dockLeft.value
+    ? peek - width - position.value.x
+    : window.innerWidth - peek - position.value.x
+}
+
+function clearRetractTimer() {
+  if (retractTimer !== null) {
+    window.clearTimeout(retractTimer)
+    retractTimer = null
+  }
+}
+
+function scheduleRetract() {
+  clearRetractTimer()
+  retractTimer = window.setTimeout(() => {
+    retractTimer = null
+    if (hovered.value || dragging.value) return
+    updateDockSide()
+    retracted.value = true
+  }, RETRACT_DELAY)
+}
+
+function openFromEdge() {
+  hovered.value = true
+  clearRetractTimer()
+  retracted.value = false
+}
+
+function onMouseEnter() {
+  openFromEdge()
+}
+
+function onMouseLeave() {
+  hovered.value = false
+  scheduleRetract()
+}
+
+function onFocus() {
+  clearRetractTimer()
+  retracted.value = false
+}
+
+function onBlur() {
+  scheduleRetract()
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  clearRetractTimer()
+  retracted.value = false
+  activePointerId = event.pointerId
+  movedDistance = 0
+  suppressClick = false
+  dragStart = {
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    originX: position.value.x,
+    originY: position.value.y,
+  }
+  elementEl.value?.setPointerCapture?.(event.pointerId)
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (activePointerId !== event.pointerId) return
+  const dx = event.clientX - dragStart.pointerX
+  const dy = event.clientY - dragStart.pointerY
+  movedDistance = Math.max(movedDistance, Math.hypot(dx, dy))
+  if (!dragging.value && movedDistance <= 5) return
+  if (!dragging.value) {
+    dragging.value = true
+    event.preventDefault()
+  }
+  position.value = clampPosition(dragStart.originX + dx, dragStart.originY + dy)
+  updateDockSide()
+  scheduleRetract()
+}
+
+function finishPointer(event: PointerEvent) {
+  if (activePointerId !== event.pointerId) return
+  activePointerId = null
+  try {
+    elementEl.value?.releasePointerCapture?.(event.pointerId)
+  } catch {
+    // pointer capture may already be released
+  }
+  if (!dragging.value) return
+  dragging.value = false
+  suppressClick = true
+  savePosition()
+  if (event.pointerType !== 'mouse' || !elementEl.value?.matches(':hover')) {
+    hovered.value = false
+    scheduleRetract()
+  }
+}
+
+function onClick(event: MouseEvent) {
+  if (suppressClick || dragging.value) {
+    suppressClick = false
+    event.preventDefault()
+    return
+  }
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return
+  }
+  event.preventDefault()
+  void router.push('/ask')
+}
+
+function handleResize() {
+  viewportWidth.value = window.innerWidth
+  viewportHeight.value = window.innerHeight
+  position.value = clampPosition(position.value.x, position.value.y)
+  updateDockSide()
+}
+
+onMounted(() => {
+  viewportWidth.value = window.innerWidth
+  viewportHeight.value = window.innerHeight
+  position.value = clampPosition(position.value.x, position.value.y)
+  updateDockSide()
+  window.addEventListener('resize', handleResize)
+  scheduleRetract()
+})
+
+onBeforeUnmount(() => {
+  clearRetractTimer()
+  window.removeEventListener('resize', handleResize)
+})
 </script>
 
 <style scoped>
 .ai-mascot {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
   z-index: 70;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  display: block;
+  width: 108px;
+  height: 108px;
+  cursor: grab;
   text-decoration: none;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.ai-mascot:active {
+  cursor: grabbing;
+}
+.ai-mascot.is-retracted {
+  transform: translateX(var(--dock-shift, 0px));
 }
 .mascot-frame {
   position: relative;
   display: block;
-  width: 108px;
-  height: 108px;
+  width: 100%;
+  height: 100%;
   filter: drop-shadow(0 14px 26px rgb(0 0 0 / 0.35));
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s;
 }
@@ -47,6 +296,8 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: scale(1.12);
+  pointer-events: none;
   user-select: none;
 }
 .ai-mascot:hover .mascot-frame,
@@ -54,22 +305,10 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   transform: translateY(-4px) scale(1.06) rotate(-2deg);
   filter: drop-shadow(0 18px 32px rgb(var(--acid-rgb) / 0.22));
 }
-.mascot-badge {
-  position: absolute;
-  right: 2px;
-  bottom: 6px;
-  padding: 2px 6px;
-  border: 1.5px solid rgb(var(--ink-rgb));
-  background: rgb(var(--acid-rgb));
-  color: rgb(var(--ink-rgb));
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  box-shadow: 0 4px 10px rgb(0 0 0 / 0.25);
-}
 .mascot-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
   padding: 6px 10px;
   border: 1px solid rgb(var(--paper-rgb) / 0.15);
   background: rgb(var(--surface-rgb) / 0.92);
@@ -84,27 +323,28 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   pointer-events: none;
   backdrop-filter: blur(8px);
 }
+.ai-mascot.dock-left .mascot-tip {
+  right: auto;
+  left: 0;
+}
 .ai-mascot:hover .mascot-tip,
 .ai-mascot:focus-visible .mascot-tip {
   opacity: 1;
   transform: translateY(0);
 }
-@media (prefers-reduced-motion: reduce) {
-  .mascot-frame {
-    transition: none;
-  }
-}
 @media (max-width: 640px) {
   .ai-mascot {
-    right: 14px;
-    bottom: 16px;
-  }
-  .mascot-frame {
     width: 86px;
     height: 86px;
   }
   .mascot-tip {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-mascot,
+  .mascot-frame {
+    transition: none;
   }
 }
 </style>
