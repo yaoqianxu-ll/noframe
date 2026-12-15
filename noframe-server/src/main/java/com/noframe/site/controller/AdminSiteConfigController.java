@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
 import com.noframe.common.result.Result;
 import com.noframe.observability.AlertWebhookService;
+import com.noframe.push.service.WebPushService;
 import com.noframe.site.dto.SiteConfigUpdateRequest;
 import com.noframe.site.service.SiteConfigService;
 import com.noframe.site.vo.SiteConfigVO;
@@ -32,6 +33,7 @@ public class AdminSiteConfigController {
 
     private final SiteConfigService siteConfigService;
     private final AlertWebhookService alertWebhookService;
+    private final WebPushService webPushService;
 
     @GetMapping
     @Operation(summary = "获取全部站点配置")
@@ -51,5 +53,11 @@ public class AdminSiteConfigController {
     public Result<Void> testAlert() {
         alertWebhookService.sendTest();
         return Result.ok();
+    }
+
+    @PostMapping("/web-push/generate-keys")
+    @Operation(summary = "生成一组新的 VAPID 密钥")
+    public Result<java.util.Map<String, String>> generateWebPushKeys() {
+        return Result.ok(webPushService.generateKeys());
     }
 }

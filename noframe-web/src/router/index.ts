@@ -54,6 +54,11 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/auth/LoginView.vue') },
     { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue') },
     { path: '/profile', name: 'profile', component: () => import('@/views/auth/ProfileView.vue') },
+    {
+      path: '/newsletter/unsubscribe',
+      name: 'newsletter-unsubscribe',
+      component: () => import('@/views/auth/NewsletterUnsubscribeView.vue'),
+    },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/error/NotFoundView.vue') },
   ],
 })
@@ -104,6 +109,7 @@ router.afterEach((to) => {
     'my-posts': '我的发布',
     friends: '我的好友',
     'user-profile': '个人主页',
+    'newsletter-unsubscribe': '退订周报',
   }
   const label = titles[String(to.name)] ?? ''
   document.title = label ? `${label} · ${base}` : base

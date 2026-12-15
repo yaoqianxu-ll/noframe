@@ -191,6 +191,11 @@
           </div>
           <p class="mt-4 text-[11px] text-paper/30">会话过期时间会随操作自动续期；已退出或已过期的设备保留在列表中供核对。</p>
         </section>
+
+        <section class="mt-12">
+          <h2 class="mb-6 font-display text-2xl font-semibold">订阅与推送</h2>
+          <SubscriptionPanel />
+        </section>
       </div>
 
       <section class="mt-16 border-t border-paper/10 pt-12">
@@ -540,6 +545,7 @@ import ThemeToggle from '@/components/ThemeToggle.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import SubscriptionPanel from '@/components/SubscriptionPanel.vue'
 import { changeEmail, changePassword, changeUsername, getMyDevices, sendEmailCode, updateProfile, type LoginDeviceVO } from '@/api/auth'
 import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'

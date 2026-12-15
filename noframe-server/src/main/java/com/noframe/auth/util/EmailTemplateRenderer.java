@@ -4,6 +4,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.Year;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -85,6 +86,76 @@ public final class EmailTemplateRenderer {
         values.put("CONTENT", content);
         values.put("NOTE", "这是一次配置测试，无需任何操作。此邮件由系统自动发送，请勿直接回复。");
         return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
+    }
+
+    public static EmailContent newsletter(String subject, String siteUrl,
+                                          List<DigestArticle> articles, String unsubscribeUrl) {
+        String safeSubject = StringUtils.hasText(subject) ? subject.trim() : "NOFRAME 本周精选";
+        List<DigestArticle> list = articles == null ? List.of() : articles;
+        StringBuilder text = new StringBuilder("NOFRAME · ").append(safeSubject).append("\n\n本周精选文章：\n\n");
+        StringBuilder cards = new StringBuilder();
+        if (list.isEmpty()) {
+            text.append("本周暂无更新。\n");
+            cards.append("""
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#151515" style="background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
+                      <tr>
+                        <td align="center" style="padding:26px 16px;">
+                          <p style="margin:0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.7;color:#8d8d93;">本周暂无新文章，下周见。</p>
+                        </td>
+                      </tr>
+                    </table>
+                    """);
+        } else {
+            int index = 1;
+            for (DigestArticle article : list) {
+                String url = article.url() == null ? "" : article.url();
+                String summary = article.summary() == null ? "" : article.summary();
+                String time = article.publishTime() == null ? "" : article.publishTime();
+                text.append(index).append(". ").append(article.title()).append("\n");
+                if (StringUtils.hasText(summary)) {
+                    text.append("   ").append(summary).append("\n");
+                }
+                if (StringUtils.hasText(time)) {
+                    text.append("   ").append(time).append("\n");
+                }
+                text.append("   ").append(url).append("\n\n");
+                cards.append("""
+                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%%" style="margin-bottom:14px;">
+                          <tr>
+                            <td style="padding:18px 20px;background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
+                              <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:#7c7c7c;text-transform:uppercase;">%02d · %s</div>
+                              <a href="%s" style="display:block;margin-top:8px;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:18px;line-height:1.4;font-weight:600;color:#f2efe9;text-decoration:none;">%s</a>
+                              <p style="margin:10px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.7;color:#b5b5b5;">%s</p>
+                              <a href="%s" style="display:inline-block;margin-top:12px;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;color:%s;text-decoration:none;">READ ARTICLE →</a>
+                            </td>
+                          </tr>
+                        </table>
+                        """.formatted(index, escape(time), escape(url), escape(article.title()),
+                        escape(summary), escape(url), ACID));
+                index++;
+            }
+        }
+        String note = "此邮件由 NOFRAME 系统自动发送，请勿直接回复。";
+        if (StringUtils.hasText(unsubscribeUrl)) {
+            text.append("退订周报：").append(unsubscribeUrl).append("\n");
+            cards.append("""
+                    <p style="margin:18px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:11px;line-height:1.6;color:#7c7c7c;text-align:center;">
+                      不想继续收到周报？<a href="%s" style="color:#7c7c7c;text-decoration:underline;">点击退订</a>
+                    </p>
+                    """.formatted(escape(unsubscribeUrl)));
+            note = "不想继续收到周报，可点击邮件中的退订链接，或在站点个人中心关闭订阅。";
+        }
+        Map<String, String> values = baseValues(siteUrl, safeSubject);
+        values.put("EYEBROW", "WEEKLY DIGEST");
+        values.put("TITLE", escape(safeSubject));
+        values.put("DESCRIPTION", escape("本周更新已为你整理好，共 " + list.size() + " 篇文章。"));
+        values.put("PREHEADER", escape(safeSubject + " · 本周 " + list.size() + " 篇精选"));
+        values.put("CONTENT", cards.toString());
+        values.put("NOTE", escape(note));
+        return new EmailContent(safeSubject, text.toString().strip(), render(TEMPLATE, values));
+    }
+
+    public record DigestArticle(String title, String summary, String url, String publishTime) {
     }
 
     private static Map<String, String> baseValues(String siteUrl, String subject) {

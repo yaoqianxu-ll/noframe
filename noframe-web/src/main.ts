@@ -16,3 +16,10 @@ app.directive('reveal', revealDirective)
 app.use(createPinia())
 app.use(router)
 app.mount('#app')
+
+// 注册 Service Worker，用于 PWA Web Push
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}

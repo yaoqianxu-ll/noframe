@@ -33,9 +33,13 @@ public class SiteConfigService {
     private static final String MAIL_GROUP = "mail";
     private static final String SECURITY_GROUP = "security";
     private static final String ALERT_GROUP = "alert";
+    private static final String NEWSLETTER_GROUP = "newsletter";
+    private static final String PUSH_GROUP = "push";
+    private static final String OAUTH_GROUP = "oauth";
     private static final java.util.Set<String> SECRET_KEYS =
             java.util.Set.of("oss_access_key_secret", "mail_password",
-                    "alert_webhook_url", "alert_webhook_secret");
+                    "alert_webhook_url", "alert_webhook_secret",
+                    "web_push_vapid_private_key", "oauth_github_client_secret", "oauth_gitee_client_secret");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
@@ -51,9 +55,11 @@ public class SiteConfigService {
         Map<String, Map<String, String>> grouped = new LinkedHashMap<>();
         GROUP_ORDER.forEach(group -> grouped.put(group, new LinkedHashMap<>()));
         for (SysSiteConfig config : configs) {
-            // 存储 / 邮件 / 告警配置包含密钥，安全配置仅后台可见，禁止下发到前台
+            // 存储 / 邮件 / 告警 / 订阅推送 / 第三方登录配置包含密钥或仅后台使用，禁止下发到前台
             if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())
-                    || SECURITY_GROUP.equals(config.getConfigGroup()) || ALERT_GROUP.equals(config.getConfigGroup())) {
+                    || SECURITY_GROUP.equals(config.getConfigGroup()) || ALERT_GROUP.equals(config.getConfigGroup())
+                    || NEWSLETTER_GROUP.equals(config.getConfigGroup()) || PUSH_GROUP.equals(config.getConfigGroup())
+                    || OAUTH_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())

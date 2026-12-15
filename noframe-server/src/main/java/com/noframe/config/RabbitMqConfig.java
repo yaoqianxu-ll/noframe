@@ -40,6 +40,12 @@ public class RabbitMqConfig {
 
     public static final String DLX_EXCHANGE = "noframe.dlx.exchange";
 
+    public static final String NEWSLETTER_EXCHANGE = "noframe.newsletter.exchange";
+    public static final String NEWSLETTER_QUEUE = "noframe.newsletter.send.queue";
+    public static final String NEWSLETTER_ROUTING_KEY = "newsletter.send";
+    public static final String NEWSLETTER_DLQ = "noframe.newsletter.dead.queue";
+    public static final String NEWSLETTER_DEAD_ROUTING_KEY = "newsletter.dead";
+
     @Bean
     public DirectExchange chatExchange() {
         return new DirectExchange(CHAT_EXCHANGE, true, false);
@@ -130,6 +136,35 @@ public class RabbitMqConfig {
     public Binding articlePushBinding(@Qualifier("articlePushQueue") Queue queue,
                                       @Qualifier("articleExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(ARTICLE_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange newsletterExchange() {
+        return new DirectExchange(NEWSLETTER_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue newsletterDeadQueue() {
+        return QueueBuilder.durable(NEWSLETTER_DLQ).build();
+    }
+
+    @Bean
+    public Binding newsletterDeadBinding(Queue newsletterDeadQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(newsletterDeadQueue).to(deadLetterExchange).with(NEWSLETTER_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue newsletterSendQueue() {
+        return QueueBuilder.durable(NEWSLETTER_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(NEWSLETTER_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding newsletterSendBinding(@Qualifier("newsletterSendQueue") Queue queue,
+                                         @Qualifier("newsletterExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(NEWSLETTER_ROUTING_KEY);
     }
 
     /**

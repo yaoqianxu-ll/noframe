@@ -47,6 +47,26 @@
                 <n-button :loading="testingAlert" @click="sendTestAlertAction">保存并发送测试告警</n-button>
               </div>
             </div>
+            <div v-if="group.key === 'newsletter'" class="mail-panel">
+              <div class="storage-hint">
+                Newsletter 周报按「星期 + 时刻」自动发送最近 7 天发布的文章，邮件经 RabbitMQ 异步投递；
+                需先在「邮件配置」启用并填写 SMTP。订阅者在后台「运营管理 → Newsletter 订阅」查看。
+              </div>
+              <div class="mail-test">
+                <n-input v-model:value="newsletterTestEmail" placeholder="接收测试周报的邮箱" style="max-width: 280px" />
+                <n-button :loading="testingNewsletter" @click="sendNewsletterTestAction">保存并发送测试周报</n-button>
+                <n-button :loading="sendingNewsletter" @click="sendNewsletterNowAction">保存并立即发送本期</n-button>
+              </div>
+            </div>
+            <div v-if="group.key === 'push'" class="mail-panel">
+              <div class="storage-hint">
+                PWA Web Push 用于新文章发布后的浏览器通知。点击「生成 VAPID 密钥」会自动填写公钥与私钥，再点击顶部保存生效；
+                私钥不会回显，留空表示不修改。前台需在 HTTPS（或 localhost）下注册 Service Worker 后才能订阅推送。
+              </div>
+              <div class="mail-test">
+                <n-button :loading="generatingPushKeys" @click="generatePushKeysAction">生成 VAPID 密钥</n-button>
+              </div>
+            </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
                 <div class="config-label">
@@ -112,6 +132,7 @@ import {
   useMessage,
 } from 'naive-ui'
 import { getSiteConfigs, sendTestAlert, sendTestMail, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
+import { generateWebPushKeys, sendNewsletterNow, sendNewsletterTest } from '@/api/newsletter'
 import { uploadFile } from '@/api/files'
 
 const message = useMessage()
@@ -124,6 +145,10 @@ const values = reactive<Record<string, string>>({})
 const testEmail = ref('')
 const testingMail = ref(false)
 const testingAlert = ref(false)
+const newsletterTestEmail = ref('')
+const testingNewsletter = ref(false)
+const sendingNewsletter = ref(false)
+const generatingPushKeys = ref(false)
 
 const groupOrder = [
   { key: 'basic', label: '基本配置' },
@@ -134,6 +159,8 @@ const groupOrder = [
   { key: 'map', label: '地图配置' },
   { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
+  { key: 'newsletter', label: '周报配置' },
+  { key: 'push', label: '推送配置' },
   { key: 'storage', label: '存储配置' },
   { key: 'alert', label: '告警配置' },
   { key: 'other', label: '其他配置' },
@@ -219,6 +246,56 @@ async function sendTestAlertAction() {
     message.error((e as Error).message)
   } finally {
     testingAlert.value = false
+  }
+}
+
+async function saveSilently() {
+  await updateSiteConfigs(
+    configs.value.map((item) => ({ configKey: item.configKey, configValue: values[item.configKey] ?? '' })),
+  )
+}
+
+async function sendNewsletterTestAction() {
+  if (!newsletterTestEmail.value.trim()) {
+    message.error('请输入接收测试周报的邮箱')
+    return
+  }
+  testingNewsletter.value = true
+  try {
+    await saveSilently()
+    await sendNewsletterTest(newsletterTestEmail.value.trim())
+    message.success('测试周报已发送，请检查收件箱')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    testingNewsletter.value = false
+  }
+}
+
+async function sendNewsletterNowAction() {
+  sendingNewsletter.value = true
+  try {
+    await saveSilently()
+    const result = await sendNewsletterNow()
+    message.success(result?.status === 'SKIPPED' ? `已跳过：${result.message}` : '本期周报已提交异步发送')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    sendingNewsletter.value = false
+  }
+}
+
+async function generatePushKeysAction() {
+  generatingPushKeys.value = true
+  try {
+    const keys = await generateWebPushKeys()
+    values.web_push_vapid_public_key = keys.publicKey
+    values.web_push_vapid_private_key = keys.privateKey
+    message.success('已生成新的 VAPID 密钥，请点击顶部「保存全部修改」生效')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    generatingPushKeys.value = false
   }
 }
 

@@ -52,6 +52,20 @@ public class EmailSender {
         send(settings, email, EmailTemplateRenderer.test(properties.getSiteUrl()));
     }
 
+    /**
+     * 发送 Newsletter 等 HTML 邮件；邮件服务未启用或未配置时抛出业务异常。
+     */
+    public void sendHtml(String email, EmailContent content) {
+        MailSettings settings = mailConfigService.settings();
+        if (!settings.enabled()) {
+            throw new BusinessException("邮件服务未启用，请在管理后台启用邮件配置");
+        }
+        if (!settings.configured()) {
+            throw new BusinessException("邮件服务未配置，请在管理后台填写 SMTP 配置");
+        }
+        send(settings, email, content);
+    }
+
     private void send(MailSettings settings, String to, EmailContent content) {
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost(settings.host());

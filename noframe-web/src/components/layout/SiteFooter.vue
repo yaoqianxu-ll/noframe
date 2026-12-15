@@ -8,6 +8,7 @@
             {{ site.contactEmail }}
             <ArrowUpRight :size="22" />
           </a>
+          <SubscriptionPanel compact :show-push="false" />
         </div>
         <div class="footer-columns">
           <div>
@@ -84,6 +85,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import SocialIcon from '@/components/SocialIcon.vue'
+import SubscriptionPanel from '@/components/SubscriptionPanel.vue'
 import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
