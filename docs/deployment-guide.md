@@ -102,10 +102,12 @@ docker compose --env-file .env up -d --build
 > 初始化脚本只在数据卷为空时执行。已有数据库升级时，手动执行迁移脚本：
 >
 > ```bash
-> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261211_social_realtime.sql
-> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261212_chat_private_key.sql
-> docker exec -i noframe-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261213_article_webhook_push.sql
+> docker exec -i noframe-mysql mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261211_social_realtime.sql
+> docker exec -i noframe-mysql mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261212_chat_private_key.sql
+> docker exec -i noframe-mysql mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" noframe < ../database/migration/20261213_article_webhook_push.sql
 > ```
+>
+> 必须带 `--default-character-set=utf8mb4`，否则容器内 mysql 客户端可能按 latin1 读取 UTF-8 脚本，导致中文配置变成乱码。
 >
 > 如需重建数据库：`docker compose down -v`（会删除全部数据）。
 
