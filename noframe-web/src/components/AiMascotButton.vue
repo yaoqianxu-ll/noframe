@@ -8,7 +8,7 @@
   >
     <span class="mascot-tip">问问我 ↗</span>
     <span class="mascot-frame">
-      <img src="/ai-mascot.gif" alt="" width="88" height="88" draggable="false" />
+      <img src="/media/agent/agent.gif" alt="" width="108" height="108" draggable="false" />
       <span class="mascot-badge">AI</span>
     </span>
   </RouterLink>
@@ -37,8 +37,8 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
 .mascot-frame {
   position: relative;
   display: block;
-  width: 88px;
-  height: 88px;
+  width: 108px;
+  height: 108px;
   filter: drop-shadow(0 14px 26px rgb(0 0 0 / 0.35));
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s;
 }
@@ -46,6 +46,7 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   user-select: none;
 }
 .ai-mascot:hover .mascot-frame,
@@ -99,8 +100,8 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
     bottom: 16px;
   }
   .mascot-frame {
-    width: 72px;
-    height: 72px;
+    width: 86px;
+    height: 86px;
   }
   .mascot-tip {
     display: none;

@@ -37,7 +37,7 @@ import {
   Wrench,
   X,
 } from 'lucide-vue-next';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { uploadImageToOss } from '@/shared/api/upload.api';
@@ -55,7 +55,7 @@ import {
 } from '@/modules/ai/utils/skill-shortcut';
 import { useAiAuth } from '@/modules/ai/composables/useAiAuth';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
-import { createImeCompositionGuard, IME_SUBMIT_DELAY_MS } from '@/shared/utils/ime-composition';
+import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
 import type { AiAskOptions, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
 
 const agentQuickNavItems = [
@@ -333,7 +333,7 @@ const handleComposerCompositionEnd = () => {
 };
 
 const handleComposerKeydown = (event: KeyboardEvent) => {
-  if (composerIme.shouldIgnoreKeydown(event)) return;
+  if (event.isComposing || event.keyCode === 229) return;
 
   if (skillShortcutPanelOpen.value) {
     if (event.key === 'ArrowDown') {
@@ -369,18 +369,7 @@ const handleComposerKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 
   event.preventDefault();
-  if (pendingComposerSubmit !== null) return;
-
-  // Let browsers that emit compositionend after keydown finish the
-  // composition before deciding that this is a send command.
-  pendingComposerSubmit = window.setTimeout(() => {
-    pendingComposerSubmit = null;
-    if (composerIme.isComposing() || composerIme.hasRecentCompositionEnd()) {
-      composerIme.consumeRecentCompositionEnd();
-      return;
-    }
-    void submit();
-  }, IME_SUBMIT_DELAY_MS);
+  void submit();
 };
 
 const usePrompt = (prompt: string) => {
@@ -514,6 +503,17 @@ const goBack = () => {
 
   window.location.href = '/';
 };
+
+// 刷新页面恢复历史会话后，直接定位到最后一条消息。
+onMounted(() => {
+  const scrollInitialToBottom = () => {
+    if (!conversationStarted.value || activeMode.value !== 'text') return;
+    void scrollMessagesToBottom();
+  };
+  scrollInitialToBottom();
+  window.setTimeout(scrollInitialToBottom, 120);
+  window.setTimeout(scrollInitialToBottom, 420);
+});
 </script>
 
 <template>
@@ -676,8 +676,8 @@ const goBack = () => {
                 <button type="button" aria-label="复制回答" title="复制回答" @click="copyMessage(message.content)"><Copy :size="14" /></button>
                 <button type="button" aria-label="重新生成" title="重新生成" @click="retryMessage(message.id)"><RefreshCw :size="14" /></button>
               </div>
-              <time class="mobile-message__time">{{ message.time }}</time>
             </div>
+            <time class="mobile-message__time">{{ message.time }}</time>
             <img v-if="message.role === 'user'" class="chat-message__avatar chat-message__avatar--user" :src="displayUserAvatar" :alt="displayUserName" />
           </article>
 
@@ -3312,5 +3312,65 @@ summary:focus-visible {
   padding: 8px 2px 2px;
   color: var(--agent-muted-foreground);
   font-size: 11px;
+}
+
+/* 时间放在气泡外部，避免出现在消息卡片内 */
+.mobile-message {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 9px;
+  row-gap: 7px;
+  align-items: start;
+  justify-content: normal;
+}
+
+.mobile-message--user {
+  grid-template-columns: minmax(0, 1fr) 30px;
+  justify-content: normal;
+}
+
+.mobile-message > .chat-message__avatar--assistant {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.mobile-message > .chat-message__avatar--user {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.mobile-message > .mobile-message__body {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  max-width: 100% !important;
+}
+
+.mobile-message--user > .mobile-message__body {
+  grid-column: 1;
+  justify-self: end;
+  max-width: min(86%, 320px) !important;
+}
+
+.mobile-message > .mobile-message__time {
+  display: block;
+  grid-row: 2;
+  margin-top: 0;
+  color: var(--agent-muted-foreground, #9aa1aa);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.mobile-message--assistant > .mobile-message__time {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.mobile-message--user > .mobile-message__time {
+  grid-column: 1;
+  justify-self: end;
+  color: var(--agent-muted-foreground, #9aa1aa);
 }
 </style>

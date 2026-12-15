@@ -38,7 +38,7 @@ import {
   Wrench,
   X,
 } from 'lucide-vue-next';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { uploadImageToOss } from '@/shared/api/upload.api';
@@ -57,7 +57,7 @@ import {
 import { useAiAuth } from '@/modules/ai/composables/useAiAuth';
 import type { AiAskOptions, AiConversationSummary, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
-import { createImeCompositionGuard, IME_SUBMIT_DELAY_MS } from '@/shared/utils/ime-composition';
+import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
 import { deleteLocalConversation, renameLocalConversation } from '@/modules/ai/utils/local-conversations';
 
 const agentQuickNavItems = [
@@ -412,7 +412,7 @@ const handleComposerCompositionEnd = () => {
 };
 
 const handleComposerKeydown = (event: KeyboardEvent) => {
-  if (composerIme.shouldIgnoreKeydown(event)) return;
+  if (event.isComposing || event.keyCode === 229) return;
 
   if (skillShortcutPanelOpen.value) {
     if (event.key === 'ArrowDown') {
@@ -448,18 +448,7 @@ const handleComposerKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 
   event.preventDefault();
-  if (pendingComposerSubmit !== null) return;
-
-  // Let browsers that emit compositionend after keydown finish the
-  // composition before deciding that this is a send command.
-  pendingComposerSubmit = window.setTimeout(() => {
-    pendingComposerSubmit = null;
-    if (composerIme.isComposing() || composerIme.hasRecentCompositionEnd()) {
-      composerIme.consumeRecentCompositionEnd();
-      return;
-    }
-    void submit();
-  }, IME_SUBMIT_DELAY_MS);
+  void submit();
 };
 
 const usePrompt = (prompt: string) => {
@@ -614,6 +603,20 @@ watch(
     if (length > 0) conversationStarted.value = true;
   },
 );
+
+// 刷新页面恢复历史会话后，直接定位到最后一条消息。
+onMounted(() => {
+  const scrollInitialToBottom = () => {
+    if (!conversationStarted.value) return;
+    void nextTick(() => {
+      scrollToBottom();
+      window.requestAnimationFrame(() => scrollToBottom());
+    });
+  };
+  scrollInitialToBottom();
+  window.setTimeout(scrollInitialToBottom, 120);
+  window.setTimeout(scrollInitialToBottom, 420);
+});
 </script>
 
 <template>
@@ -883,8 +886,8 @@ watch(
                     <RefreshCw :size="15" />
                   </button>
                 </div>
-                <time>{{ message.time }}</time>
               </div>
+              <time class="chat-message__time">{{ message.time }}</time>
               <img
                 v-if="message.role === 'user'"
                 class="chat-message__avatar chat-message__avatar--user"
@@ -4057,5 +4060,31 @@ summary:focus-visible {
   padding: 10px 2px 4px;
   color: var(--agent-muted-foreground);
   font-size: 12px;
+}
+
+/* 时间放在气泡外部，避免出现在消息卡片内 */
+.chat-message {
+  row-gap: 8px;
+}
+
+.chat-message > .chat-message__time {
+  display: block;
+  grid-row: 2;
+  margin-top: 0;
+  color: var(--agent-muted-foreground, #9aa1aa);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.chat-message--assistant > .chat-message__time {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.chat-message--user > .chat-message__time {
+  grid-column: 1;
+  justify-self: end;
+  color: var(--agent-muted-foreground, #9aa1aa);
 }
 </style>
