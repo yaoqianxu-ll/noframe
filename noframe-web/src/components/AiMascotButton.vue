@@ -33,7 +33,6 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   align-items: flex-end;
   gap: 8px;
   text-decoration: none;
-  animation: mascot-float 3.4s ease-in-out infinite;
 }
 .mascot-frame {
   position: relative;
@@ -89,14 +88,7 @@ const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].include
   opacity: 1;
   transform: translateY(0);
 }
-@keyframes mascot-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ai-mascot {
-    animation: none;
-  }
   .mascot-frame {
     transition: none;
   }
