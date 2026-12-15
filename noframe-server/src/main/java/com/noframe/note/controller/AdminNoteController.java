@@ -81,4 +81,10 @@ public class AdminNoteController {
         noteService.updateStatus(id, request.getStatus());
         return Result.ok();
     }
+
+    @PostMapping("/links/rebuild")
+    @Operation(summary = "重建全部笔记的双向链接关系")
+    public Result<Integer> rebuildLinks() {
+        return Result.ok(noteService.rebuildAllLinks());
+    }
 }

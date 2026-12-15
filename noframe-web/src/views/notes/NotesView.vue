@@ -25,10 +25,16 @@
           {{ category.name }}
         </button>
       </div>
-      <div class="filter-search">
-        <Search :size="15" />
-        <input v-model="keyword" placeholder="搜索笔记" @keyup.enter="load(true)" />
-        <button v-if="keyword" aria-label="清除" @click="clearKeyword"><X :size="14" /></button>
+      <div class="toolbar-actions">
+        <RouterLink to="/notes/graph" class="graph-link">
+          <Share2 :size="14" />
+          知识图谱
+        </RouterLink>
+        <div class="filter-search">
+          <Search :size="15" />
+          <input v-model="keyword" placeholder="搜索笔记" @keyup.enter="load(true)" />
+          <button v-if="keyword" aria-label="清除" @click="clearKeyword"><X :size="14" /></button>
+        </div>
       </div>
     </section>
 
@@ -52,7 +58,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Search, X } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
+import { Search, Share2, X } from 'lucide-vue-next'
 import NoteRow from '@/components/NoteRow.vue'
 import { listCategories, pageNotes, type CategoryVO, type NoteVO } from '@/api/content'
 import LightRays from '@/components/bits/LightRays.vue'
@@ -185,6 +192,28 @@ onMounted(async () => {
   border-color: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
 }
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.graph-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.55);
+  transition: all 0.2s;
+}
+.graph-link:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  color: rgb(var(--acid-rgb));
+}
 .filter-search {
   display: flex;
   align-items: center;
@@ -264,6 +293,9 @@ onMounted(async () => {
     padding-top: 40px;
   }
   .filter-search {
+    width: 100%;
+  }
+  .toolbar-actions {
     width: 100%;
   }
 }

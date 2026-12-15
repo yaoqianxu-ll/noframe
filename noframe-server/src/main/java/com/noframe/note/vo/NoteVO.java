@@ -47,4 +47,7 @@ public class NoteVO {
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
+
+    /** 详情页双向链接渲染映射（仅详情接口返回） */
+    private List<NoteLinkVO> wikiLinks;
 }

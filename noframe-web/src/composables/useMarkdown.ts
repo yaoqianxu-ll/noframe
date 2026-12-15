@@ -1,8 +1,9 @@
 import { computed, type Ref } from 'vue'
-import { Marked } from 'marked'
+import { Marked, type Tokens, type TokenizerAndRendererExtension } from 'marked'
 import hljs from 'highlight.js/lib/common'
 import DOMPurify from 'dompurify'
 import markedKatex from 'marked-katex-extension'
+import type { NoteLinkVO } from '@/api/content'
 import { useSiteStore } from '@/stores/site'
 
 export interface TocItem {
@@ -73,11 +74,14 @@ function wrapCodeLines(html: string, lineHighlight: boolean): string {
   }).join('\n')
 }
 
-function createMarked(feature: MarkdownFeatures): Marked {
+function createMarked(feature: MarkdownFeatures, wikiLinks?: Map<string, NoteLinkVO>): Marked {
   const instance = new Marked({
     gfm: true,
     breaks: false,
   })
+  if (wikiLinks) {
+    instance.use({ extensions: [createWikiLinkExtension(wikiLinks)] })
+  }
   if (feature.katex) {
     instance.use(markedKatex({
       throwOnError: false,
@@ -104,6 +108,71 @@ function createMarked(feature: MarkdownFeatures): Marked {
     },
   })
   return instance
+}
+
+interface WikiLinkToken extends Tokens.Generic {
+  target: string
+  heading: string
+  alias: string
+}
+
+/**
+ * wiki 链接渲染：[[目标]]、[[目标#小节]]、[[目标|显示文本]]。
+ * 目标已发布时渲染为站内链接，否则渲染为不可点击的弱化文本。
+ */
+function createWikiLinkExtension(links: Map<string, NoteLinkVO>): TokenizerAndRendererExtension {
+  return {
+    name: 'wikiLink',
+    level: 'inline',
+    start(src: string) {
+      const index = src.indexOf('[[')
+      return index < 0 ? undefined : index
+    },
+    tokenizer(src: string) {
+      const match = /^\[\[([^\[\]\n]+?)]]/.exec(src)
+      if (!match) {
+        return undefined
+      }
+      const inner = match[1]
+      let body = inner
+      let alias = ''
+      const aliasIndex = inner.indexOf('|')
+      if (aliasIndex >= 0) {
+        body = inner.slice(0, aliasIndex)
+        alias = inner.slice(aliasIndex + 1).trim()
+      }
+      let heading = ''
+      const headingIndex = body.indexOf('#')
+      if (headingIndex >= 0) {
+        heading = body.slice(headingIndex + 1).trim()
+        body = body.slice(0, headingIndex)
+      }
+      const target = body.trim()
+      if (!target) {
+        return undefined
+      }
+      const token: WikiLinkToken = {
+        type: 'wikiLink',
+        raw: match[0],
+        target,
+        heading,
+        alias,
+      }
+      return token
+    },
+    renderer(token: Tokens.Generic) {
+      const wiki = token as WikiLinkToken
+      const mapped = links.get(wiki.target.trim().toLowerCase())
+      const label = escapeHtml(wiki.alias || mapped?.targetTitle || wiki.target)
+      if (mapped?.accessible && mapped.targetSlug) {
+        const slug = encodeURIComponent(mapped.targetSlug)
+        const hash = wiki.heading ? `#${encodeURIComponent(slugifyHeading(wiki.heading))}` : ''
+        return `<a class="wiki-link" href="/notes/${slug}${hash}">${label}</a>`
+      }
+      const unresolvedTitle = mapped?.resolved ? '链接目标暂未公开' : '链接目标不存在'
+      return `<span class="wiki-link is-unresolved" title="${unresolvedTitle}">${label}</span>`
+    },
+  }
 }
 
 function slugifyHeading(text: string): string {
@@ -134,7 +203,10 @@ const PURIFY_CONFIG = {
  * Markdown 渲染 + 目录提取 + XSS 净化。
  * 支持 KaTeX、Mermaid、代码块复制与行高亮，功能开关来自管理端「内容增强」配置。
  */
-export function useMarkdown(source: Ref<string | undefined>) {
+export function useMarkdown(
+  source: Ref<string | undefined>,
+  options: { wikiLinks?: Ref<NoteLinkVO[] | undefined> } = {},
+) {
   const toc = computed<TocItem[]>(() => {
     const text = source.value || ''
     const items: TocItem[] = []
@@ -154,15 +226,22 @@ export function useMarkdown(source: Ref<string | undefined>) {
   const html = computed(() => {
     const text = source.value || ''
     const feature = features()
-    const raw = createMarked(feature).parse(text, { async: false }) as string
+    let wikiLinks: Map<string, NoteLinkVO> | undefined
+    if (options.wikiLinks) {
+      wikiLinks = new Map()
+      for (const link of options.wikiLinks.value || []) {
+        wikiLinks.set(link.rawTarget.trim().toLowerCase(), link)
+      }
+    }
+    const raw = createMarked(feature, wikiLinks).parse(text, { async: false }) as string
     // 为标题生成锚点 id
     const withAnchors = raw.replace(/<h([23])>(.*?)<\/h\1>/g, (_m, level, inner) => {
       const plain = String(inner).replace(/<[^>]+>/g, '')
       const id = slugifyHeading(plain)
       return `<h${level} id="${id}">${inner}</h${level}>`
     })
-    // 文章中的链接一律新窗口打开，避免读者离开当前阅读页
-    const withLinks = withAnchors.replace(/<a\s/gi, '<a target="_blank" rel="noopener noreferrer" ')
+    // 文章中的外部链接一律新窗口打开，避免读者离开当前阅读页（站内 wiki 链接除外）
+    const withLinks = withAnchors.replace(/<a\s(?!class="wiki-link")/gi, '<a target="_blank" rel="noopener noreferrer" ')
     return DOMPurify.sanitize(withLinks, PURIFY_CONFIG)
   })
 

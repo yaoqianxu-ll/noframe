@@ -326,3 +326,6 @@ export function deleteNote(id: number) {
 export function updateNoteStatus(id: number, status: number) {
   return request<void>({ url: `/admin/notes/${id}/status`, method: 'PATCH', data: { status } })
 }
+export function rebuildNoteLinks() {
+  return request<number>({ url: '/admin/notes/links/rebuild', method: 'POST' })
+}

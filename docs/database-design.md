@@ -57,6 +57,7 @@
 | `blog_lab` | 实验室项目 | `uk_slug`、`idx_status_sort` |
 | `blog_note` | 笔记 | `uk_slug`、`idx_status_publish_time`、`idx_category_id` |
 | `blog_note_tag` | 笔记-标签 | `uk(note_id, tag_id)` |
+| `blog_note_link` | 笔记双向链接（`[[目标]]` 引用） | `idx_source`、`idx_target`、`idx_raw_target` |
 
 ### 好友、聊天与通知
 

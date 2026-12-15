@@ -98,6 +98,59 @@ export interface LabVO {
   updateTime: string
 }
 
+export interface NoteLinkVO {
+  rawTarget: string
+  heading: string
+  alias: string
+  context: string
+  targetId?: number | null
+  targetSlug?: string | null
+  targetTitle?: string | null
+  resolved: boolean
+  accessible: boolean
+}
+
+export interface NoteBacklinkVO {
+  sourceId: number
+  sourceSlug: string
+  sourceTitle: string
+  sourceSummary: string
+  alias: string
+  heading: string
+  context: string
+  publishTime?: string
+}
+
+export interface NoteLinksVO {
+  outgoing: NoteLinkVO[]
+  backlinks: NoteBacklinkVO[]
+  unresolved: NoteLinkVO[]
+}
+
+export interface NoteGraphNode {
+  id: number
+  slug: string
+  title: string
+  summary: string
+  categoryId?: number | null
+  categoryName?: string | null
+  tags: TagVO[]
+  degree: number
+  viewCount: number
+  publishTime?: string
+}
+
+export interface NoteGraphEdge {
+  source: number
+  target: number
+  weight: number
+}
+
+export interface NoteGraphVO {
+  nodes: NoteGraphNode[]
+  edges: NoteGraphEdge[]
+}
+
 export interface NoteVO {
   id: number
   title: string
@@ -116,6 +169,7 @@ export interface NoteVO {
   publishTime?: string
   createTime: string
   updateTime: string
+  wikiLinks?: NoteLinkVO[]
 }
 
 export function pageArticles(params: {
@@ -221,4 +275,12 @@ export function pageNotes(params: { page?: number; pageSize?: number; categoryId
 
 export function getNoteBySlug(slug: string) {
   return request<NoteVO>({ url: `/notes/slug/${slug}` })
+}
+
+export function getNoteLinks(slug: string) {
+  return request<NoteLinksVO>({ url: `/notes/slug/${slug}/links` })
+}
+
+export function getNoteGraph(params: { categoryId?: number; tagId?: number } = {}) {
+  return request<NoteGraphVO>({ url: '/notes/graph', params })
 }

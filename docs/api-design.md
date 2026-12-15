@@ -71,7 +71,9 @@
 | GET | `/api/v1/labs` | 实验室分页 |
 | GET | `/api/v1/labs/slug/{slug}` | 实验室详情 |
 | GET | `/api/v1/notes` | 笔记分页；`categoryId/keyword` |
-| GET | `/api/v1/notes/slug/{slug}` | 笔记详情 |
+| GET | `/api/v1/notes/slug/{slug}` | 笔记详情（含 `wikiLinks` 双向链接渲染映射） |
+| GET | `/api/v1/notes/slug/{slug}/links` | 笔记出链、反链与未解析链接 |
+| GET | `/api/v1/notes/graph` | 已发布笔记知识图谱；`categoryId/tagId` 可选 |
 
 ## 5. 互动
 
@@ -124,6 +126,7 @@
 | GET / POST | `/api/v1/admin/notes` | 笔记分页 / 新增 |
 | GET / PUT / DELETE | `/api/v1/admin/notes/{id}` | 详情 / 编辑 / 删除 |
 | PATCH | `/api/v1/admin/notes/{id}/status` | 发布状态 |
+| POST | `/api/v1/admin/notes/links/rebuild` | 重建全部笔记的双向链接关系 |
 | POST | `/api/v1/admin/search/rebuild` | 全量重建全站检索索引 |
 
 ### 运营与系统

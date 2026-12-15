@@ -35,6 +35,7 @@
           @update:value="load(1)"
         />
         <n-button type="primary" ghost @click="load(1)">查询</n-button>
+        <n-button :loading="rebuilding" @click="rebuildLinks">重建双链</n-button>
       </div>
 
       <n-data-table
@@ -72,6 +73,9 @@
           </n-form-item>
           <n-form-item label="正文（Markdown）" class="span-2">
             <MarkdownEditor v-model="form.content" :height="380" />
+            <template #feedback>
+              支持双向链接：[[笔记 Slug]]、[[笔记 Slug#小节|显示文本]] 或 [[笔记标题]]
+            </template>
           </n-form-item>
           <n-form-item label="SEO 标题">
             <n-input v-model:value="form.seoTitle" maxlength="200" />
@@ -120,6 +124,7 @@ import {
   listCategories,
   listTags,
   pageNotes,
+  rebuildNoteLinks,
   updateNote,
   updateNoteStatus,
   type CategoryVO,
@@ -131,6 +136,7 @@ import {
 const message = useMessage()
 const loading = ref(false)
 const saving = ref(false)
+const rebuilding = ref(false)
 const rows = ref<NoteVO[]>([])
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
@@ -279,6 +285,18 @@ async function remove(row: NoteVO) {
     await load()
   } catch (e) {
     message.error((e as Error).message)
+  }
+}
+
+async function rebuildLinks() {
+  rebuilding.value = true
+  try {
+    const count = await rebuildNoteLinks()
+    message.success(`已重建 ${count} 条双向链接`)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    rebuilding.value = false
   }
 }
 

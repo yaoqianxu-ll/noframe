@@ -37,7 +37,24 @@
       </header>
 
       <div class="container-nf note-layout">
-        <div class="note-content prose-noframe" v-html="html" />
+        <div class="note-main">
+          <div class="note-content prose-noframe" v-html="html" @click="onContentClick" />
+          <section v-if="backlinks.length" class="note-backlinks">
+            <p class="backlinks-title">BACKLINKS · 被引用</p>
+            <RouterLink
+              v-for="(item, index) in backlinks"
+              :key="`${item.sourceId}-${index}`"
+              :to="`/notes/${item.sourceSlug}`"
+              class="backlink-card"
+            >
+              <div class="backlink-head">
+                <span class="backlink-title">{{ item.sourceTitle }}</span>
+                <span v-if="item.heading" class="backlink-heading"># {{ item.heading }}</span>
+              </div>
+              <p v-if="item.context" class="backlink-context">{{ item.context }}</p>
+            </RouterLink>
+          </section>
+        </div>
         <aside v-if="toc.length" class="note-toc">
           <p class="toc-title">ON THIS PAGE</p>
           <a v-for="item in toc" :key="item.id" :href="`#${item.id}`" :class="{ sub: item.level === 3 }">{{ item.text }}</a>
@@ -49,22 +66,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
-import { getNoteBySlug, type NoteVO } from '@/api/content'
+import {
+  getNoteBySlug,
+  getNoteLinks,
+  type NoteLinkVO,
+  type NoteLinksVO,
+  type NoteVO,
+} from '@/api/content'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/lib/utils'
 
 const route = useRoute()
+const router = useRouter()
 const note = ref<NoteVO | null>(null)
+const links = ref<NoteLinksVO | null>(null)
 const loading = ref(true)
 const error = ref('')
 
 const contentRef = computed(() => note.value?.content)
-const { html, toc } = useMarkdown(contentRef)
+const wikiLinks = computed<NoteLinkVO[] | undefined>(() => links.value?.outgoing ?? note.value?.wikiLinks)
+const backlinks = computed(() => links.value?.backlinks ?? [])
+const { html, toc } = useMarkdown(contentRef, { wikiLinks })
 
 useSeo(() => {
   const data = note.value
@@ -91,13 +118,49 @@ useSeo(() => {
   }
 })
 
-onMounted(async () => {
+async function loadNote(slug: string) {
+  loading.value = true
+  error.value = ''
+  links.value = null
+  let loaded = false
   try {
-    note.value = await getNoteBySlug(String(route.params.slug))
+    note.value = await getNoteBySlug(slug)
+    links.value = await getNoteLinks(slug).catch(() => null)
+    loaded = true
   } catch (e) {
     error.value = (e as Error).message
   } finally {
     loading.value = false
+  }
+  if (loaded && route.hash) {
+    await nextTick()
+    const el = document.getElementById(decodeURIComponent(route.hash.slice(1)))
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
+}
+
+function onContentClick(event: MouseEvent) {
+  const anchor = (event.target as HTMLElement | null)?.closest('a.wiki-link') as HTMLAnchorElement | null
+  if (!anchor) {
+    return
+  }
+  const href = anchor.getAttribute('href')
+  if (!href || !href.startsWith('/notes/')) {
+    return
+  }
+  event.preventDefault()
+  const hashIndex = href.indexOf('#')
+  const path = hashIndex >= 0 ? href.slice(0, hashIndex) : href
+  const hash = hashIndex >= 0 ? href.slice(hashIndex) : ''
+  router.push({ path, hash })
+}
+
+onMounted(() => loadNote(String(route.params.slug)))
+watch(() => route.params.slug, (slug) => {
+  if (slug && String(slug) !== note.value?.slug) {
+    loadNote(String(slug))
   }
 })
 </script>
@@ -198,7 +261,73 @@ onMounted(async () => {
 }
 .note-content {
   max-width: 760px;
-  padding-bottom: 80px;
+  padding-bottom: 48px;
+}
+.note-content :deep(.wiki-link) {
+  color: rgb(var(--acid-rgb));
+  text-decoration: none;
+  border-bottom: 1px dashed rgb(var(--acid-rgb) / 0.45);
+  transition: border-color 0.2s, background 0.2s;
+}
+.note-content :deep(.wiki-link:hover) {
+  border-bottom-style: solid;
+  background: rgb(var(--acid-rgb) / 0.08);
+}
+.note-content :deep(.wiki-link.is-unresolved) {
+  color: rgb(var(--paper-rgb) / 0.45);
+  border-bottom-color: rgb(var(--paper-rgb) / 0.25);
+  cursor: help;
+}
+.note-content :deep(.wiki-link.is-unresolved:hover) {
+  background: transparent;
+}
+.note-backlinks {
+  max-width: 760px;
+  padding: 32px 0 80px;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.backlinks-title {
+  margin: 0 0 18px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgb(var(--acid-rgb));
+}
+.backlink-card {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
+}
+.backlink-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.backlink-title {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--paper-rgb) / 0.85);
+  transition: color 0.2s;
+}
+.backlink-card:hover .backlink-title {
+  color: rgb(var(--acid-rgb));
+}
+.backlink-heading {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.backlink-context {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgb(var(--paper-rgb) / 0.42);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .note-toc {
   position: sticky;
