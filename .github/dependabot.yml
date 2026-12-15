@@ -15,6 +15,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # MyBatis-Plus 3.5.9+ 将 PaginationInnerInterceptor 移到 mybatis-plus-jsqlparser，
+      # 直接升级会编译失败，待手动引入新模块后再放开。
+      - dependency-name: "com.baomidou:mybatis-plus-spring-boot3-starter"
 
   - package-ecosystem: npm
     directory: /noframe-web

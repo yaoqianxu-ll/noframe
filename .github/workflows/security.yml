@@ -24,16 +24,6 @@ jobs:
       - name: 扫描工作区
         run: ./gitleaks detect --source . --config .gitleaks.toml --no-git --redact --verbose --exit-code 1
 
-  dependency-review:
-    name: 依赖变更审查
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/dependency-review-action@v5.0.1
-        with:
-          fail-on-severity: high
+# 依赖更新与漏洞提醒由 Dependabot 负责（见 .github/dependabot.yml）。
+# dependency-review-action 需要 GitHub Dependency graph；当前仓库该 API 返回 403（未启用），
+# 后续在 Settings → Code security and analysis 开启 Dependency graph 后可以再加回该 job。
