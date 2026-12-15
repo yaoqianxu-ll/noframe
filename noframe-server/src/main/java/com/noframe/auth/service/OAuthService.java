@@ -37,6 +37,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -356,6 +359,7 @@ public class OAuthService {
 
     private OAuthProfile fetchGoogleProfile(ProviderConfig provider, String code, String redirectUri) {
         try {
+            RestTemplate client = googleRestTemplate();
             HttpHeaders tokenHeaders = new HttpHeaders();
             tokenHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
             tokenHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
@@ -365,7 +369,7 @@ public class OAuthService {
             form.add("client_id", provider.clientId());
             form.add("client_secret", provider.clientSecret());
             form.add("redirect_uri", redirectUri);
-            String tokenBody = restTemplate().postForObject("https://oauth2.googleapis.com/token",
+            String tokenBody = client.postForObject("https://oauth2.googleapis.com/token",
                     new HttpEntity<>(form, tokenHeaders), String.class);
             JsonNode tokenJson = objectMapper.readTree(tokenBody == null ? "{}" : tokenBody);
             String accessToken = tokenJson.path("access_token").asText("");
@@ -376,7 +380,7 @@ public class OAuthService {
             HttpHeaders authHeaders = new HttpHeaders();
             authHeaders.setBearerAuth(accessToken);
             authHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
-            ResponseEntity<String> userResp = restTemplate().exchange(
+            ResponseEntity<String> userResp = client.exchange(
                     "https://www.googleapis.com/oauth2/v3/userinfo",
                     HttpMethod.GET, new HttpEntity<>(authHeaders), String.class);
             JsonNode user = objectMapper.readTree(userResp.getBody() == null ? "{}" : userResp.getBody());
@@ -460,6 +464,38 @@ public class OAuthService {
             restTemplate = new RestTemplate(factory);
         }
         return restTemplate;
+    }
+
+    /**
+     * Google OAuth 请求客户端：配置了代理时通过代理访问（国内服务器无法直连 Google）。
+     */
+    private RestTemplate googleRestTemplate() {
+        String proxyUrl = configService.settings().googleProxy();
+        if (!StringUtils.hasText(proxyUrl)) {
+            return restTemplate();
+        }
+        String value = proxyUrl.trim();
+        if (!value.contains("://")) {
+            value = "http://" + value;
+        }
+        try {
+            URI uri = URI.create(value);
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (!StringUtils.hasText(host) || port <= 0) {
+                throw new IllegalArgumentException("invalid proxy");
+            }
+            String scheme = uri.getScheme() == null ? "http" : uri.getScheme().toLowerCase(Locale.ROOT);
+            Proxy.Type type = "socks5".equals(scheme) || "socks".equals(scheme)
+                    ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
+            SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+            factory.setProxy(new Proxy(type, new InetSocketAddress(host, port)));
+            factory.setConnectTimeout(10000);
+            factory.setReadTimeout(15000);
+            return new RestTemplate(factory);
+        } catch (Exception e) {
+            throw new BusinessException("Google OAuth 代理地址格式不正确，请填写如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7890");
+        }
     }
 
     private String callbackUrl(ProviderConfig provider) {

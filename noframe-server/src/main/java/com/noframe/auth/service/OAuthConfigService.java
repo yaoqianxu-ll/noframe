@@ -36,7 +36,8 @@ public class OAuthConfigService {
         ProviderConfig github = provider(values, GITHUB, "GitHub", "oauth_github");
         ProviderConfig gitee = provider(values, GITEE, "Gitee", "oauth_gitee");
         ProviderConfig google = provider(values, GOOGLE, "Google", "oauth_google");
-        return new OAuthSettings(enabled, github, gitee, google);
+        String googleProxy = safe(values.get("oauth_google_proxy"));
+        return new OAuthSettings(enabled, github, gitee, google, googleProxy);
     }
 
     public ProviderConfig requireProvider(String providerCode) {
@@ -110,7 +111,7 @@ public class OAuthConfigService {
     }
 
     public record OAuthSettings(boolean enabled, ProviderConfig github, ProviderConfig gitee,
-                                ProviderConfig google) {
+                                ProviderConfig google, String googleProxy) {
     }
 
     public record ProviderConfig(
