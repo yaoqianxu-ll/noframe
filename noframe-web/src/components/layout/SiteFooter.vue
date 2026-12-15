@@ -26,6 +26,7 @@
               <RouterLink v-else :to="item.path" class="footer-link">{{ item.label }}</RouterLink>
             </template>
             <RouterLink to="/search" class="footer-link">Search</RouterLink>
+            <RouterLink to="/ask" class="footer-link">Ask AI</RouterLink>
             <RouterLink to="/stats" class="footer-link">Stats</RouterLink>
             <RouterLink to="/now" class="footer-link">Now</RouterLink>
             <RouterLink to="/offline" class="footer-link">Offline</RouterLink>

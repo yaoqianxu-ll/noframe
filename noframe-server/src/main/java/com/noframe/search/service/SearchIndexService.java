@@ -1,6 +1,7 @@
 package com.noframe.search.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.noframe.ai.service.AiIndexService;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.common.exception.BusinessException;
@@ -41,6 +42,7 @@ public class SearchIndexService {
     private static final int REBUILD_BATCH_SIZE = 500;
 
     private final ObjectProvider<SearchDocumentMapper> mapperProvider;
+    private final ObjectProvider<AiIndexService> aiIndexServiceProvider;
     private final SearchDocumentAssembler assembler;
     private final BlogArticleMapper articleMapper;
     private final BlogNoteMapper noteMapper;
@@ -90,7 +92,10 @@ public class SearchIndexService {
     }
 
     public void removeAfterCommit(SearchContentType type, Long bizId) {
-        afterCommit(() -> remove(type, bizId));
+        afterCommit(() -> {
+            remove(type, bizId);
+            aiIndexServiceProvider.ifAvailable(ai -> ai.removeAfterCommit(type.name(), bizId));
+        });
     }
 
     public void syncArticle(Long id) {
@@ -107,6 +112,7 @@ public class SearchIndexService {
         } catch (Exception e) {
             log.warn("同步文章索引失败，articleId={}：{}", id, e.getMessage());
         }
+        aiIndexServiceProvider.ifAvailable(ai -> ai.syncAfterCommit("ARTICLE", id));
     }
 
     public void syncNote(Long id) {
@@ -123,6 +129,7 @@ public class SearchIndexService {
         } catch (Exception e) {
             log.warn("同步笔记索引失败，noteId={}：{}", id, e.getMessage());
         }
+        aiIndexServiceProvider.ifAvailable(ai -> ai.syncAfterCommit("NOTE", id));
     }
 
     public void syncProject(Long id) {
@@ -139,6 +146,7 @@ public class SearchIndexService {
         } catch (Exception e) {
             log.warn("同步作品索引失败，projectId={}：{}", id, e.getMessage());
         }
+        aiIndexServiceProvider.ifAvailable(ai -> ai.syncAfterCommit("PROJECT", id));
     }
 
     public void remove(SearchContentType type, Long bizId) {

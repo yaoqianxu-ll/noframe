@@ -126,3 +126,10 @@ npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
 - 离线库页面 `/offline` 支持查看、移除与清空；`OfflineSaveButton` 可复用到新的内容类型。
 - 修改缓存策略时请同步递增 `sw.js` 中 `CACHE_NAMES` 的版本号，避免旧缓存残留。
 - 本地验证：`npm run build && npm run preview`，浏览器 DevTools → Application → Service Workers 勾选 Offline 后访问已保存内容。
+
+## 9. AI 语义检索与问答
+
+- `/ask`：站内 RAG 问答页，使用 `src/api/ai.ts` 的 `streamAsk()` 解析 SSE 的 `sources / token / error / done` 事件；回答用 `useMarkdown` 渲染。
+- `/search`：AI 可用时出现「关键词 / 语义」切换；语义检索失败会自动回退关键词搜索。
+- AI 状态与索引由后台「系统设置 → AI / 语义检索」维护；前台只调用 `/api/v1/ai/*`，不包含任何模型密钥。
+- 接口与索引细节见 `docs/ai-rag-plan.md`。

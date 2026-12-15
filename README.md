@@ -268,6 +268,7 @@ noframe/
 | [安全检查清单](docs/security-checklist.md) | 上线前安全项逐条核对 |
 | [社交与实时方案](docs/social-realtime-plan.md) | 好友、聊天、已读回执实现细节 |
 | [全站检索方案](docs/search-plan.md) | Easy-Es 索引模型、同步、高亮与降级策略 |
+| [语义检索与 RAG](docs/ai-rag-plan.md) | 向量索引、混合召回、站内问答与模型配置 |
 
 ## 开发规范
 
@@ -316,7 +317,7 @@ noframe/
 #### P2 · 实验室气质
 
 - [x] 笔记双向链接与知识图谱视图
-- [ ] 语义搜索与站内 RAG 问答（Elasticsearch 向量检索）
+- [x] 语义搜索与站内 RAG 问答（Elasticsearch 向量检索）
 - [x] 年度写作报告与公开数据面板（`/stats`、`/now`）
 - [x] PWA 与离线阅读
 

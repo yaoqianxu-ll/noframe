@@ -83,7 +83,15 @@
 | GET | `/api/v1/stats/annual/{year}` | 指定年份的写作报告 |
 | GET | `/api/v1/site/config` | 站点配置；含 `now` 分组，供 `/now` 页面渲染 |
 
-## 6. 互动
+## 6. AI 语义检索
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/ai/status` | AI 可用状态（enabled / searchEnabled / chatEnabled / chunkCount） |
+| GET | `/api/v1/ai/search?query=&type=&limit=` | 向量 + BM25 混合语义检索 |
+| POST | `/api/v1/ai/ask` | 站内 RAG 问答，SSE 流式返回 sources / token / error / done |
+
+## 7. 互动
 
 | 方法 | 路径 | 认证 | 说明 |
 | --- | --- | --- | --- |
@@ -136,6 +144,8 @@
 | PATCH | `/api/v1/admin/notes/{id}/status` | 发布状态 |
 | POST | `/api/v1/admin/notes/links/rebuild` | 重建全部笔记的双向链接关系 |
 | POST | `/api/v1/admin/search/rebuild` | 全量重建全站检索索引 |
+| GET | `/api/v1/admin/ai/status` | 语义索引状态与最近重建消息 |
+| POST | `/api/v1/admin/ai/reindex` | 异步重建语义索引 |
 
 ### 运营与系统
 

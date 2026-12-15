@@ -102,6 +102,22 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('now', 'now_updated_at', '', 'text', 'Now 页面更新时间（例如 2026-12-15，留空则不展示）', 2);
 
 -- ------------------------------------------------------------
+-- AI 语义检索与站内 RAG（密钥仅在管理后台填写）
+-- ------------------------------------------------------------
+INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES
+    ('ai', 'ai_enabled', 'false', 'boolean', '是否启用语义检索与站内 AI 问答', 1),
+    ('ai', 'ai_base_url', '', 'text', 'OpenAI 兼容 API Base URL，例如 https://api.siliconflow.cn/v1', 2),
+    ('ai', 'ai_api_key', '', 'password', 'Embedding / Chat API Key（已配置时不回显，留空表示不修改；本地 Ollama 可留空）', 3),
+    ('ai', 'ai_embedding_model', '', 'text', 'Embedding 模型，例如 BAAI/bge-m3', 4),
+    ('ai', 'ai_embedding_dim', '1024', 'number', 'Embedding 维度，必须与模型一致（例如 bge-m3 为 1024）', 5),
+    ('ai', 'ai_chat_base_url', '', 'text', '可选：Chat 使用独立 Base URL 时填写，留空则复用 AI Base URL', 6),
+    ('ai', 'ai_chat_api_key', '', 'password', '可选：Chat 使用独立 API Key 时填写（已配置时不回显，留空表示不修改）', 7),
+    ('ai', 'ai_chat_model', '', 'text', 'Chat 模型，例如 deepseek-ai/DeepSeek-V3 或 qwen-plus', 8),
+    ('ai', 'ai_top_k', '5', 'number', 'RAG 检索返回的资料片段数（1-10）', 9),
+    ('ai', 'ai_min_score', '0.25', 'number', '向量相似度下限（0-1，低于该值的片段不参与结果）', 10),
+    ('ai', 'ai_system_prompt', '', 'textarea', 'AI 问答系统提示词，留空使用内置的站内资料约束提示词', 11);
+
+-- ------------------------------------------------------------
 -- 地图配置（聊天位置消息使用百度地图 JS API）
 -- ------------------------------------------------------------
 INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `config_type`, `description`, `sort`) VALUES

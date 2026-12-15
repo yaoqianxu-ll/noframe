@@ -33,6 +33,13 @@
           {{ item.label }}
         </button>
       </div>
+      <div v-if="aiStatus?.searchEnabled" class="search-modes">
+        <span class="mode-label">MODE</span>
+        <button type="button" :class="{ active: searchMode === 'keyword' }" @click="changeMode('keyword')">关键词</button>
+        <button type="button" :class="{ active: searchMode === 'semantic' }" @click="changeMode('semantic')">语义</button>
+        <RouterLink to="/ask" class="ai-ask-link">问 AI →</RouterLink>
+      </div>
+      <p v-if="searchNotice" class="search-notice">{{ searchNotice }}</p>
       <div class="suggestions">
         <span class="suggestion-label">POPULAR</span>
         <button v-for="tag in tags.slice(0, 8)" :key="tag.id" @click="runSearch(tag.name, 1, 'ALL')">
@@ -91,6 +98,7 @@ import {
   type TagVO,
 } from '@/api/content'
 import LightRays from '@/components/bits/LightRays.vue'
+import { getAiStatus, searchAi, type AiSearchResultVO, type AiStatusVO } from '@/api/ai'
 import { useSeo } from '@/composables/useSeo'
 
 const route = useRoute()
@@ -106,6 +114,9 @@ const loading = ref(false)
 const searched = ref(false)
 const tags = ref<TagVO[]>([])
 const resultArea = ref<HTMLElement | null>(null)
+const aiStatus = ref<AiStatusVO | null>(null)
+const searchMode = ref<'keyword' | 'semantic'>('keyword')
+const searchNotice = ref('')
 
 const typeFilters: { value: SearchContentType; label: string }[] = [
   { value: 'ALL', label: '全部' },
@@ -132,13 +143,27 @@ async function runSearch(value: string, targetPage = 1, type: SearchContentType 
   page.value = targetPage
   loading.value = true
   searched.value = true
+  searchNotice.value = ''
   await router.replace({
     query: { keyword: query, ...(type === 'ALL' ? {} : { type }) },
   })
   try {
-    const data = await searchSite(query, type, targetPage, pageSize)
-    results.value = data.records
-    total.value = data.total
+    if (searchMode.value === 'semantic' && aiStatus.value?.searchEnabled) {
+      try {
+        const data = await searchAi(query, type, pageSize)
+        results.value = data.map(toSearchResult)
+        total.value = results.value.length
+        searchNotice.value = data.length
+          ? '语义检索结果按相关度排序'
+          : '语义检索没有找到相关片段，可以换一种问法'
+      } catch (semanticError) {
+        searchMode.value = 'keyword'
+        searchNotice.value = `语义检索暂不可用（${(semanticError as Error).message}），已切换为关键词搜索`
+        await loadKeyword(query, type, targetPage)
+      }
+    } else {
+      await loadKeyword(query, type, targetPage)
+    }
   } catch {
     results.value = []
     total.value = 0
@@ -146,6 +171,38 @@ async function runSearch(value: string, targetPage = 1, type: SearchContentType 
     loading.value = false
   }
   await revealResults()
+}
+
+async function loadKeyword(query: string, type: SearchContentType, targetPage: number) {
+  const data = await searchSite(query, type, targetPage, pageSize)
+  results.value = data.records
+  total.value = data.total
+}
+
+function toSearchResult(item: AiSearchResultVO): SearchResultVO {
+  return {
+    type: item.type,
+    id: item.id,
+    title: item.title,
+    summary: item.snippet,
+    slug: item.slug,
+    cover: '',
+    categoryName: '',
+    tags: [],
+    authorName: '',
+    viewCount: item.viewCount,
+    highlightTitle: item.title,
+    highlightSummary: item.snippet,
+  }
+}
+
+function changeMode(mode: 'keyword' | 'semantic') {
+  if (searchMode.value === mode) return
+  searchMode.value = mode
+  searchNotice.value = ''
+  if (currentKeyword.value) {
+    runSearch(currentKeyword.value, 1, activeType.value)
+  }
 }
 
 async function revealResults() {
@@ -174,6 +231,7 @@ function goPage(target: number) {
 
 onMounted(async () => {
   tags.value = await listTags().catch(() => [] as TagVO[])
+  aiStatus.value = await getAiStatus().catch(() => null)
   const initial = typeof route.query.keyword === 'string' ? route.query.keyword : ''
   const rawType = typeof route.query.type === 'string' ? route.query.type.toUpperCase() : 'ALL'
   const initialType = typeFilters.some((item) => item.value === rawType)
@@ -280,6 +338,49 @@ onMounted(async () => {
   background: rgb(var(--acid-rgb));
   border-color: rgb(var(--acid-rgb));
   color: rgb(var(--on-acid-rgb));
+}
+.search-modes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mode-label {
+  margin-right: 4px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgb(var(--paper-rgb) / 0.28);
+}
+.search-modes button {
+  padding: 5px 12px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.12);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.42);
+  transition: all 0.2s;
+}
+.search-modes button:hover {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.4);
+}
+.search-modes button.active {
+  color: rgb(var(--on-acid-rgb));
+  background: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
+}
+.ai-ask-link {
+  margin-left: 4px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--acid-rgb));
+}
+.search-notice {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: rgb(var(--paper-rgb) / 0.38);
 }
 .suggestions {
   display: flex;

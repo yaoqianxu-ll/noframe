@@ -75,6 +75,16 @@
               「Now」页面（前台 <code>/now</code>）用于展示此刻正在做什么，支持 Markdown。
               修改后保存即可生效；更新时间可手动填写，留空则不展示时间。
             </div>
+            <div v-if="group.key === 'ai'" class="storage-hint">
+              AI 语义检索与站内问答使用 OpenAI 兼容接口（Embedding 与 Chat 可共用 Base URL / Key）。
+              密钥不会回显，留空表示不修改；本地 Ollama 可留空 Key。
+              Embedding 维度必须与模型一致（例如 bge-m3 为 1024），修改模型或维度后需要重建语义索引。
+              <div class="mail-test ai-test">
+                <n-button size="small" :loading="reindexing" @click="reindexAiAction">重建语义索引</n-button>
+                <n-button size="small" :loading="aiStatusLoading" @click="loadAiStatus">刷新状态</n-button>
+                <span v-if="aiStatus" class="ai-status-text">{{ aiStatusText }}</span>
+              </div>
+            </div>
             <div v-if="group.key === 'oauth'" class="storage-hint">              GitHub / Gitee / Google / QQ OAuth 应用回调地址请分别填写
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>、
@@ -151,6 +161,7 @@ import {
 import { getSiteConfigs, sendTestAlert, sendTestMail, updateSiteConfigs, type SiteConfigVO } from '@/api/site'
 import { generateWebPushKeys, sendNewsletterNow, sendNewsletterTest } from '@/api/newsletter'
 import { uploadFile } from '@/api/files'
+import { getAiAdminStatus, reindexAi, type AiAdminStatusVO } from '@/api/ai'
 
 const message = useMessage()
 const loading = ref(false)
@@ -166,6 +177,31 @@ const newsletterTestEmail = ref('')
 const testingNewsletter = ref(false)
 const sendingNewsletter = ref(false)
 const generatingPushKeys = ref(false)
+const aiStatus = ref<AiAdminStatusVO | null>(null)
+const aiStatusLoading = ref(false)
+const reindexing = ref(false)
+
+const aiStatusText = computed(() => {
+  const status = aiStatus.value
+  if (!status) {
+    return ''
+  }
+  const parts: string[] = []
+  if (status.indexing) {
+    parts.push('重建中…')
+  } else if (status.chunkCount > 0) {
+    parts.push(`${status.chunkCount} 个片段`)
+  } else {
+    parts.push('索引为空')
+  }
+  if (status.lastMessage) {
+    parts.push(status.lastMessage)
+  }
+  if (status.lastRunAt) {
+    parts.push(status.lastRunAt)
+  }
+  return parts.join(' · ')
+})
 
 const groupOrder = [
   { key: 'basic', label: '基本配置' },
@@ -175,6 +211,7 @@ const groupOrder = [
   { key: 'content', label: '内容增强' },
   { key: 'map', label: '地图配置' },
   { key: 'now', label: 'Now 页面' },
+  { key: 'ai', label: 'AI / 语义检索' },
   { key: 'security', label: '安全配置' },
   { key: 'mail', label: '邮件配置' },
   { key: 'newsletter', label: '周报配置' },
@@ -319,6 +356,31 @@ async function generatePushKeysAction() {
   }
 }
 
+async function reindexAiAction() {
+  reindexing.value = true
+  try {
+    await saveSilently()
+    const result = await reindexAi()
+    message.success(result || '已开始重建语义索引')
+    window.setTimeout(() => loadAiStatus(), 1500)
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    reindexing.value = false
+  }
+}
+
+async function loadAiStatus() {
+  aiStatusLoading.value = true
+  try {
+    aiStatus.value = await getAiAdminStatus()
+  } catch {
+    // 后台状态接口不可用时保持安静
+  } finally {
+    aiStatusLoading.value = false
+  }
+}
+
 function uploadImage(key: string) {
   const input = document.createElement('input')
   input.type = 'file'
@@ -340,7 +402,10 @@ function uploadImage(key: string) {
   input.click()
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  await loadAiStatus()
+})
 </script>
 
 <style scoped>
@@ -370,6 +435,13 @@ onMounted(load)
   gap: 12px;
   margin: 0 4px;
   flex-wrap: wrap;
+}
+.ai-test {
+  margin-top: 12px;
+}
+.ai-status-text {
+  font-size: 11px;
+  color: var(--a-muted-2);
 }
 .config-grid {
   display: grid;

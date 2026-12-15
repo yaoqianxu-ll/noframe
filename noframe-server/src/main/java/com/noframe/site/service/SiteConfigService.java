@@ -37,11 +37,13 @@ public class SiteConfigService {
     private static final String PUSH_GROUP = "push";
     private static final String OAUTH_GROUP = "oauth";
     private static final String PROXY_GROUP = "proxy";
+    private static final String AI_GROUP = "ai";
     private static final java.util.Set<String> SECRET_KEYS =
             java.util.Set.of("oss_access_key_secret", "mail_password",
                     "alert_webhook_url", "alert_webhook_secret",
                     "web_push_vapid_private_key", "oauth_github_client_secret", "oauth_gitee_client_secret",
-                    "oauth_google_client_secret", "oauth_qq_client_secret");
+                    "oauth_google_client_secret", "oauth_qq_client_secret",
+                    "ai_api_key", "ai_chat_api_key");
     private static final String MASK = "********";
 
     private final SysSiteConfigMapper configMapper;
@@ -61,7 +63,8 @@ public class SiteConfigService {
             if (STORAGE_GROUP.equals(config.getConfigGroup()) || MAIL_GROUP.equals(config.getConfigGroup())
                     || SECURITY_GROUP.equals(config.getConfigGroup()) || ALERT_GROUP.equals(config.getConfigGroup())
                     || NEWSLETTER_GROUP.equals(config.getConfigGroup()) || PUSH_GROUP.equals(config.getConfigGroup())
-                    || OAUTH_GROUP.equals(config.getConfigGroup()) || PROXY_GROUP.equals(config.getConfigGroup())) {
+                    || OAUTH_GROUP.equals(config.getConfigGroup()) || PROXY_GROUP.equals(config.getConfigGroup())
+                    || AI_GROUP.equals(config.getConfigGroup())) {
                 continue;
             }
             grouped.computeIfAbsent(config.getConfigGroup(), key -> new LinkedHashMap<>())

@@ -1,5 +1,6 @@
 package com.noframe.search.service;
 
+import com.noframe.ai.service.AiIndexService;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.note.mapper.BlogNoteMapper;
@@ -25,6 +26,8 @@ class SearchIndexServiceTest {
     @Mock
     private ObjectProvider<SearchDocumentMapper> mapperProvider;
     @Mock
+    private ObjectProvider<AiIndexService> aiIndexServiceProvider;
+    @Mock
     private SearchDocumentMapper searchDocumentMapper;
     @Mock
     private SearchDocumentAssembler assembler;
@@ -39,7 +42,7 @@ class SearchIndexServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SearchIndexService(mapperProvider, assembler, articleMapper, noteMapper, projectMapper);
+        service = new SearchIndexService(mapperProvider, aiIndexServiceProvider, assembler, articleMapper, noteMapper, projectMapper);
     }
 
     @Test
