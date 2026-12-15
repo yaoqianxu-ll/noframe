@@ -2,8 +2,8 @@
 const SHELL_CACHE = 'noframe-shell-v2'
 const STATIC_CACHE = 'noframe-static-v2'
 const PAGE_CACHE = 'noframe-pages-v2'
-const API_CACHE = 'noframe-api-v2'
-const CACHE_NAMES = [SHELL_CACHE, STATIC_CACHE, PAGE_CACHE, API_CACHE]
+const SITE_CONFIG_CACHE = 'noframe-site-config-v2'
+const CACHE_NAMES = [SHELL_CACHE, STATIC_CACHE, PAGE_CACHE, SITE_CONFIG_CACHE]
 
 const PRECACHE_URLS = [
   '/',
@@ -14,7 +14,7 @@ const PRECACHE_URLS = [
 ]
 
 // 仅缓存公开、非个性化的站点配置接口；聊天、通知、鉴权与后台接口永不缓存
-const API_CACHE_PATHS = [
+const SITE_CONFIG_PATHS = [
   /^\/api\/v1\/site\/(config|footer|nav-menus|banners)$/,
 ]
 
@@ -76,7 +76,7 @@ async function cacheFirst(request) {
 }
 
 async function networkFirstApi(request) {
-  const cache = await caches.open(API_CACHE)
+  const cache = await caches.open(SITE_CONFIG_CACHE)
   try {
     const response = await fetch(request)
     if (response.ok) {
@@ -109,7 +109,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.pathname.startsWith('/api/')) {
-    if (API_CACHE_PATHS.some((pattern) => pattern.test(url.pathname))) {
+    if (SITE_CONFIG_PATHS.some((pattern) => pattern.test(url.pathname))) {
       event.respondWith(networkFirstApi(request))
     }
     return

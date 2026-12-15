@@ -21,8 +21,8 @@ export interface LocalConversation {
   messages: LocalConversationMessage[];
 }
 
-const STORAGE_KEY = 'noframe_ai_workspace_conversations_v1';
-const LEGACY_STORAGE_KEY = 'noframe_ai_conversations_v1';
+const STORAGE_NAME = 'noframe_ai_workspace_conversations_v1';
+const LEGACY_STORAGE_NAME = 'noframe_ai_conversations_v1';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => (
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -116,7 +116,7 @@ const sanitizeConversations = (value: unknown): LocalConversation[] => {
 
 const readLegacyConversations = (): LocalConversation[] => {
   try {
-    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    const raw = localStorage.getItem(LEGACY_STORAGE_NAME);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     const rawConversations = Array.isArray(parsed)
@@ -178,7 +178,7 @@ const readLegacyConversations = (): LocalConversation[] => {
 export const getLocalConversations = (): LocalConversation[] => {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_NAME);
     if (raw) {
       const parsed = JSON.parse(raw) as unknown;
       const conversations = sanitizeConversations(
@@ -207,8 +207,8 @@ export const saveLocalConversations = (conversations: LocalConversation[]) => {
       .filter((item) => item.messages.length > 0)
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, 50);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ conversations: sorted }));
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.setItem(STORAGE_NAME, JSON.stringify({ conversations: sorted }));
+    localStorage.removeItem(LEGACY_STORAGE_NAME);
   } catch {
     // 存储空间不足或隐私模式下忽略
   }
