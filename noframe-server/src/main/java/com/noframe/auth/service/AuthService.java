@@ -190,6 +190,19 @@ public class AuthService {
         return issueToken(user, ip, userAgent, loginType);
     }
 
+    /**
+     * 第三方登录成功后的统一令牌签发（登录日志记录 GITHUB / GITEE 等类型）。
+     */
+    public LoginVO loginByOAuth(SysUser user, String loginType, String ip, String userAgent) {
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        return issueToken(user, ip, userAgent, loginType);
+    }
+
     public LoginVO loginByCode(CodeLoginRequest request, String ip, String userAgent) {
         emailCodeService.verifyCode(request.getEmail(), "LOGIN", request.getCode());
         SysUser user = userMapper.selectOne(new LambdaQueryWrapper<SysUser>()

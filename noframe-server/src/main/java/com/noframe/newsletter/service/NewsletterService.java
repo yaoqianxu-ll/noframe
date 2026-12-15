@@ -66,12 +66,19 @@ public class NewsletterService {
             return vo;
         }
         SysUser user = userMapper.selectById(userId);
-        if (user == null || !StringUtils.hasText(user.getEmail())) {
+        if (user == null) {
             return vo;
         }
         NewsletterSubscriber subscriber = subscriberMapper.selectOne(
                 new LambdaQueryWrapper<NewsletterSubscriber>()
-                        .eq(NewsletterSubscriber::getEmail, user.getEmail().trim().toLowerCase()));
+                        .eq(NewsletterSubscriber::getUserId, userId)
+                        .eq(NewsletterSubscriber::getStatus, 1)
+                        .orderByDesc(NewsletterSubscriber::getId)
+                        .last("LIMIT 1"));
+        if (subscriber == null && StringUtils.hasText(user.getEmail())) {
+            subscriber = subscriberMapper.selectOne(new LambdaQueryWrapper<NewsletterSubscriber>()
+                    .eq(NewsletterSubscriber::getEmail, user.getEmail().trim().toLowerCase()));
+        }
         if (subscriber != null) {
             vo.setSubscribed(subscriber.getStatus() != null && subscriber.getStatus() == 1);
             if (vo.isSubscribed()) {
@@ -94,7 +101,7 @@ public class NewsletterService {
         if (!email.matches(EMAIL_PATTERN) || email.length() > 128) {
             throw new BusinessException("邮箱格式不正确");
         }
-        Long linkedUserId = user != null && email.equalsIgnoreCase(user.getEmail().trim()) ? user.getId() : null;
+        Long linkedUserId = user == null ? null : user.getId();
         NewsletterSubscriber existing = subscriberMapper.selectOne(
                 new LambdaQueryWrapper<NewsletterSubscriber>().eq(NewsletterSubscriber::getEmail, email));
         LocalDateTime now = LocalDateTime.now();
@@ -115,7 +122,11 @@ public class NewsletterService {
             }
             subscriberMapper.updateById(existing);
         }
-        return status(userId);
+        NewsletterStatusVO vo = new NewsletterStatusVO();
+        vo.setEnabled(configService.settings().enabled());
+        vo.setSubscribed(true);
+        vo.setEmail(email);
+        return vo;
     }
 
     @Transactional
@@ -132,10 +143,17 @@ public class NewsletterService {
             if (user == null || !StringUtils.hasText(user.getEmail())) {
                 throw new BusinessException("当前账号未绑定邮箱");
             }
+            String accountEmail = user.getEmail().trim().toLowerCase();
+            String targetEmail = StringUtils.hasText(request.getEmail())
+                    ? request.getEmail().trim().toLowerCase() : accountEmail;
             subscriber = subscriberMapper.selectOne(new LambdaQueryWrapper<NewsletterSubscriber>()
-                    .eq(NewsletterSubscriber::getEmail, user.getEmail().trim().toLowerCase()));
+                    .eq(NewsletterSubscriber::getEmail, targetEmail));
             if (subscriber == null) {
                 return;
+            }
+            boolean ownLinked = subscriber.getUserId() != null && subscriber.getUserId().equals(userId);
+            if (!ownLinked && !targetEmail.equals(accountEmail)) {
+                throw new BusinessException(ResultCode.FORBIDDEN, "只能退订当前账号绑定的邮箱");
             }
         }
         if (subscriber == null) {
@@ -266,9 +284,12 @@ public class NewsletterService {
             return;
         }
         LocalDateTime now = LocalDateTime.now();
-        if (now.getDayOfWeek().getValue() != settings.weekday()
-                || now.getHour() != settings.hour()
-                || now.getMinute() != settings.minute()) {
+        if (now.getDayOfWeek().getValue() != settings.weekday()) {
+            return;
+        }
+        // 允许服务重启后在同一发送日内补发，sendWeekly 内部会按 6 天去重
+        if (now.getHour() < settings.hour()
+                || (now.getHour() == settings.hour() && now.getMinute() < settings.minute())) {
             return;
         }
         sendWeekly("SCHEDULED");

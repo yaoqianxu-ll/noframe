@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -196,5 +197,51 @@ class ArticleServiceTest {
         assertEquals(5L, collaboratorCaptor.getValue().getArticleId());
         assertEquals(7L, collaboratorCaptor.getValue().getUserId());
         assertEquals("OWNER", collaboratorCaptor.getValue().getRole());
+    }
+
+    @Test
+    void reviewPassWithFutureScheduleShouldWaitForScheduledPublish() {
+        BlogArticle article = new BlogArticle();
+        article.setId(6L);
+        article.setAuthorId(9L);
+        article.setTitle("预约文章");
+        article.setSlug("scheduled-post");
+        article.setStatus(0);
+        article.setReviewStatus(1);
+        article.setScheduledPublishTime(LocalDateTime.now().plusDays(1));
+        when(articleMapper.selectById(6L)).thenReturn(article);
+
+        service.review(6L, true, "通过", 99L);
+
+        ArgumentCaptor<BlogArticle> captor = ArgumentCaptor.forClass(BlogArticle.class);
+        verify(articleMapper).updateById(captor.capture());
+        BlogArticle updated = captor.getValue();
+        assertEquals(3, updated.getStatus());
+        assertEquals(2, updated.getReviewStatus());
+        assertEquals(null, updated.getPublishTime());
+        verify(eventPublisher, never()).publishEvent(any(ArticlePublishedEvent.class));
+        verify(notificationService).createBatch(argThat(ids -> ids.contains(9L)),
+                eq("ARTICLE_REVIEW"), eq("文章审核通过"),
+                contains("自动发布"), eq("ARTICLE"), eq(6L), eq("/studio/edit/6"));
+    }
+
+    @Test
+    void publishDueArticlesShouldPublishAndNotify() {
+        BlogArticle due = new BlogArticle();
+        due.setId(8L);
+        due.setAuthorId(9L);
+        due.setTitle("到期文章");
+        due.setSlug("due-post");
+        due.setStatus(3);
+        due.setScheduledPublishTime(LocalDateTime.now().minusMinutes(1));
+        due.setPublishLocation("江西");
+        when(articleMapper.selectList(any())).thenReturn(java.util.List.of(due));
+        when(articleMapper.update(isNull(), any())).thenReturn(1);
+
+        int count = service.publishDueArticles();
+
+        assertEquals(1, count);
+        verify(searchIndexService).syncArticleAfterCommit(8L);
+        verify(eventPublisher).publishEvent(any(ArticlePublishedEvent.class));
     }
 }

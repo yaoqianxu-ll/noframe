@@ -65,6 +65,8 @@
       </BaseButton>
     </form>
 
+    <OAuthButtons :redirect="redirectTarget" />
+
     <div class="mt-6 flex items-center justify-between text-xs text-paper/40">
       <RouterLink to="/register" class="link-underline hover:text-acid">注册账号</RouterLink>
       <RouterLink to="/register?mode=reset" class="link-underline hover:text-acid">忘记密码？</RouterLink>
@@ -73,17 +75,22 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AuthShell from '@/components/layout/AuthShell.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import OAuthButtons from '@/components/auth/OAuthButtons.vue'
 import { sendEmailCode } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const redirectTarget = computed(() => {
+  const value = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+  return value.startsWith('/') && !value.startsWith('//') ? value : '/'
+})
 
 const mode = ref<'password' | 'code'>('password')
 const tabs = [

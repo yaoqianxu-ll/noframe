@@ -53,6 +53,7 @@ const router = createRouter({
     },
     { path: '/login', name: 'login', component: () => import('@/views/auth/LoginView.vue') },
     { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue') },
+    { path: '/oauth/callback', name: 'oauth-callback', component: () => import('@/views/auth/OAuthCallbackView.vue') },
     { path: '/profile', name: 'profile', component: () => import('@/views/auth/ProfileView.vue') },
     {
       path: '/newsletter/unsubscribe',
@@ -110,6 +111,7 @@ router.afterEach((to) => {
     friends: '我的好友',
     'user-profile': '个人主页',
     'newsletter-unsubscribe': '退订周报',
+    'oauth-callback': '第三方登录',
   }
   const label = titles[String(to.name)] ?? ''
   document.title = label ? `${label} · ${base}` : base

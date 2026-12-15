@@ -43,4 +43,21 @@ class EmailTemplateRendererTest {
         assertTrue(content.html().contains("身份验证"));
         assertTrue(content.text().contains("000000"));
     }
+
+    @Test
+    void shouldRenderNewsletterDigest() {
+        var content = EmailTemplateRenderer.newsletter(
+                "本周精选",
+                "https://noframe.example.com",
+                java.util.List.of(new EmailTemplateRenderer.DigestArticle(
+                        "文章 A", "摘要 B", "https://noframe.example.com/journal/post-a", "2026-12-14 09:00")),
+                "https://noframe.example.com/newsletter/unsubscribe?token=abc");
+        assertTrue(content.subject().contains("本周精选"));
+        assertTrue(content.text().contains("文章 A"));
+        assertTrue(content.text().contains("/journal/post-a"));
+        assertTrue(content.html().contains("文章 A"));
+        assertTrue(content.html().contains("摘要 B"));
+        assertTrue(content.html().contains("退订"));
+        assertFalse(content.html().contains("{{"));
+    }
 }

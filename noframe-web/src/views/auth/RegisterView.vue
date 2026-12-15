@@ -61,6 +61,8 @@
       </BaseButton>
     </form>
 
+    <OAuthButtons v-if="!isResetMode" redirect="/" />
+
     <p class="mt-6 text-xs text-paper/40">
       已有账号？
       <RouterLink to="/login" class="link-underline text-paper/70 hover:text-acid">返回登录</RouterLink>
@@ -74,6 +76,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AuthShell from '@/components/layout/AuthShell.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import OAuthButtons from '@/components/auth/OAuthButtons.vue'
 import { resetPassword, sendEmailCode } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'

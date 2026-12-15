@@ -67,6 +67,14 @@
                 <n-button :loading="generatingPushKeys" @click="generatePushKeysAction">生成 VAPID 密钥</n-button>
               </div>
             </div>
+            <div v-if="group.key === 'oauth'" class="storage-hint">
+              GitHub / Gitee OAuth 应用回调地址请分别填写
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>
+              与
+              <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>。
+              在对应开放平台创建 OAuth 应用后填写 Client ID / Client Secret；Secret 不会回显，留空表示不修改。
+              启用且配置完整后，前台登录 / 注册页会显示对应第三方登录按钮。
+            </div>
             <div class="config-grid">
               <div v-for="item in grouped[group.key] || []" :key="item.configKey" class="config-item">
                 <div class="config-label">
@@ -161,6 +169,7 @@ const groupOrder = [
   { key: 'mail', label: '邮件配置' },
   { key: 'newsletter', label: '周报配置' },
   { key: 'push', label: '推送配置' },
+  { key: 'oauth', label: '第三方登录' },
   { key: 'storage', label: '存储配置' },
   { key: 'alert', label: '告警配置' },
   { key: 'other', label: '其他配置' },

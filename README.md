@@ -307,11 +307,11 @@ noframe/
 
 #### P1 · 内容与创作体验
 
-- [ ] 文章版本历史与定时发布：草稿自动保存、版本 diff / 回滚、预约发布
-- [ ] Markdown 增强：KaTeX 公式、Mermaid 图表、图片压缩转 WebP、代码块复制与行高亮
-- [ ] 订阅闭环：Newsletter 周报（邮件 + RabbitMQ 异步投递）、PWA Web Push
-- [ ] 阅读数据：完读率 / 阅读时长、相关文章推荐、热门排行
-- [ ] 第三方登录：GitHub / Gitee OAuth
+- [x] 文章版本历史与定时发布：草稿自动保存、版本 diff / 回滚、预约发布
+- [x] Markdown 增强：KaTeX 公式、Mermaid 图表、图片压缩转 WebP、代码块复制与行高亮
+- [x] 订阅闭环：Newsletter 周报（邮件 + RabbitMQ 异步投递）、PWA Web Push
+- [x] 阅读数据：完读率 / 阅读时长、相关文章推荐、热门排行
+- [x] 第三方登录：GitHub / Gitee OAuth
 
 #### P2 · 实验室气质
 

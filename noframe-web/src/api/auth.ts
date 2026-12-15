@@ -19,6 +19,24 @@ export interface LoginVO {
   token: string
   tokenName: string
   user: UserVO
+  require2fa?: boolean
+  challengeToken?: string
+  challengeExpiresIn?: number
+}
+
+export interface OAuthProviderVO {
+  provider: 'GITHUB' | 'GITEE'
+  name: string
+}
+
+export interface OAuthAuthorizeVO {
+  provider: string
+  authorizeUrl: string
+}
+
+export interface OAuthExchangeVO {
+  session: LoginVO
+  redirect: string
 }
 
 export interface LoginLogVO {
@@ -69,6 +87,25 @@ export function loginByPassword(data: { account: string; password: string }) {
 
 export function loginByCode(data: { email: string; code: string }) {
   return request<LoginVO>({ url: '/auth/login/code', method: 'POST', data })
+}
+
+export function getOAuthProviders() {
+  return request<OAuthProviderVO[]>({ url: '/auth/oauth/providers' })
+}
+
+export function getOAuthAuthorizeUrl(provider: string, redirect?: string) {
+  return request<OAuthAuthorizeVO>({
+    url: `/auth/oauth/${provider.toLowerCase()}/authorize`,
+    params: { redirect },
+  })
+}
+
+export function exchangeOAuthCode(code: string) {
+  return request<OAuthExchangeVO>({
+    url: '/auth/oauth/exchange',
+    method: 'POST',
+    data: { code },
+  })
 }
 
 export function getMe() {

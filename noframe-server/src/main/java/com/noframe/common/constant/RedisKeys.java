@@ -97,4 +97,14 @@ public final class RedisKeys {
     public static String adminTotpLoginAttempts(String token) {
         return "noframe:auth:2fa:login:attempts:" + token;
     }
+
+    /** 第三方登录 OAuth state 防 CSRF 缓存 */
+    public static String oauthState(String state) {
+        return "noframe:oauth:state:" + state;
+    }
+
+    /** 第三方登录一次性交换码 */
+    public static String oauthExchangeCode(String code) {
+        return "noframe:oauth:code:" + code;
+    }
 }

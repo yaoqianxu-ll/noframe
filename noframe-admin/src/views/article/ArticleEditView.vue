@@ -7,7 +7,8 @@
         <p class="page-desc">{{ isEdit ? `正在编辑：${form.title || '未命名'}` : 'Markdown 写作，支持代码高亮与实时预览。' }}</p>
       </div>
       <div class="head-actions">
-        <span v-if="autoSavedAt" class="auto-saved">已自动保存 {{ autoSavedAt }}</span>
+        <span v-if="autoSaving" class="auto-saved">自动保存中…</span>
+        <span v-else-if="autoSavedAt" class="auto-saved">已自动保存 {{ autoSavedAt }}</span>
         <n-button :loading="saving" @click="save(0)">存为草稿</n-button>
         <n-button type="primary" :loading="saving" @click="save(form.status === 3 ? 3 : 1)">
           {{ form.status === 3 ? '预约发布' : '发布文章' }}
@@ -202,6 +203,7 @@ const saving = ref(false)
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
 const autoSavedAt = ref('')
+const autoSaving = ref(false)
 const versionsOpen = ref(false)
 const versionsLoading = ref(false)
 const versions = ref<ArticleVersionVO[]>([])
@@ -352,10 +354,10 @@ async function save(status: number) {
 }
 
 async function autoSaveDraft() {
-  if (!articleId.value || loading.value || saving.value || autoSavedAt.value === 'saving') return
+  if (!articleId.value || loading.value || saving.value || autoSaving.value) return
   if (form.status !== 0 || !form.title.trim()) return
   if (currentSnapshot() === lastSavedSnapshot) return
-  autoSavedAt.value = 'saving'
+  autoSaving.value = true
   try {
     const article = await updateArticle(articleId.value, {
       ...form,
@@ -366,9 +368,12 @@ async function autoSaveDraft() {
     })
     if (!form.slug && article.slug) form.slug = article.slug
     lastSavedSnapshot = currentSnapshot()
-    autoSavedAt.value = formatTime(new Date().toISOString().replace('T', ' ').slice(0, 19))
+    const now = new Date()
+    autoSavedAt.value = formatTime(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`)
   } catch {
     autoSavedAt.value = ''
+  } finally {
+    autoSaving.value = false
   }
 }
 
