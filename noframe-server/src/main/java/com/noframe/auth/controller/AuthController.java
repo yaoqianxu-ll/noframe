@@ -10,6 +10,7 @@ import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
 import com.noframe.auth.dto.SendCodeRequest;
+import com.noframe.auth.dto.SetPasswordRequest;
 import com.noframe.auth.dto.TwoFactorLoginRequest;
 import com.noframe.auth.dto.TwoFactorRecoverySendRequest;
 import com.noframe.auth.dto.TwoFactorRecoveryVerifyRequest;
@@ -137,6 +138,14 @@ public class AuthController {
     public Result<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(request);
         return Result.ok();
+    }
+
+    @PostMapping("/password/set")
+    @SaCheckLogin
+    @RateLimit(key = "auth:set-password", limit = 5, windowSeconds = 60, byUser = true)
+    @Operation(summary = "通过绑定邮箱验证码设置或重设登录密码")
+    public Result<UserVO> setPassword(@Valid @RequestBody SetPasswordRequest request) {
+        return Result.ok(authService.setPassword(request));
     }
 
     @PostMapping("/logout")

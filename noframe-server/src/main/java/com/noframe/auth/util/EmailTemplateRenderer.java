@@ -184,6 +184,8 @@ public final class EmailTemplateRenderer {
                     "使用以下验证码完成新邮箱绑定。", "更换邮箱");
             case "USERNAME" -> new SceneContent("修改登录用户名", "UPDATE YOUR IDENTITY",
                     "使用以下验证码修改登录用户名。", "修改用户名");
+            case "PASSWORD" -> new SceneContent("设置登录密码", "SET YOUR PASSWORD",
+                    "使用以下验证码为当前账号设置登录密码。", "设置登录密码");
             case "TWO_FACTOR" -> new SceneContent("重置两步验证", "RECOVER YOUR ACCESS",
                     "使用以下验证码关闭两步验证并重新登录。", "重置两步验证");
             default -> new SceneContent("身份验证", "VERIFY YOUR IDENTITY",

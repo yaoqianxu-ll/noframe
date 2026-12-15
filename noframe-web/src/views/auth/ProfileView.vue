@@ -105,18 +105,71 @@
             </div>
           </form>
 
-          <h2 class="mb-6 mt-14 font-display text-2xl font-semibold">修改密码</h2>
-          <form class="space-y-5" @submit.prevent="savePassword">
+          <h2 class="mb-4 mt-14 font-display text-2xl font-semibold">
+            {{ !hasPassword || passwordMode === 'code' ? '设置登录密码' : '修改密码' }}
+          </h2>
+          <p v-if="!hasPassword" class="mb-5 max-w-xl text-xs leading-relaxed text-fog">
+            当前账号通过第三方登录创建，尚未设置登录密码。验证绑定邮箱后即可设置密码，设置完成后可以使用邮箱 / 用户名 + 密码登录。
+          </p>
+
+          <form v-if="!hasPassword || passwordMode === 'code'" class="space-y-5" @submit.prevent="savePasswordByCode">
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">邮箱验证码</label>
+              <div class="flex gap-3">
+                <BaseInput v-model="passwordCodeForm.code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" />
+                <button
+                  type="button"
+                  class="h-12 shrink-0 whitespace-nowrap border border-paper/15 px-4 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors hover:border-acid hover:text-acid disabled:opacity-40"
+                  :disabled="passwordCountdown > 0"
+                  @click="sendPasswordCode"
+                >
+                  {{ passwordCountdown > 0 ? `${passwordCountdown}s` : '获取验证码' }}
+                </button>
+              </div>
+              <p v-if="auth.user?.email" class="mt-2 text-[11px] text-paper/35">验证码将发送至绑定邮箱 {{ auth.user.email }}</p>
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">新密码</label>
+              <BaseInput v-model="passwordCodeForm.newPassword" type="password" placeholder="至少 8 位" autocomplete="new-password" />
+            </div>
+            <div>
+              <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">确认新密码</label>
+              <BaseInput v-model="passwordCodeForm.confirmPassword" type="password" autocomplete="new-password" />
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <BaseButton type="submit" variant="outline" :loading="savingPassword">
+                {{ hasPassword ? '更新密码' : '设置密码' }}
+              </BaseButton>
+              <button
+                v-if="hasPassword"
+                type="button"
+                class="link-underline text-xs text-paper/45 hover:text-acid"
+                @click="passwordMode = 'old'; passwordMessage = ''; passwordError = false"
+              >
+                使用原密码修改
+              </button>
+              <span v-if="passwordMessage" class="text-xs" :class="passwordError ? 'text-ember' : 'text-acid'">{{ passwordMessage }}</span>
+            </div>
+          </form>
+
+          <form v-else class="space-y-5" @submit.prevent="savePassword">
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">原密码</label>
               <BaseInput v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" />
             </div>
             <div>
               <label class="mb-2 block font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">新密码</label>
-              <BaseInput v-model="passwordForm.newPassword" type="password" autocomplete="new-password" />
+              <BaseInput v-model="passwordForm.newPassword" type="password" placeholder="至少 8 位" autocomplete="new-password" />
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-4">
               <BaseButton type="submit" variant="outline" :loading="savingPassword">更新密码</BaseButton>
+              <button
+                type="button"
+                class="link-underline text-xs text-paper/45 hover:text-acid"
+                @click="passwordMode = 'code'; passwordMessage = ''; passwordError = false"
+              >
+                没有原密码？用邮箱验证码设置
+              </button>
               <span v-if="passwordMessage" class="text-xs" :class="passwordError ? 'text-ember' : 'text-acid'">{{ passwordMessage }}</span>
             </div>
           </form>
@@ -538,7 +591,7 @@
 </style>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowUpRight, Camera, Monitor, Smartphone, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -546,7 +599,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import SubscriptionPanel from '@/components/SubscriptionPanel.vue'
-import { changeEmail, changePassword, changeUsername, getMyDevices, sendEmailCode, updateProfile, type LoginDeviceVO } from '@/api/auth'
+import { changeEmail, changePassword, changeUsername, getMyDevices, sendEmailCode, setPassword, updateProfile, type LoginDeviceVO } from '@/api/auth'
 import { uploadAvatar } from '@/api/avatar'
 import { getMyFavorites } from '@/api/interaction'
 import {
@@ -572,6 +625,14 @@ const uploadingAvatar = ref(false)
 const avatarMessage = ref('')
 const avatarError = ref(false)
 const passwordForm = reactive({ oldPassword: '', newPassword: '' })
+const passwordCodeForm = reactive({ code: '', newPassword: '', confirmPassword: '' })
+const passwordMode = ref<'old' | 'code'>('old')
+const passwordCountdown = ref(0)
+let passwordTimer: ReturnType<typeof setInterval> | undefined
+const hasPassword = computed(() => auth.user?.passwordSet !== false)
+watch(() => auth.user?.passwordSet, (value) => {
+  passwordMode.value = value === false ? 'code' : 'old'
+}, { immediate: true })
 const usernameForm = reactive({ username: auth.user?.username || '', code: '' })
 const savingUsername = ref(false)
 const usernameMessage = ref('')
@@ -924,9 +985,73 @@ async function detectDevice() {
   }
 }
 
+async function sendPasswordCode() {
+  passwordMessage.value = ''
+  passwordError.value = false
+  const email = auth.user?.email
+  if (!email) {
+    passwordError.value = true
+    passwordMessage.value = '当前账号未绑定邮箱'
+    return
+  }
+  try {
+    await sendEmailCode(email, 'PASSWORD')
+    passwordMessage.value = '验证码已发送至绑定邮箱'
+    passwordCountdown.value = 60
+    passwordTimer = setInterval(() => {
+      passwordCountdown.value -= 1
+      if (passwordCountdown.value <= 0 && passwordTimer) clearInterval(passwordTimer)
+    }, 1000)
+  } catch (e) {
+    passwordError.value = true
+    passwordMessage.value = (e as Error).message
+  }
+}
+
+async function savePasswordByCode() {
+  passwordMessage.value = ''
+  passwordError.value = false
+  const code = passwordCodeForm.code.trim()
+  if (!/^\d{6}$/.test(code)) {
+    passwordError.value = true
+    passwordMessage.value = '请输入 6 位邮箱验证码'
+    return
+  }
+  if (passwordCodeForm.newPassword.length < 8 || passwordCodeForm.newPassword.length > 32) {
+    passwordError.value = true
+    passwordMessage.value = '密码长度需在 8 到 32 位之间'
+    return
+  }
+  if (passwordCodeForm.newPassword !== passwordCodeForm.confirmPassword) {
+    passwordError.value = true
+    passwordMessage.value = '两次输入的密码不一致'
+    return
+  }
+  savingPassword.value = true
+  try {
+    await setPassword({ code, newPassword: passwordCodeForm.newPassword })
+    await auth.fetchMe()
+    passwordCodeForm.code = ''
+    passwordCodeForm.newPassword = ''
+    passwordCodeForm.confirmPassword = ''
+    passwordMode.value = 'old'
+    passwordMessage.value = '登录密码已设置，现在可以使用密码登录'
+  } catch (e) {
+    passwordError.value = true
+    passwordMessage.value = (e as Error).message
+  } finally {
+    savingPassword.value = false
+  }
+}
+
 async function savePassword() {
   passwordMessage.value = ''
   passwordError.value = false
+  if (passwordForm.newPassword.length < 8 || passwordForm.newPassword.length > 32) {
+    passwordError.value = true
+    passwordMessage.value = '密码长度需在 8 到 32 位之间'
+    return
+  }
   savingPassword.value = true
   try {
     await changePassword({ ...passwordForm })
@@ -1013,6 +1138,7 @@ onBeforeUnmount(() => {
   document.body.style.overflow = ''
   if (emailTimer) clearInterval(emailTimer)
   if (usernameTimer) clearInterval(usernameTimer)
+  if (passwordTimer) clearInterval(passwordTimer)
   if (devicesTimer) clearInterval(devicesTimer)
 })
 </script>

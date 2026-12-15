@@ -12,6 +12,7 @@ import com.noframe.auth.dto.CodeLoginRequest;
 import com.noframe.auth.dto.PasswordLoginRequest;
 import com.noframe.auth.dto.RegisterRequest;
 import com.noframe.auth.dto.ResetPasswordRequest;
+import com.noframe.auth.dto.SetPasswordRequest;
 import com.noframe.auth.dto.TwoFactorLoginRequest;
 import com.noframe.auth.dto.TwoFactorRecoveryVerifyRequest;
 import com.noframe.auth.dto.UpdateProfileRequest;
@@ -70,6 +71,7 @@ public class AuthService {
         user.setUsername(username);
         user.setEmail(request.getEmail().trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordSet(1);
         String nickname = request.getNickname();
         user.setNickname(nickname == null || nickname.isBlank() ? username : nickname.trim());
         user.setAvatar("");
@@ -181,6 +183,9 @@ public class AuthService {
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             saveLoginLog(user == null ? null : user.getId(), account, ip, userAgent,
                     loginType, false, errorMessage);
+            if (user != null && user.getPasswordSet() != null && user.getPasswordSet() == 0) {
+                throw new BusinessException(ResultCode.UNAUTHORIZED, "该账号尚未设置登录密码，请使用邮箱验证码或第三方登录");
+            }
             throw new BusinessException(ResultCode.UNAUTHORIZED, errorMessage);
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
@@ -242,7 +247,8 @@ public class AuthService {
         }
         userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, user.getId())
-                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword())));
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword()))
+                .set(SysUser::getPasswordSet, 1));
         loginDeviceService.markAllLogout(user.getId());
         StpUtil.logout(user.getId());
     }
@@ -253,6 +259,9 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
         }
+        if (user.getPasswordSet() != null && user.getPasswordSet() == 0) {
+            throw new BusinessException("当前账号尚未设置登录密码，请通过邮箱验证码设置密码");
+        }
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
             throw new BusinessException("原密码不正确");
         }
@@ -261,7 +270,31 @@ public class AuthService {
         }
         userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, userId)
-                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword())));
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword()))
+                .set(SysUser::getPasswordSet, 1));
+    }
+
+    /**
+     * 通过绑定邮箱验证码设置 / 重设登录密码（适用于第三方登录创建的账号或忘记原密码）。
+     */
+    public UserVO setPassword(SetPasswordRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在");
+        }
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            throw new BusinessException("当前账号未绑定邮箱，无法通过验证码设置密码");
+        }
+        emailCodeService.verifyCode(user.getEmail().trim().toLowerCase(), "PASSWORD", request.getCode());
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new BusinessException("新密码不能与原密码相同");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword()))
+                .set(SysUser::getPasswordSet, 1));
+        return me();
     }
 
     public UserVO me() {
@@ -391,6 +424,7 @@ public class AuthService {
         vo.setBio(user.getBio());
         vo.setStatus(user.getStatus());
         vo.setTotpEnabled(twoFactorService.isEnabled(user));
+        vo.setPasswordSet(user.getPasswordSet() == null || user.getPasswordSet() == 1);
         vo.setLastLoginTime(user.getLastLoginTime());
         vo.setCreateTime(user.getCreateTime());
         vo.setRoles(roleMapper.selectByUserId(user.getId()).stream().map(SysRole::getCode).toList());

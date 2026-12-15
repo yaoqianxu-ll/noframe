@@ -11,6 +11,7 @@ export interface UserVO {
   bio: string
   status: number
   roles: string[]
+  passwordSet?: boolean
   lastLoginTime?: string
   createTime?: string
 }
@@ -73,7 +74,7 @@ export function getMyDevices() {
   return request<LoginDeviceVO[]>({ url: '/auth/devices' })
 }
 
-export function sendEmailCode(email: string, scene: 'REGISTER' | 'LOGIN' | 'RESET' | 'CHANGE' | 'USERNAME') {
+export function sendEmailCode(email: string, scene: 'REGISTER' | 'LOGIN' | 'RESET' | 'CHANGE' | 'USERNAME' | 'PASSWORD') {
   return request<void>({ url: '/auth/email/send-code', method: 'POST', data: { email, scene } })
 }
 
@@ -126,6 +127,10 @@ export function changeUsername(data: { username: string; code: string }) {
 
 export function changePassword(data: { oldPassword: string; newPassword: string }) {
   return request<void>({ url: '/auth/password/change', method: 'POST', data })
+}
+
+export function setPassword(data: { code: string; newPassword: string }) {
+  return request<UserVO>({ url: '/auth/password/set', method: 'POST', data })
 }
 
 export function resetPassword(data: { email: string; code: string; newPassword: string }) {

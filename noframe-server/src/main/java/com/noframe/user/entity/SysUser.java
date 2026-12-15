@@ -22,6 +22,9 @@ public class SysUser extends BaseEntity {
 
     private String password;
 
+    /** 是否已设置可用登录密码：1 是，0 否（第三方登录自动创建） */
+    private Integer passwordSet;
+
     private String nickname;
 
     private String avatar;

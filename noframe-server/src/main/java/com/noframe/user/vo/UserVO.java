@@ -35,6 +35,9 @@ public class UserVO {
 
     private Boolean totpEnabled;
 
+    /** 是否已设置可用登录密码（第三方登录自动创建的账号为 false） */
+    private Boolean passwordSet;
+
     private LocalDateTime lastLoginTime;
 
     private LocalDateTime createTime;

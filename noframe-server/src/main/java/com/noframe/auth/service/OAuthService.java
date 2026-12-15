@@ -224,6 +224,7 @@ public class OAuthService {
         user.setUsername(generateUsername(provider, profile.loginName()));
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+        user.setPasswordSet(0);
         String nickname = StringUtils.hasText(profile.nickname()) ? profile.nickname().trim()
                 : (StringUtils.hasText(profile.loginName()) ? profile.loginName() : provider + " 用户");
         user.setNickname(truncate(nickname, 64));
