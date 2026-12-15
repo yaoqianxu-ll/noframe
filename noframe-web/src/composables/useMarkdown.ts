@@ -1,7 +1,9 @@
 import { computed, type Ref } from 'vue'
-import { marked } from 'marked'
+import { Marked } from 'marked'
 import hljs from 'highlight.js/lib/common'
 import DOMPurify from 'dompurify'
+import markedKatex from 'marked-katex-extension'
+import { useSiteStore } from '@/stores/site'
 
 export interface TocItem {
   id: string
@@ -9,19 +11,100 @@ export interface TocItem {
   level: number
 }
 
-marked.setOptions({
-  gfm: true,
-  breaks: false,
-})
-
-const renderer = new marked.Renderer()
-renderer.code = ({ text, lang }) => {
-  const language = lang && hljs.getLanguage(lang) ? lang : 'plaintext'
-  const highlighted = hljs.highlight(text, { language }).value
-  return `<pre><code class="hljs language-${language}">${highlighted}</code></pre>`
+interface MarkdownFeatures {
+  katex: boolean
+  mermaid: boolean
+  codeCopy: boolean
+  lineHighlight: boolean
 }
 
-marked.use({ renderer })
+const DEFAULT_FEATURES: MarkdownFeatures = {
+  katex: true,
+  mermaid: true,
+  codeCopy: true,
+  lineHighlight: true,
+}
+
+function features(): MarkdownFeatures {
+  try {
+    const site = useSiteStore()
+    const content = site.config?.content || {}
+    return {
+      katex: content.markdown_katex_enabled !== 'false',
+      mermaid: content.markdown_mermaid_enabled !== 'false',
+      codeCopy: content.markdown_code_copy_enabled !== 'false',
+      lineHighlight: content.markdown_line_highlight_enabled !== 'false',
+    }
+  } catch {
+    return DEFAULT_FEATURES
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * 将 highlight.js 输出拆分为独立行，补齐跨行 span，保证每行 HTML 合法。
+ */
+function wrapCodeLines(html: string, lineHighlight: boolean): string {
+  if (!lineHighlight) {
+    return `<span class="code-line">${html || ' '}</span>`
+  }
+  const stack: string[] = []
+  return html.split('\n').map((line) => {
+    const prefix = stack.join('')
+    const regex = /<span[^>]*>|<\/span>/g
+    let match: RegExpExecArray | null
+    while ((match = regex.exec(line)) !== null) {
+      if (match[0] === '</span>') {
+        stack.pop()
+      } else {
+        stack.push(match[0])
+      }
+    }
+    const suffix = '</span>'.repeat(stack.length)
+    return `<span class="code-line">${prefix}${line || ' '}${suffix}</span>`
+  }).join('\n')
+}
+
+function createMarked(feature: MarkdownFeatures): Marked {
+  const instance = new Marked({
+    gfm: true,
+    breaks: false,
+  })
+  if (feature.katex) {
+    instance.use(markedKatex({
+      throwOnError: false,
+      nonStandard: true,
+      output: 'html',
+    }))
+  }
+  instance.use({
+    renderer: {
+      code({ text, lang }) {
+        const rawLang = (lang || '').trim().split(/\s+/)[0]?.toLowerCase() || ''
+        if (rawLang === 'mermaid' && feature.mermaid) {
+          return `<div class="mermaid-block"><pre class="mermaid-source">${escapeHtml(text)}</pre><div class="mermaid-target"></div></div>`
+        }
+        const language = rawLang && hljs.getLanguage(rawLang) ? rawLang : 'plaintext'
+        const highlighted = hljs.highlight(text, { language, ignoreIllegals: true }).value
+        const lines = wrapCodeLines(highlighted, feature.lineHighlight)
+        const toolbar = feature.codeCopy
+          ? `<div class="code-block-head"><span class="code-lang">${language}</span><button type="button" class="code-copy">复制</button></div>`
+          : ''
+        const lineClass = feature.lineHighlight ? ' line-numbers' : ''
+        return `<div class="code-block">${toolbar}<pre class="${lineClass.trim()}"><code class="hljs language-${language}">${lines}</code></pre></div>`
+      },
+    },
+  })
+  return instance
+}
 
 function slugifyHeading(text: string): string {
   return text
@@ -32,8 +115,24 @@ function slugifyHeading(text: string): string {
     .replace(/\s+/g, '-')
 }
 
+const PURIFY_CONFIG = {
+  ADD_TAGS: [
+    'annotation', 'semantics', 'math', 'mrow', 'mi', 'mo', 'mn', 'ms', 'mtext', 'mspace', 'mstyle',
+    'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mtable', 'mtr', 'mtd', 'merror', 'mpadded',
+    'mphantom', 'menclose', 'mglyph', 'munder', 'mover', 'munderover', 'svg', 'path', 'line', 'g', 'rect',
+  ],
+  ADD_ATTR: [
+    'id', 'target', 'rel', 'encoding', 'xmlns', 'mathvariant', 'stretchy', 'fence', 'separator',
+    'lspace', 'rspace', 'displaystyle', 'scriptlevel', 'accent', 'accentunder', 'columnalign',
+    'columnspacing', 'rowspacing', 'columnlines', 'rowlines', 'frame', 'framespacing', 'equalrows',
+    'equalcolumns', 'linethickness', 'mathcolor', 'mathbackground', 'mathsize', 'movablelimits',
+    'symmetric', 'largeop', 'minsize', 'maxsize', 'viewBox', 'd', 'fill', 'stroke', 'stroke-width',
+  ],
+}
+
 /**
  * Markdown 渲染 + 目录提取 + XSS 净化。
+ * 支持 KaTeX、Mermaid、代码块复制与行高亮，功能开关来自管理端「内容增强」配置。
  */
 export function useMarkdown(source: Ref<string | undefined>) {
   const toc = computed<TocItem[]>(() => {
@@ -54,7 +153,8 @@ export function useMarkdown(source: Ref<string | undefined>) {
 
   const html = computed(() => {
     const text = source.value || ''
-    const raw = marked.parse(text, { async: false }) as string
+    const feature = features()
+    const raw = createMarked(feature).parse(text, { async: false }) as string
     // 为标题生成锚点 id
     const withAnchors = raw.replace(/<h([23])>(.*?)<\/h\1>/g, (_m, level, inner) => {
       const plain = String(inner).replace(/<[^>]+>/g, '')
@@ -63,9 +163,7 @@ export function useMarkdown(source: Ref<string | undefined>) {
     })
     // 文章中的链接一律新窗口打开，避免读者离开当前阅读页
     const withLinks = withAnchors.replace(/<a\s/gi, '<a target="_blank" rel="noopener noreferrer" ')
-    return DOMPurify.sanitize(withLinks, {
-      ADD_ATTR: ['id', 'target', 'rel'],
-    })
+    return DOMPurify.sanitize(withLinks, PURIFY_CONFIG)
   })
 
   return { html, toc }

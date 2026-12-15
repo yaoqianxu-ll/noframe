@@ -11,9 +11,23 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { MdEditor, type ToolbarNames } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import { useAdminThemeStore } from '@/stores/theme'
+
+onMounted(async () => {
+  const win = window as unknown as { mermaid?: unknown }
+  if (!win.mermaid) {
+    try {
+      const { default: mermaid } = await import('mermaid')
+      win.mermaid = mermaid
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
+    } catch {
+      // 图表库加载失败不影响编辑器
+    }
+  }
+})
 
 const theme = useAdminThemeStore()
 

@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { request } from './http'
 import type { ArticleVO, CategoryVO, TagVO } from './content'
+import { useSiteStore } from '@/stores/site'
+import { compressImageToWebp, optionsFromConfig } from '@/utils/imageCompress'
 
 export interface StudioArticleVO extends ArticleVO {
   reviewStatus: number
@@ -183,20 +185,28 @@ export function completeUpload(ticket: string) {
 }
 
 export async function uploadFile(file: File, category = 'article', business = ''): Promise<FileVO> {
+  let target = file
+  try {
+    const site = useSiteStore()
+    if (!site.loaded) await site.ensureLoaded().catch(() => undefined)
+    target = await compressImageToWebp(file, optionsFromConfig(site.config.content))
+  } catch {
+    target = file
+  }
   const policy = await createUploadPolicy({
-    fileName: file.name,
-    fileType: file.type || 'application/octet-stream',
-    fileSize: file.size,
+    fileName: target.name,
+    fileType: target.type || 'application/octet-stream',
+    fileSize: target.size,
     category,
     business,
   })
   const form = new FormData()
   if (policy.provider === 'oss') {
     Object.entries(policy.fields).forEach(([key, value]) => form.append(key, value))
-    form.append('file', file)
+    form.append('file', target)
   } else {
     form.append('ticket', policy.ticket)
-    form.append('file', file)
+    form.append('file', target)
   }
   if (policy.provider === 'local') {
     const token = localStorage.getItem('noframe_token')

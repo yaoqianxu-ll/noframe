@@ -1,8 +1,13 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
 import App from './App.vue'
 import router from './router'
 import './styles/main.css'
+
+// md-editor-v3 预览优先使用全局 katex，避免运行时从 CDN 拉取（mermaid 由编辑器按需加载）
+;(window as unknown as { katex?: unknown }).katex = katex
 
 const app = createApp(App)
 app.use(createPinia())

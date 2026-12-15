@@ -87,7 +87,7 @@
       </div>
 
       <div class="article-layout container-nf">
-        <div class="article-content prose-noframe" v-html="html" />
+        <div ref="contentEl" class="article-content prose-noframe" v-html="html" @click="handleContentClick" />
 
         <aside v-if="toc.length" class="article-toc">
           <p class="toc-title">CONTENTS</p>
@@ -185,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
@@ -212,6 +212,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatNumber } from '@/lib/utils'
+import { renderMermaidBlocks } from '@/utils/mermaid'
 
 const route = useRoute()
 const router = useRouter()
@@ -235,7 +236,33 @@ const profileUserId = ref<number | null>(null)
 const editorCollaborators = computed(() => collaborators.value.filter((person) => person.role !== 'OWNER'))
 
 const contentRef = computed(() => article.value?.content)
+const contentEl = ref<HTMLElement | null>(null)
 const { html, toc } = useMarkdown(contentRef)
+
+watch(html, async () => {
+  await nextTick()
+  await renderMermaidBlocks(contentEl.value)
+}, { flush: 'post' })
+
+async function handleContentClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  const button = target?.closest<HTMLButtonElement>('.code-copy')
+  if (!button) return
+  const code = button.closest('.code-block')?.querySelector('pre code')?.textContent ?? ''
+  try {
+    await navigator.clipboard.writeText(code)
+    button.textContent = '已复制'
+    button.classList.add('copied')
+    window.setTimeout(() => {
+      if (button.isConnected) {
+        button.textContent = '复制'
+        button.classList.remove('copied')
+      }
+    }, 1600)
+  } catch {
+    button.textContent = '复制失败'
+  }
+}
 
 function openShare() {
   if (!auth.isLoggedIn) {

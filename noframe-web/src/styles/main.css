@@ -263,6 +263,90 @@ html.theme-transition *::after {
   @apply bg-transparent p-0 text-[13px] leading-relaxed;
   color: rgb(var(--code-text-rgb));
 }
+.prose-noframe .code-block {
+  @apply my-8 overflow-hidden rounded-xl border border-paper/10;
+  background: rgb(var(--code-bg-rgb));
+}
+.prose-noframe .code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.prose-noframe .code-copy {
+  border: 1px solid rgb(var(--paper-rgb) / 0.18);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.6);
+  transition: color 0.2s, border-color 0.2s;
+}
+.prose-noframe .code-copy:hover,
+.prose-noframe .code-copy.copied {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.5);
+}
+.prose-noframe .code-block pre {
+  @apply m-0 rounded-none border-0 p-4;
+  background: transparent;
+}
+.prose-noframe .code-block pre code {
+  display: block;
+  counter-reset: code-line;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.prose-noframe .code-line {
+  display: block;
+  padding: 0 6px;
+  margin: 0 -6px;
+  border-radius: 3px;
+  transition: background 0.15s;
+}
+.prose-noframe .code-line:hover {
+  background: rgb(var(--paper-rgb) / 0.06);
+}
+.prose-noframe .line-numbers .code-line::before {
+  counter-increment: code-line;
+  content: counter(code-line);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 1em;
+  text-align: right;
+  color: rgb(var(--paper-rgb) / 0.22);
+  user-select: none;
+}
+.prose-noframe .mermaid-block {
+  @apply my-8 overflow-x-auto rounded-xl border border-paper/10 p-6;
+  background: rgb(var(--surface-rgb));
+}
+.prose-noframe .mermaid-source {
+  @apply m-0 hidden border-0 bg-transparent p-0;
+}
+.prose-noframe .mermaid-target {
+  display: flex;
+  justify-content: center;
+}
+.prose-noframe .mermaid-target svg {
+  max-width: 100%;
+  height: auto;
+}
+.prose-noframe .mermaid-error {
+  @apply m-0 whitespace-pre-wrap border-0 bg-transparent p-0 text-xs;
+  color: rgb(var(--ember-rgb));
+}
+.prose-noframe .katex-display {
+  @apply my-6 overflow-x-auto overflow-y-hidden py-1;
+}
+.prose-noframe .katex {
+  font-size: 1.05em;
+}
 .prose-noframe img {
   @apply my-8 w-full rounded-xl border border-paper/10;
 }
