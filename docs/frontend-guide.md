@@ -129,7 +129,7 @@ npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
 
 ## 9. AI 语义检索与问答
 
-- `/ask`：站内 RAG 问答页，使用 `src/api/ai.ts` 的 `streamAsk()` 解析 SSE 的 `sources / token / error / done` 事件；回答用 `useMarkdown` 渲染。
+- `/ask`：多轮对话 + 站内 RAG 页面，使用 `src/api/ai.ts` 的 `streamAsk(question, history, handlers)` 解析 SSE 的 `sources / token / error / done` 事件；对话历史保存在 localStorage 并随每次请求发送，回答用 `AskAnswerContent`（基于 `useMarkdown`）渲染。
 - `/search`：AI 可用时出现「关键词 / 语义」切换；语义检索失败会自动回退关键词搜索。
 - AI 状态与索引由后台「系统设置 → AI / 语义检索」维护；前台只调用 `/api/v1/ai/*`，不包含任何模型密钥。
 - 接口与索引细节见 `docs/ai-rag-plan.md`。

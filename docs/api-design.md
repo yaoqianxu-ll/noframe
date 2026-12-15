@@ -89,7 +89,7 @@
 | --- | --- | --- |
 | GET | `/api/v1/ai/status` | AI 可用状态（enabled / searchEnabled / chatEnabled / chunkCount） |
 | GET | `/api/v1/ai/search?query=&type=&limit=` | 向量 + BM25 混合语义检索 |
-| POST | `/api/v1/ai/ask` | 站内 RAG 问答，SSE 流式返回 sources / token / error / done |
+| POST | `/api/v1/ai/ask` | 多轮对话 + 站内 RAG 问答，请求含 `question` 与可选 `history`，SSE 流式返回 sources / token / error / done |
 
 ## 7. 互动
 

@@ -1,9 +1,12 @@
 package com.noframe.ai.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * 站内 AI 问答请求。
@@ -13,6 +16,10 @@ import lombok.Data;
 public class AiAskRequest {
 
     @NotBlank(message = "问题不能为空")
-    @Size(max = 500, message = "问题不能超过500个字符")
+    @Size(max = 1000, message = "问题不能超过1000个字符")
     private String question;
+
+    @Valid
+    @Size(max = 20, message = "历史消息过多")
+    private List<AiHistoryMessage> history;
 }

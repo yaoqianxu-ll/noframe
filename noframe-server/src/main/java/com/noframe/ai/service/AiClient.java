@@ -76,14 +76,8 @@ public class AiClient {
     /**
      * 流式调用 Chat Completions，逐段回调增量文本。
      */
-    public void streamChat(AiSettings settings, String systemPrompt, String userPrompt,
+    public void streamChat(AiSettings settings, List<Map<String, String>> messages,
                            Consumer<String> onToken) {
-        List<Map<String, String>> messages = new ArrayList<>();
-        if (StringUtils.hasText(systemPrompt)) {
-            messages.add(Map.of("role", "system", "content", systemPrompt));
-        }
-        messages.add(Map.of("role", "user", "content", userPrompt));
-
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", settings.chatModel());
         body.put("messages", messages);

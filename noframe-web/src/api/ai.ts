@@ -31,6 +31,11 @@ export interface AiAskSource {
   snippet: string
 }
 
+export interface AiHistoryMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export interface AiStreamHandlers {
   onSources?: (sources: AiAskSource[]) => void
   onToken: (token: string) => void
@@ -54,6 +59,7 @@ export function searchAi(query: string, type?: string, limit = 8) {
  */
 export async function streamAsk(
   question: string,
+  history: AiHistoryMessage[],
   handlers: AiStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -65,7 +71,7 @@ export async function streamAsk(
   const response = await fetch('/api/v1/ai/ask', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, history }),
     signal,
   })
   if (!response.ok) {

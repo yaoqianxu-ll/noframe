@@ -62,6 +62,6 @@ public class AiController {
     @RateLimit(key = "ai:ask", limit = 5, windowSeconds = 60, message = "AI 问答请求过于频繁，请稍后再试")
     @Operation(summary = "站内 RAG 问答（SSE 流式返回）")
     public SseEmitter ask(@Valid @RequestBody AiAskRequest request) {
-        return aiChatService.ask(request.getQuestion());
+        return aiChatService.ask(request.getQuestion(), request.getHistory());
     }
 }
