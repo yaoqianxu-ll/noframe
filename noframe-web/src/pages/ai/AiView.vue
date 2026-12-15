@@ -11,10 +11,14 @@ import { useRoute } from 'vue-router';
 
 import DesktopAi from '@/modules/ai/components/DesktopAi.vue';
 import MobileAi from '@/modules/ai/components/MobileAi.vue';
+import LoginRequiredDialog from '@/modules/ai/components/LoginRequiredDialog.vue';
+import { openAiLoginPrompt } from '@/modules/ai/composables/useAiAuth';
 import { useAiStore } from '@/stores/ai.store';
+import { useAuthStore } from '@/stores/auth';
 import type { AiAskOptions, AiInteractionRequest } from '@/shared/types/ai';
 
 const aiStore = useAiStore();
+const auth = useAuthStore();
 const route = useRoute();
 
 onMounted(async () => {
@@ -29,6 +33,11 @@ onMounted(async () => {
 
   await aiStore.bootstrap({ fresh: true });
   if (!initialQuery || !aiStore.payload) return;
+  // 未登录时不直接发起提问，改为弹出登录提示，登录后回到对话页。
+  if (!auth.isLoggedIn) {
+    openAiLoginPrompt();
+    return;
+  }
   void aiStore.ask(initialQuery, []);
 });
 
@@ -100,6 +109,7 @@ const cancelInteraction = (request: AiInteractionRequest) => {
       <p>{{ error || '请检查服务状态后重试' }}</p>
       <button type="button" @click="reloadAi">重新连接</button>
     </div>
+    <LoginRequiredDialog />
   </main>
 </template>
 

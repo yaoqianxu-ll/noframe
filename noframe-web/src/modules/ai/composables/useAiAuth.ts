@@ -1,6 +1,20 @@
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { useAuthStore } from '@/stores/auth';
+
+/**
+ * AI 页面共用的「请先登录」弹窗状态。
+ * 桌面端、移动端与技能管理各自调用 useAiAuth，通过模块级 ref 共享同一份状态。
+ */
+export const aiLoginPromptVisible = ref(false);
+
+export const openAiLoginPrompt = () => {
+  aiLoginPromptVisible.value = true;
+};
+
+export const closeAiLoginPrompt = () => {
+  aiLoginPromptVisible.value = false;
+};
 
 /** NOFRAME 站内 AI 页面与现有登录态的桥接。 */
 export const useAiAuth = () => {
@@ -40,7 +54,12 @@ export const useAiAuth = () => {
 
   const displayUserAvatar = computed(() => auth.user?.avatar?.trim() || '/ai-user-default.svg');
 
-  const ensureAuthenticated = async () => true;
+  /** 未登录时拦截操作并弹出登录提示，已登录直接放行。 */
+  const ensureAuthenticated = async () => {
+    if (auth.isLoggedIn) return true;
+    openAiLoginPrompt();
+    return false;
+  };
 
   const logout = async () => {
     await auth.logout();
@@ -52,6 +71,7 @@ export const useAiAuth = () => {
     displayUserName,
     displayUserAccount,
     displayUserAvatar,
+    loginPromptVisible: aiLoginPromptVisible,
     ensureAuthenticated,
     logout,
   };

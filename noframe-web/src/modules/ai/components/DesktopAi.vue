@@ -4148,7 +4148,7 @@ summary:focus-visible {
 }
 
 /* 账号菜单：只提供 AI 页面内的操作，不跳转个人主页 */
-.sidebar-user__menu {
+.sidebar-user .sidebar-user__menu {
   position: relative;
   flex: 0 0 auto;
 }
