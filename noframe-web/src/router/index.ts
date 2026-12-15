@@ -26,6 +26,7 @@ const router = createRouter({
         { path: 'about', name: 'about', component: () => import('@/views/about/AboutView.vue') },
         { path: 'stats/:year?', name: 'stats', component: () => import('@/views/stats/StatsView.vue') },
         { path: 'now', name: 'now', component: () => import('@/views/stats/NowView.vue') },
+        { path: 'offline', name: 'offline', component: () => import('@/views/stats/OfflineView.vue') },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
@@ -89,6 +90,7 @@ const visitPageTypes: Record<string, string> = {
   about: 'about',
   stats: 'stats',
   now: 'about',
+  offline: 'about',
   search: 'search',
 }
 
@@ -108,6 +110,7 @@ router.afterEach((to) => {
     about: 'About · 关于',
     stats: 'Stats · 数据面板',
     now: 'Now · 现在',
+    offline: 'Offline · 离线阅读',
     search: 'Search · 搜索',
     studio: 'Studio · 创作中心',
     'studio-edit': 'Studio · 写文章',

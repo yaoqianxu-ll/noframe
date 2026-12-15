@@ -1,9 +1,15 @@
 {
+  "id": "/",
   "name": "NOFRAME · 个人数字实验室",
   "short_name": "NOFRAME",
   "description": "在代码、设计与实验之间，构建一个不设边界的数字世界。",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["blog", "productivity", "education"],
   "background_color": "#0B0B0C",
   "theme_color": "#0B0B0C",
   "icons": [
@@ -22,6 +28,23 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Notes · 笔记",
+      "short_name": "Notes",
+      "url": "/notes"
+    },
+    {
+      "name": "Stats · 数据面板",
+      "short_name": "Stats",
+      "url": "/stats"
+    },
+    {
+      "name": "离线阅读",
+      "short_name": "Offline",
+      "url": "/offline"
     }
   ]
 }

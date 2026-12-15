@@ -113,3 +113,16 @@ npm run prerender   # 需要后端运行；生成 dist/**/index.html 快照
 - 接口类型与请求集中在 `api/`，避免页面内散落 axios。
 - 新增页面必须考虑移动端、空状态、加载态与错误提示。
 - 不新增与既有 UI 体系冲突的组件库（前台禁止 Naive UI）。
+
+## 8. PWA 与离线阅读
+
+- Manifest：`public/site.webmanifest`；Service Worker：`public/sw.js`，由 `src/main.ts` 在页面加载后注册。
+- 缓存策略：
+  - 页面导航：network-first，失败时回退缓存的 SPA 页面或 `/offline` 兜底 HTML；
+  - 静态资源：`/assets/*` 与 script/style/font/image 请求 cache-first；
+  - 公开站点配置接口（`/api/v1/site/config|footer|nav-menus|banners`）network-first + 缓存；
+  - 聊天、通知、鉴权、后台等接口永不进入 Service Worker 缓存。
+- 显式离线阅读：文章详情与笔记详情调用 `saveOfflineItem()` 把完整 VO 写入 IndexedDB（库名 `noframe-offline`，store `contents`），离线打开详情页时 API 失败后从 IndexedDB 回退。
+- 离线库页面 `/offline` 支持查看、移除与清空；`OfflineSaveButton` 可复用到新的内容类型。
+- 修改缓存策略时请同步递增 `sw.js` 中 `CACHE_NAMES` 的版本号，避免旧缓存残留。
+- 本地验证：`npm run build && npm run preview`，浏览器 DevTools → Application → Service Workers 勾选 Offline 后访问已保存内容。

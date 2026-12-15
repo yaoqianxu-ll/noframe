@@ -30,6 +30,21 @@
           <span>{{ note.viewCount }} 阅读</span>
           <span v-if="note.categoryName" class="divider" />
           <span v-if="note.categoryName">{{ note.categoryName }}</span>
+          <template v-if="offlineMode">
+            <span class="divider" />
+            <RouterLink to="/offline" class="offline-badge">离线阅读</RouterLink>
+          </template>
+          <OfflineSaveButton
+            v-if="note"
+            type="NOTE"
+            :id="note.id"
+            :slug="note.slug"
+            :title="note.title"
+            :summary="note.summary"
+            :content="note.content"
+            :publish-time="note.publishTime"
+            :payload="note"
+          />
         </div>
         <div v-if="note.tags?.length" class="tags">
           <span v-for="tag in note.tags" :key="tag.id"># {{ tag.name }}</span>
@@ -70,6 +85,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
+import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import {
   getNoteBySlug,
   getNoteLinks,
@@ -80,6 +96,7 @@ import {
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/lib/utils'
+import { getOfflineItem } from '@/utils/offline'
 
 const route = useRoute()
 const router = useRouter()
@@ -87,6 +104,7 @@ const note = ref<NoteVO | null>(null)
 const links = ref<NoteLinksVO | null>(null)
 const loading = ref(true)
 const error = ref('')
+const offlineMode = ref(false)
 
 const contentRef = computed(() => note.value?.content)
 const wikiLinks = computed<NoteLinkVO[] | undefined>(() => links.value?.outgoing ?? note.value?.wikiLinks)
@@ -122,13 +140,21 @@ async function loadNote(slug: string) {
   loading.value = true
   error.value = ''
   links.value = null
+  offlineMode.value = false
   let loaded = false
   try {
     note.value = await getNoteBySlug(slug)
     links.value = await getNoteLinks(slug).catch(() => null)
     loaded = true
   } catch (e) {
-    error.value = (e as Error).message
+    const cached = await getOfflineItem('NOTE', slug).catch(() => null)
+    if (cached) {
+      note.value = cached.payload as NoteVO
+      offlineMode.value = true
+      loaded = true
+    } else {
+      error.value = (e as Error).message
+    }
   } finally {
     loading.value = false
   }
@@ -242,6 +268,12 @@ watch(() => route.params.slug, (slug) => {
   width: 1px;
   height: 11px;
   background: rgb(var(--paper-rgb) / 0.15);
+}
+.offline-badge {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--acid-rgb));
 }
 .tags {
   display: flex;

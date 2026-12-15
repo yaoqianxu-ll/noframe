@@ -49,6 +49,10 @@
           <span>{{ formatNumber(article.viewCount) }} 阅读</span>
           <span class="divider" />
           <span>{{ readingTime }} 分钟</span>
+          <template v-if="offlineMode">
+            <span class="divider" />
+            <RouterLink to="/offline" class="offline-badge">离线阅读</RouterLink>
+          </template>
           <template v-if="article.avgReadSeconds && article.avgReadSeconds >= 1">
             <span class="divider" />
             <span>平均阅读 {{ formatDuration(article.avgReadSeconds) }}</span>
@@ -133,6 +137,17 @@
           </a>
         </div>
         <div class="article-actions">
+          <OfflineSaveButton
+            v-if="article"
+            type="ARTICLE"
+            :id="article.id"
+            :slug="article.slug"
+            :title="article.title"
+            :summary="article.summary"
+            :content="article.content"
+            :publish-time="article.publishTime"
+            :payload="article"
+          />
           <button class="action-btn" @click="openShare">
             <Share2 :size="15" />
             分享到聊天
@@ -194,6 +209,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import CommentSection from '@/components/CommentSection.vue'
+import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import ArticleCollaboratorsDialog from '@/components/journal/ArticleCollaboratorsDialog.vue'
 import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
@@ -217,6 +233,7 @@ import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
+import { getOfflineItem } from '@/utils/offline'
 
 const route = useRoute()
 const router = useRouter()
@@ -225,6 +242,7 @@ const article = ref<ArticleVO | null>(null)
 const related = ref<ArticleVO[]>([])
 const loading = ref(true)
 const error = ref('')
+const offlineMode = ref(false)
 const copied = ref(false)
 const shareOpen = ref(false)
 const interaction = ref<InteractionVO | null>(null)
@@ -382,8 +400,9 @@ function sendReadingReport() {
 async function load() {
   loading.value = true
   error.value = ''
+  offlineMode.value = false
+  const slug = String(route.params.slug)
   try {
-    const slug = String(route.params.slug)
     const data = await getArticleBySlug(slug)
     article.value = data
     interaction.value = await getInteraction(data.id).catch(() => null)
@@ -393,7 +412,13 @@ async function load() {
     related.value = await getRelatedArticles(data.id, 4).catch(() => [])
     startReadingTracking(data.id)
   } catch (e) {
-    error.value = (e as Error).message
+    const cached = await getOfflineItem('ARTICLE', slug).catch(() => null)
+    if (cached) {
+      article.value = cached.payload as ArticleVO
+      offlineMode.value = true
+    } else {
+      error.value = (e as Error).message
+    }
   } finally {
     loading.value = false
   }
@@ -551,6 +576,12 @@ onBeforeUnmount(() => {
   font-size: 10px;
   letter-spacing: 0.1em;
   color: rgb(var(--paper-rgb) / 0.4);
+}
+.offline-badge {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--acid-rgb));
 }
 .meta-location {
   display: inline-flex;
@@ -767,6 +798,7 @@ onBeforeUnmount(() => {
 .article-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .action-btn {
   display: inline-flex;
