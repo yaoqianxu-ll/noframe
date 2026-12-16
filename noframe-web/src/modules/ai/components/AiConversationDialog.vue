@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { PenLine, Trash2, X } from 'lucide-vue-next';
+import { AI_CONVERSATION_TITLE_MAX_LENGTH, clampConversationTitle } from '@/modules/ai/utils/conversation-title';
 
 const props = withDefaults(defineProps<{
   open: boolean;
@@ -24,10 +25,14 @@ const touched = ref(false);
 const inputRef = ref<HTMLInputElement | null>(null);
 const cancelRef = ref<HTMLButtonElement | null>(null);
 
+const maxTitleLength = AI_CONVERSATION_TITLE_MAX_LENGTH;
 const cleanTitle = computed(() => draftTitle.value.replace(/\s+/g, ' ').trim());
-const localError = computed(() => (
-  props.mode === 'rename' && touched.value && !cleanTitle.value ? '对话标题不能为空' : ''
-));
+const localError = computed(() => {
+  if (props.mode !== 'rename') return '';
+  if (touched.value && !cleanTitle.value) return '对话标题不能为空';
+  if (cleanTitle.value.length > maxTitleLength) return `对话标题最多 ${maxTitleLength} 个字`;
+  return '';
+});
 const errorText = computed(() => localError.value || props.error || '');
 
 const focusPrimaryControl = () => {
@@ -45,7 +50,7 @@ watch(
   () => [props.open, props.mode],
   ([open]) => {
     if (!open) return;
-    draftTitle.value = props.title;
+    draftTitle.value = clampConversationTitle(props.title);
     touched.value = false;
     focusPrimaryControl();
   },
@@ -59,7 +64,7 @@ const requestClose = () => {
 
 const submitRename = () => {
   touched.value = true;
-  if (props.loading || !cleanTitle.value) return;
+  if (props.loading || !cleanTitle.value || cleanTitle.value.length > maxTitleLength) return;
   emit('confirm', cleanTitle.value);
 };
 
@@ -123,19 +128,19 @@ const confirmDelete = () => {
                   ref="inputRef"
                   v-model="draftTitle"
                   type="text"
-                  maxlength="200"
+                  :maxlength="maxTitleLength"
                   placeholder="输入新的对话标题"
                   autocomplete="off"
                   :disabled="loading"
                   @input="touched = true"
                 />
-                <em>{{ draftTitle.length }}/200</em>
+                <em>{{ draftTitle.length }}/{{ maxTitleLength }}</em>
               </div>
             </label>
             <p v-if="errorText" class="conv-dialog__error" role="alert">{{ errorText }}</p>
             <div class="conv-dialog__actions">
               <button type="button" class="conv-dialog__ghost" :disabled="loading" @click="requestClose">取消</button>
-              <button type="submit" class="conv-dialog__primary" :disabled="loading || !cleanTitle">
+              <button type="submit" class="conv-dialog__primary" :disabled="loading || !cleanTitle || cleanTitle.length > maxTitleLength">
                 {{ loading ? '保存中…' : '保存' }}
               </button>
             </div>

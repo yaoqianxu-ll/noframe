@@ -50,6 +50,7 @@ import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
 import AiConversationDialog from '@/modules/ai/components/AiConversationDialog.vue';
+import { clampConversationTitle } from '@/modules/ai/utils/conversation-title';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -648,7 +649,7 @@ const confirmConversationDialog = async (nextTitle?: string) => {
   conversationDialogError.value = '';
 
   if (target.mode === 'rename') {
-    const title = (nextTitle ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const title = clampConversationTitle(nextTitle ?? '');
     if (!title) {
       conversationDialogError.value = '对话标题不能为空';
       return;

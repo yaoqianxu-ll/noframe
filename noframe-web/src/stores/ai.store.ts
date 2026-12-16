@@ -48,6 +48,7 @@ import { appendConversationTurn } from '@/stores/ai-stream-state';
 import { blocksToPlainText, normalizeMessageBlock, upsertMessageBlock } from '@/shared/utils/ai-business-card';
 import { interactionResponsePayload, isPendingInteraction, normalizeAiInteraction } from '@/shared/utils/ai-interaction';
 import { buildSkillShortcutMetadata, normalizeSkillShortcut } from '@/modules/ai/utils/skill-shortcut';
+import { clampConversationTitle } from '@/modules/ai/utils/conversation-title';
 import { deleteLocalConversation, renameLocalConversation } from '@/modules/ai/utils/local-conversations';
 
 const FALLBACK_MODEL = 'deepseek-v4-pro';
@@ -1179,7 +1180,7 @@ export const useAiStore = defineStore('ai', {
     },
 
     async renameConversation(id: string, title: string) {
-      const clean = title.replace(/\s+/g, ' ').trim().slice(0, 200);
+      const clean = clampConversationTitle(title);
       if (!id || !clean) return;
       if (isServerConversationId(id)) {
         if (!hasServerSession()) throw new Error('登录后才能重命名云端会话');

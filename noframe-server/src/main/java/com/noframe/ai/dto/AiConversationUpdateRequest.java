@@ -11,6 +11,6 @@ import lombok.Data;
 public class AiConversationUpdateRequest {
 
     @NotBlank(message = "会话标题不能为空")
-    @Size(max = 200, message = "会话标题不能超过200个字符")
+    @Size(max = 15, message = "会话标题不能超过15个字")
     private String title;
 }

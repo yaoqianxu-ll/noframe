@@ -174,7 +174,7 @@ public class AiConversationService {
     @Transactional
     public AiConversationVO rename(Long userId, Long conversationId, String title) {
         AiConversation conversation = requireOwned(userId, conversationId);
-        conversation.setTitle(compact(title, 200));
+        conversation.setTitle(compact(title, 15));
         conversationMapper.updateById(conversation);
         return toConversationVO(conversation);
     }
@@ -369,7 +369,14 @@ public class AiConversationService {
             return "";
         }
         String text = value.replaceAll("\\s+", " ").trim();
-        return text.length() <= maxLength ? text : text.substring(0, maxLength);
+        if (text.length() <= maxLength) {
+            return text;
+        }
+        int end = maxLength;
+        if (end > 0 && Character.isHighSurrogate(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     private String value(Object value) {

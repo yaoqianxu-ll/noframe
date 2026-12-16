@@ -6,6 +6,7 @@ import com.noframe.ai.entity.AiConversation;
 import com.noframe.ai.entity.AiMessage;
 import com.noframe.ai.mapper.AiConversationMapper;
 import com.noframe.ai.mapper.AiMessageMapper;
+import com.noframe.ai.vo.AiConversationVO;
 import com.noframe.ai.vo.AiDistillResultVO;
 import com.noframe.article.dto.ArticleRequest;
 import com.noframe.article.service.ArticleService;
@@ -118,6 +119,16 @@ class AiConversationServiceTest {
         assertEquals("无权访问这段对话", error.getMessage());
         verify(articleService, never()).createByUser(any(), any());
         verify(noteService, never()).create(any());
+    }
+
+    @Test
+    void renamesConversationWithinFifteenCharacters() {
+        when(conversationMapper.selectById(10L)).thenReturn(conversation(1L));
+
+        AiConversationVO renamed = service.rename(1L, 10L, "这是一个超过十五个字的会话标题用来测试截断");
+
+        assertEquals("这是一个超过十五个字的会话标题", renamed.getTitle());
+        verify(conversationMapper).updateById(any(AiConversation.class));
     }
 
     private AiConversation conversation(Long userId) {
