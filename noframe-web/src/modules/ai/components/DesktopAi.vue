@@ -60,7 +60,7 @@ import {
 } from '@/modules/ai/utils/skill-shortcut';
 import { useAiAuth } from '@/modules/ai/composables/useAiAuth';
 import { useAiStore } from '@/stores/ai.store';
-import type { AiAskOptions, AiConversationSummary, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
+import type { AiAskOptions, AiConversationSummary, AiInteractionRequest, AiMessage, AiPayload, AiSkill, AiSkillShortcut } from '@/shared/types/ai';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
 import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
 
@@ -218,6 +218,29 @@ const resetComposerSkillState = () => {
     window.clearTimeout(pendingSkillShortcutFetch);
     pendingSkillShortcutFetch = null;
   }
+};
+
+const messageSkillName = (message: AiMessage) => {
+  const value = message.metadata?.selectedSkill;
+  return typeof value === 'string' ? value.trim() : '';
+};
+
+const useSkillFromManager = (skill: AiSkill) => {
+  const normalized = normalizeSkillShortcut({
+    ...skill,
+    source: skill.scope === 'user' ? 'user' : 'system',
+    command: `/${skill.name}`,
+    installed: skill.scope === 'user',
+    keyword: skill.name,
+  });
+  if (!normalized) return;
+  activeMenu.value = 'knowledge';
+  selectedSkillShortcut.value = normalized;
+  skillShortcutPanelOpen.value = false;
+  skillShortcutQuery.value = '';
+  skillShortcutActiveIndex.value = 0;
+  skillShortcutHint.value = `已选技能：${normalized.name}`;
+  void nextTick(() => composerInput.value?.focus());
 };
 
 const toggleSidebar = () => {
@@ -962,7 +985,7 @@ onMounted(() => {
             </RouterLink>
           </nav>
 
-          <SkillManager v-if="activeMenu === 'skills'" class="desktop-skill-manager" :initial-skills="payload.skills" />
+          <SkillManager v-if="activeMenu === 'skills'" class="desktop-skill-manager" :initial-skills="payload.skills" @use="useSkillFromManager" />
 
           <section v-if="activeMenu !== 'skills' && !conversationStarted" class="empty-guide" aria-label="数字人助手介绍">
             <div class="empty-guide__copy">
@@ -990,6 +1013,14 @@ onMounted(() => {
                 :alt="payload.persona.name"
               />
               <div class="chat-message__body" :class="{ 'chat-message__body--user': message.role === 'user' }">
+                <div
+                  v-if="message.role === 'user' && messageSkillName(message)"
+                  class="chat-message__skill"
+                  :title="`本轮已启用技能：${messageSkillName(message)}`"
+                >
+                  <Wrench :size="12" :stroke-width="2.2" />
+                  <span>{{ messageSkillName(message) }}</span>
+                </div>
                 <div v-if="message.role === 'user' && message.imageUrls?.length" class="chat-message__images" aria-label="消息图片">
                   <button
                     v-for="imageUrl in message.imageUrls"
@@ -2644,6 +2675,29 @@ button {
   border-radius: 5px;
   background: #f7f7f7;
   color: #343a40;
+}
+
+.chat-message__skill {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin-bottom: 7px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24 24 27 / 0.07);
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.6;
+  order: 0;
+}
+
+.chat-message__skill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chat-message__content {

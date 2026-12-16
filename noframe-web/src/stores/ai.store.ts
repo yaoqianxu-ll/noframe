@@ -763,6 +763,9 @@ export const useAiStore = defineStore('ai', {
       const logId = createId('log');
       const messageId = createId('user');
       const assistantId = createId('assistant');
+      const selectedSkillName = typeof skillMetadata?.selectedSkill === 'string'
+        ? skillMetadata.selectedSkill.trim()
+        : '';
       const userMessage: AiMessage = {
         id: messageId,
         role: 'user',
@@ -772,6 +775,7 @@ export const useAiStore = defineStore('ai', {
         logId,
         status: 'complete',
         imageUrls,
+        ...(selectedSkillName ? { metadata: { selectedSkill: selectedSkillName } } : {}),
       };
       const assistantMessage: AiMessage = {
         id: assistantId,
@@ -839,6 +843,18 @@ export const useAiStore = defineStore('ai', {
           signal: controller.signal,
           onConversation: bindConversation,
           onEvent: (event) => {
+            if (event.type === 'meta') {
+              const data = eventData(event);
+              if (Object.prototype.hasOwnProperty.call(data, 'selectedSkill')) {
+                const confirmedSkill = asString(data.selectedSkill).trim();
+                if (confirmedSkill) {
+                  userMessage.metadata = { ...(userMessage.metadata ?? {}), selectedSkill: confirmedSkill };
+                } else if (userMessage.metadata) {
+                  delete userMessage.metadata.selectedSkill;
+                }
+              }
+              return;
+            }
             if (event.type === 'queue') {
               const position = Number(event.position);
               run.status = 'queued';

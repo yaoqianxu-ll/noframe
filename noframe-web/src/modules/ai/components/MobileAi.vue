@@ -59,7 +59,7 @@ import { useAiPresence } from '@/modules/ai/composables/useAiPresence';
 import { useAiStore } from '@/stores/ai.store';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
 import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
-import type { AiAskOptions, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
+import type { AiAskOptions, AiInteractionRequest, AiMessage, AiPayload, AiSkill, AiSkillShortcut } from '@/shared/types/ai';
 
 const agentQuickNavItems = [
   { key: 'home', label: '首页', to: '/', icon: House },
@@ -223,6 +223,30 @@ const resetComposerSkillState = () => {
     window.clearTimeout(pendingSkillShortcutFetch);
     pendingSkillShortcutFetch = null;
   }
+};
+
+const messageSkillName = (message: AiMessage) => {
+  const value = message.metadata?.selectedSkill;
+  return typeof value === 'string' ? value.trim() : '';
+};
+
+const useSkillFromManager = (skill: AiSkill) => {
+  const normalized = normalizeSkillShortcut({
+    ...skill,
+    source: skill.scope === 'user' ? 'user' : 'system',
+    command: `/${skill.name}`,
+    installed: skill.scope === 'user',
+    keyword: skill.name,
+  });
+  if (!normalized) return;
+  showSkillsSheet.value = false;
+  activeMode.value = 'text';
+  selectedSkillShortcut.value = normalized;
+  skillShortcutPanelOpen.value = false;
+  skillShortcutQuery.value = '';
+  skillShortcutActiveIndex.value = 0;
+  skillShortcutHint.value = `已选技能：${normalized.name}`;
+  void nextTick(() => composerInput.value?.focus());
 };
 
 const sendMessage = async (content: string, attachments: string[] = [], options: AiAskOptions = {}) => {
@@ -660,7 +684,7 @@ onMounted(() => {
           </div>
           <div class="mobile-skills__section">
             <h2>技能管理</h2>
-            <SkillManager compact :initial-skills="payload.skills" />
+            <SkillManager compact :initial-skills="payload.skills" @use="useSkillFromManager" />
           </div>
           <div class="mobile-skills__section mobile-memory-actions">
             <h2>记忆与沉淀</h2>
@@ -716,6 +740,14 @@ onMounted(() => {
                 'mobile-message__body--has-process': message.role === 'assistant' && Boolean(message.process?.length),
               }"
             >
+              <div
+                v-if="message.role === 'user' && messageSkillName(message)"
+                class="mobile-message__skill"
+                :title="`本轮已启用技能：${messageSkillName(message)}`"
+              >
+                <Wrench :size="11" :stroke-width="2.2" />
+                <span>{{ messageSkillName(message) }}</span>
+              </div>
               <div v-if="message.role === 'user' && message.imageUrls?.length" class="mobile-message__images" aria-label="消息图片">
                 <button
                   v-for="imageUrl in message.imageUrls"
@@ -1913,6 +1945,28 @@ onMounted(() => {
   border-radius: 5px !important;
   background: #f7f7f7 !important;
   color: #343a40 !important;
+}
+
+.mobile-message__skill {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(24 24 27 / 0.07);
+  color: #52525b;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.mobile-message__skill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mobile-message__content {

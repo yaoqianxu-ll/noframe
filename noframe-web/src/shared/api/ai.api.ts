@@ -280,6 +280,9 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
           resolvedConversationId = String(meta.conversationId);
           requestData.onConversation?.(resolvedConversationId);
         }
+        if (meta) {
+          requestData.onEvent?.({ type: 'meta', ...meta });
+        }
       },
       onSources: (sources) => {
         citations = toCitations(sources);

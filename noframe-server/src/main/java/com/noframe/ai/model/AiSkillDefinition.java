@@ -2,9 +2,10 @@ package com.noframe.ai.model;
 
 import java.time.Instant;
 import java.util.List;
+import java.nio.file.Path;
 
 /**
- * 运行期解析后的 AI 技能定义。资源文件保留在磁盘，这里只携带提示词所需元数据与 SKILL.md 正文。
+ * 运行期解析后的 AI 技能定义。资源文件保留在磁盘，目录指针仅用于在技能被选中时按配额读取参考文件。
  */
 public record AiSkillDefinition(
         String name,
@@ -15,7 +16,8 @@ public record AiSkillDefinition(
         boolean retrievalEnabled,
         String scope,
         Instant installedAt,
-        int resourceCount
+        int resourceCount,
+        Path directory
 ) {
 
     public AiSkillDefinition {

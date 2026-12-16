@@ -198,7 +198,7 @@ public class AiChatService {
             }
 
             String systemPrompt = buildSystemPrompt(settings, memories, skillContext.prompt());
-            String userPrompt = buildUserPrompt(effectiveQuestion, hits);
+            String userPrompt = buildUserPrompt(effectiveQuestion, hits, skillContext.selectedPrompt());
             List<Map<String, String>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", systemPrompt));
             messages.addAll(effectiveHistory);
@@ -320,11 +320,16 @@ public class AiChatService {
         return prompt.toString();
     }
 
-    private String buildUserPrompt(String question, List<AiChunkHit> hits) {
-        if (hits == null || hits.isEmpty()) {
-            return "用户问题：\n" + question;
-        }
+    private String buildUserPrompt(String question, List<AiChunkHit> hits, String selectedSkillPrompt) {
         StringBuilder prompt = new StringBuilder();
+        if (StringUtils.hasText(selectedSkillPrompt)) {
+            // 部分推理模型对远离问题的 system 指令遵循度较弱，把已选技能指令同时放到本轮用户消息里，
+            // 确保技能内容真正作用于当前回答。
+            prompt.append(selectedSkillPrompt.trim()).append("\n\n---\n");
+        }
+        if (hits == null || hits.isEmpty()) {
+            return prompt.append("用户问题：\n").append(question).toString();
+        }
         prompt.append("用户问题：\n").append(question).append("\n\n");
         prompt.append("以下是从站内检索到的资料片段（如与问题相关请优先参考，并在引用处标注编号；不相关可以忽略）：\n");
         for (int i = 0; i < hits.size(); i++) {

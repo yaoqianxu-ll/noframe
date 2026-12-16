@@ -12,6 +12,7 @@ import {
   FileArchive,
   FileText,
   LoaderCircle,
+  Play,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -33,6 +34,10 @@ const props = withDefaults(defineProps<{
   initialSkills: () => [],
   compact: false,
 });
+
+const emit = defineEmits<{
+  use: [skill: AiSkill];
+}>();
 
 const skillStore = useSkillStore();
 const { currentUser, ensureAuthenticated } = useAiAuth();
@@ -243,6 +248,7 @@ const formatInstalledAt = (value?: string | number) => {
               <ShieldCheck v-else :size="12" />
               {{ skill.scope === 'user' ? '我的' : '系统' }}
             </span>
+            <code class="skill-row__command" title="在对话输入框中输入该指令即可使用">/{{ skill.name }}</code>
           </div>
           <p>{{ skill.description || '暂无描述' }}</p>
           <div class="skill-row__meta">
@@ -255,6 +261,17 @@ const formatInstalledAt = (value?: string | number) => {
             </template>
           </div>
         </div>
+
+        <button
+          class="skill-row__use"
+          type="button"
+          :aria-label="`使用技能 ${skill.name}`"
+          :title="`使用 ${skill.name}`"
+          @click="emit('use', skill)"
+        >
+          <Play :size="13" :stroke-width="2.4" />
+          使用
+        </button>
 
         <button
           v-if="skill.deletable && skill.scope === 'user'"
@@ -563,6 +580,17 @@ const formatInstalledAt = (value?: string | number) => {
   color: #626a75;
 }
 
+.skill-row__command {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f4f5f6;
+  color: #7a828d;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .skill-row__content p {
   margin: 5px 0 0;
   overflow: hidden;
@@ -580,6 +608,27 @@ const formatInstalledAt = (value?: string | number) => {
   color: #8a919a;
   font-size: 12px;
   font-weight: 550;
+}
+
+.skill-row__use {
+  display: inline-flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 1px solid #dfe2e6 !important;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #20242a;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.skill-row__use:hover {
+  border-color: #20242a !important;
+  background: #20242a;
+  color: #ffffff;
 }
 
 .skill-row__delete,
@@ -814,6 +863,16 @@ const formatInstalledAt = (value?: string | number) => {
   gap: 6px;
   margin-top: 6px;
   font-size: 10px;
+}
+
+.skill-manager--compact .skill-row__use {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.skill-manager--compact .skill-row__command {
+  display: none;
 }
 
 .skill-manager--compact .skill-row__delete,

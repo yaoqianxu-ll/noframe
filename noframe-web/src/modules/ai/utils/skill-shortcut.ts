@@ -86,7 +86,7 @@ export const buildSkillShortcutMetadata = (skill: AiSkillShortcut | null | undef
   if (!skill) return undefined;
   const metadata: Record<string, unknown> = {
     selectedSkill: skill.name,
-    selectedSkillSource: skill.source || skill.scope || (skill.installed ? 'user' : 'system'),
+    selectedSkillSource: skill.scope || (skill.installed ? 'user' : 'system'),
     skillCommand: skill.command || `/${skill.name}`,
   };
   const query = normalizeText(skillQuery);
