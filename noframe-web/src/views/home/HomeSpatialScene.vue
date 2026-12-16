@@ -428,7 +428,8 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
 }
 
 function createParticles(count: number, colors: ScenePalette) {
-  const safeCount = Math.min(900, Math.max(80, Math.round(count)))
+  const mobile = typeof window !== 'undefined' && window.innerWidth < 720
+  const safeCount = Math.min(mobile ? 220 : 900, Math.max(80, Math.round(count)))
   const positions = new Float32Array(safeCount * 3)
   let seed = 481516
   const random = () => {
@@ -619,7 +620,8 @@ function resizeScene() {
   const rect = rootRef.value.getBoundingClientRect()
   width = Math.max(1, Math.round(rect.width))
   height = Math.max(1, Math.round(rect.height))
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+  const mobile = window.innerWidth < 720
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.75))
   renderer.setSize(width, height, false)
   camera.aspect = width / height
   const halfFov = THREE.MathUtils.degToRad(camera.fov / 2)
@@ -1268,6 +1270,15 @@ onBeforeUnmount(() => {
   50% {
     opacity: 0.3;
     transform: scale(0.7);
+  }
+}
+@media (max-width: 720px) {
+  .field-index {
+    padding: 14px 12px 8px;
+  }
+  .row-copy strong {
+    -webkit-line-clamp: 3;
+    font-size: 11.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

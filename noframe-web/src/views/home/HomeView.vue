@@ -548,7 +548,6 @@ function evaluateSceneCapability() {
   const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const cores = navigator.hardwareConcurrency || 0
   const constrained =
-    window.innerWidth < 960 ||
     Boolean(connection?.saveData) ||
     (deviceMemory !== undefined && deviceMemory <= 2) ||
     (cores > 0 && cores <= 2)
@@ -1517,8 +1516,8 @@ onBeforeUnmount(() => {
     margin-top: 4px;
   }
   .hero-stage {
-    height: 440px;
-    min-height: 440px;
+    height: 480px;
+    min-height: 480px;
   }
   .hero-banner {
     min-height: 58px;
@@ -1555,8 +1554,8 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 520px) {
   .hero-stage {
-    height: 400px;
-    min-height: 400px;
+    height: 460px;
+    min-height: 460px;
   }
   .hero-banner-thumb {
     width: 54px;
