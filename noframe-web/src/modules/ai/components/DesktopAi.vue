@@ -543,10 +543,6 @@ const newConversation = () => {
 const selectHistory = (id: string) => {
   const currentId = props.payload.conversationId ?? 'current';
   if (props.loadingConversation) return;
-  if (props.sending) {
-    showNotice('请先停止当前回答，再切换历史对话');
-    return;
-  }
   if (id === currentId) {
     historyItems.value = historyItems.value.map((item) => ({ ...item, active: item.id === id }));
     conversationStarted.value = props.payload.messages.length > 0;
@@ -761,7 +757,7 @@ onMounted(() => {
                     class="history-item__main"
                     type="button"
                     :aria-current="item.active ? 'page' : undefined"
-                    :disabled="loadingConversation || sending"
+                    :disabled="loadingConversation"
                     @click="selectHistory(item.id)"
                   >
                     <strong>{{ item.title }}</strong>
@@ -1481,6 +1477,11 @@ onMounted(() => {
   color: #2b2e34;
   cursor: pointer;
   text-align: left;
+}
+
+.history-item__main:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .history-item__main strong,

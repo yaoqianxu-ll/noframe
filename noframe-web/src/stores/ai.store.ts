@@ -360,10 +360,22 @@ export const useAiStore = defineStore('ai', {
 
     async loadConversation(conversationId: string) {
       const id = conversationId.trim();
-      if (!id || !this.payload || id === this.payload.conversationId || this.sending || this.loadingConversation) return;
+      if (!id || !this.payload || id === this.payload.conversationId || this.loadingConversation) return;
 
       this.loadingConversation = true;
       this.error = null;
+      if (this.sending) {
+        this.cancel();
+        const deadline = Date.now() + 1500;
+        while (this.sending && Date.now() < deadline) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 20));
+        }
+        if (this.sending) {
+          this.error = '当前回答仍在停止中，请稍后再切换';
+          this.loadingConversation = false;
+          return;
+        }
+      }
       const previousPayload = this.payload;
       try {
         const response = await getAiPayload(id);

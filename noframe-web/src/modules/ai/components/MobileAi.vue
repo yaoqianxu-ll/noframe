@@ -475,7 +475,7 @@ const openDistill = () => {
 
 const selectHistoryConversation = (conversationId: string) => {
   showSkillsSheet.value = false;
-  if (props.loadingConversation || props.sending) return;
+  if (props.loadingConversation) return;
   if (conversationId === props.payload.conversationId) {
     conversationStarted.value = props.payload.messages.length > 0;
     return;
@@ -598,7 +598,7 @@ onMounted(() => {
                 :key="item.id"
                 type="button"
                 :class="{ active: item.id === payload.conversationId }"
-                :disabled="loadingConversation || sending"
+                :disabled="loadingConversation"
                 @click="selectHistoryConversation(item.id)"
               >
                 <strong>{{ item.title || '新对话' }}</strong>
