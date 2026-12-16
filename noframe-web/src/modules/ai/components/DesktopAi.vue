@@ -49,6 +49,7 @@ import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
 import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
+import AiConversationDialog from '@/modules/ai/components/AiConversationDialog.vue';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -595,30 +596,70 @@ const selectHistory = (id: string) => {
   emit('selectConversation', id);
 };
 
-const renameHistory = async (id: string) => {
-  const current = historyItems.value.find((item) => item.id === id);
+type ConversationDialogMode = 'rename' | 'delete';
+
+const conversationDialog = ref<{ mode: ConversationDialogMode; id: string; title: string } | null>(null);
+const conversationDialogLoading = ref(false);
+const conversationDialogError = ref('');
+const conversationDialogOpen = computed(() => Boolean(conversationDialog.value));
+const conversationDialogMode = computed<ConversationDialogMode>(() => conversationDialog.value?.mode ?? 'rename');
+const conversationDialogTitle = computed(() => conversationDialog.value?.title ?? '');
+
+const openConversationDialog = (mode: ConversationDialogMode, id: string) => {
+  const current = displayHistoryItems.value.find((item) => item.id === id)
+    ?? historyItems.value.find((item) => item.id === id);
   if (!current) return;
-  const title = window.prompt('重命名这段对话', current.title)?.replace(/\s+/g, ' ').trim();
-  if (!title || title === current.title) return;
-  try {
-    await aiStore.renameConversation(id, title);
-    historyItems.value = historyItems.value.map((item) => (item.id === id ? { ...item, title } : item));
-  } catch (error) {
-    showNotice(error instanceof Error ? error.message : '重命名失败，请稍后重试');
-  }
+  conversationDialogError.value = '';
+  conversationDialog.value = { mode, id, title: current.title || '新对话' };
 };
 
-const deleteHistory = async (id: string) => {
-  if (!window.confirm('确定删除这段对话及其全部消息吗？')) return;
+const closeConversationDialog = () => {
+  if (conversationDialogLoading.value) return;
+  conversationDialog.value = null;
+  conversationDialogError.value = '';
+};
+
+const confirmConversationDialog = async (nextTitle?: string) => {
+  const target = conversationDialog.value;
+  if (!target || conversationDialogLoading.value) return;
+  conversationDialogError.value = '';
+
+  if (target.mode === 'rename') {
+    const title = (nextTitle ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!title) {
+      conversationDialogError.value = '对话标题不能为空';
+      return;
+    }
+    if (title === target.title) {
+      conversationDialog.value = null;
+      return;
+    }
+    conversationDialogLoading.value = true;
+    try {
+      await aiStore.renameConversation(target.id, title);
+      historyItems.value = historyItems.value.map((item) => (item.id === target.id ? { ...item, title } : item));
+      conversationDialog.value = null;
+    } catch (error) {
+      conversationDialogError.value = error instanceof Error ? error.message : '重命名失败，请稍后重试';
+    } finally {
+      conversationDialogLoading.value = false;
+    }
+    return;
+  }
+
+  conversationDialogLoading.value = true;
   const activeConversationId = props.payload.conversationId ?? 'current';
   try {
-    await aiStore.deleteConversation(id);
-    historyItems.value = historyItems.value.filter((item) => item.id !== id);
-    if (id === activeConversationId) {
+    await aiStore.deleteConversation(target.id);
+    historyItems.value = historyItems.value.filter((item) => item.id !== target.id);
+    if (target.id === activeConversationId) {
       conversationStarted.value = false;
     }
+    conversationDialog.value = null;
   } catch (error) {
-    showNotice(error instanceof Error ? error.message : '删除失败，请稍后重试');
+    conversationDialogError.value = error instanceof Error ? error.message : '删除失败，请稍后重试';
+  } finally {
+    conversationDialogLoading.value = false;
   }
 };
 
@@ -820,10 +861,10 @@ onMounted(() => {
                   </button>
 
                   <div class="history-item__actions" aria-label="历史对话操作">
-                    <button type="button" aria-label="重命名历史对话" @click="renameHistory(item.id)">
+                    <button type="button" aria-label="重命名历史对话" @click="openConversationDialog('rename', item.id)">
                       <PenLine :size="22" :stroke-width="2" />
                     </button>
-                    <button type="button" aria-label="删除历史对话" @click="deleteHistory(item.id)">
+                    <button type="button" aria-label="删除历史对话" @click="openConversationDialog('delete', item.id)">
                       <Trash2 :size="22" :stroke-width="2" />
                     </button>
                     <button
@@ -1213,6 +1254,16 @@ onMounted(() => {
       <img class="ai-image-preview__image" :src="previewImageUrl" alt="图片预览" />
     </div>
   </Teleport>
+
+  <AiConversationDialog
+    :open="conversationDialogOpen"
+    :mode="conversationDialogMode"
+    :title="conversationDialogTitle"
+    :loading="conversationDialogLoading"
+    :error="conversationDialogError"
+    @close="closeConversationDialog"
+    @confirm="confirmConversationDialog"
+  />
 </template>
 
 <style scoped>
