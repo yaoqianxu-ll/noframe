@@ -309,6 +309,7 @@ export interface AiPayload {
   model?: string;
   models?: {
     chat?: string;
+    reasoning?: string;
     multimodal?: string;
     vision?: string;
   };

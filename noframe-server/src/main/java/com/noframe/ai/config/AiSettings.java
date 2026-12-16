@@ -14,6 +14,7 @@ public record AiSettings(
         String chatBaseUrl,
         String chatApiKey,
         String chatModel,
+        String reasoningModel,
         int topK,
         double minScore,
         String systemPrompt,
@@ -44,5 +45,10 @@ public record AiSettings(
 
     public String effectiveChatApiKey() {
         return StringUtils.hasText(chatApiKey) ? chatApiKey : apiKey;
+    }
+
+    /** 深度思考模型；未单独配置时复用普通 Chat 模型。 */
+    public String effectiveReasoningModel() {
+        return StringUtils.hasText(reasoningModel) ? reasoningModel.trim() : chatModel;
     }
 }

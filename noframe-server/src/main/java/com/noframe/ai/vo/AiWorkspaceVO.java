@@ -3,6 +3,7 @@ package com.noframe.ai.vo;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 数字分身独立工作台启动数据。
@@ -27,6 +28,8 @@ public class AiWorkspaceVO {
     private List<AiSkillShortcutVO> skillShortcuts;
 
     private String model;
+
+    private Map<String, String> models;
 
     private Boolean memoryEnabled;
 }

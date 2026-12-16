@@ -146,6 +146,9 @@ const mapSources = (sources: AiAskSource[] | undefined): AiCitation[] => (
 
 const mapWorkspacePayload = (workspace: AiWorkspaceVO): ReturnType<typeof buildLocalAiPayload> => {
   const model = workspace.model?.trim() || 'NOFRAME AI';
+  const models = workspace.models ?? {};
+  const chatModel = models.chat?.trim() || model;
+  const reasoningModel = models.reasoning?.trim() || chatModel;
   const base = buildLocalAiPayload(undefined, model);
   const messages: AiMessage[] = workspace.messages.map((message) => ({
     id: String(message.id),
@@ -181,9 +184,10 @@ const mapWorkspacePayload = (workspace: AiWorkspaceVO): ReturnType<typeof buildL
     conversationId: workspace.activeConversationId ? String(workspace.activeConversationId) : undefined,
     model,
     models: {
-      chat: model,
-      multimodal: model,
-      vision: model,
+      chat: chatModel,
+      reasoning: reasoningModel,
+      multimodal: models.multimodal?.trim() || model,
+      vision: models.vision?.trim() || model,
     },
     memories: workspace.memories ?? [],
     skills: workspace.skills ?? base.skills,
@@ -294,11 +298,17 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
       onQueueReady: (queue) => {
         requestData.onEvent?.({ type: 'queue.ready', ...queue });
       },
+      onEvent: (event, data) => {
+        const record = data && typeof data === 'object' && !Array.isArray(data)
+          ? data as Record<string, unknown>
+          : {};
+        requestData.onEvent?.({ ...record, type: event });
+      },
       onToken: (token) => {
         answer += token;
         requestData.onEvent?.({ type: 'message.delta', delta: token });
       },
-    }, requestData.signal, serverConversationId, requestData.metadata);
+    }, requestData.signal, serverConversationId, requestData.metadata, requestData.thinking);
     requestData.onEvent?.({ type: 'done' });
   } catch (error) {
     const aborted = (error as Error)?.name === 'AbortError' || requestData.signal?.aborted;

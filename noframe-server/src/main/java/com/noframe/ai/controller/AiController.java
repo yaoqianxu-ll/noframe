@@ -70,6 +70,6 @@ public class AiController {
         Long userId = StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
         return aiChatService.ask(request.getQuestion(), request.getHistory(),
                 request.getConversationId(), userId, request.getMetadata(),
-                IpUtils.getClientIp(servletRequest));
+                request.getThinking(), IpUtils.getClientIp(servletRequest));
     }
 }

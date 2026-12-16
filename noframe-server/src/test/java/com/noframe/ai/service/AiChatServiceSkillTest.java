@@ -52,7 +52,7 @@ class AiChatServiceSkillTest {
 
         AiSettings settings = new AiSettings(
                 true, "https://embed.example.com/v1", "test-key", "embedding-model", 1024,
-                "https://chat.example.com/v1", "test-key", "chat-model", 5, 0.25D,
+                "https://chat.example.com/v1", "test-key", "chat-model", "reasoning-model", 5, 0.25D,
                 "", "NOFRAME 数字分身", "站点作者的数字分身", "/avatar.png", "简介",
                 "克制、清晰", "边界", "", false, 20);
         lenient().when(configService.settings()).thenReturn(settings);
@@ -63,10 +63,10 @@ class AiChatServiceSkillTest {
 
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            java.util.function.Consumer<String> consumer = invocation.getArgument(2);
+            java.util.function.Consumer<String> consumer = invocation.getArgument(4);
             consumer.accept("收到");
             return null;
-        }).when(aiClient).streamChat(any(), anyList(), any());
+        }).when(aiClient).streamChat(any(), anyString(), anyInt(), anyList(), any(), any());
 
         AiChatService service = new AiChatService(configService, searchService, aiClient,
                 new ObjectMapper(), conversationService, memoryService, skillService,
@@ -88,11 +88,11 @@ class AiChatServiceSkillTest {
         metadata.setSelectedSkill("writing-polish");
         metadata.setSkillQuery("帮我润色：今天天气很好");
 
-        SseEmitter emitter = service.ask("帮我润色：今天天气很好", List.of(), null, 1L, metadata, "127.0.0.1");
+        SseEmitter emitter = service.ask("帮我润色：今天天气很好", List.of(), null, 1L, metadata, false, "127.0.0.1");
 
         assertThat(emitter).isNotNull();
         ArgumentCaptor<List<Map<String, String>>> captor = ArgumentCaptor.forClass(List.class);
-        verify(aiClient).streamChat(any(), captor.capture(), any());
+        verify(aiClient).streamChat(any(), anyString(), anyInt(), captor.capture(), any(), any());
         List<Map<String, String>> messages = captor.getValue();
         String system = messages.stream()
                 .filter(message -> "system".equals(message.get("role")))
@@ -128,7 +128,7 @@ class AiChatServiceSkillTest {
 
         AiSettings settings = new AiSettings(
                 true, "https://embed.example.com/v1", "test-key", "embedding-model", 1024,
-                "https://chat.example.com/v1", "test-key", "chat-model", 5, 0.25D,
+                "https://chat.example.com/v1", "test-key", "chat-model", "reasoning-model", 5, 0.25D,
                 "", "NOFRAME 数字分身", "站点作者的数字分身", "/avatar.png", "简介",
                 "克制、清晰", "边界", "", false, 20);
         lenient().when(configService.settings()).thenReturn(settings);
@@ -137,10 +137,10 @@ class AiChatServiceSkillTest {
         lenient().when(conversationService.startTurn(anyLong(), any(), anyString())).thenReturn(null);
         lenient().when(memoryService.promptMemories(anyLong(), anyInt())).thenReturn(List.of());
         doAnswer(invocation -> {
-            java.util.function.Consumer<String> consumer = invocation.getArgument(2);
+            java.util.function.Consumer<String> consumer = invocation.getArgument(4);
             consumer.accept("收到");
             return null;
-        }).when(aiClient).streamChat(any(), anyList(), any());
+        }).when(aiClient).streamChat(any(), anyString(), anyInt(), anyList(), any(), any());
 
         AiChatService service = new AiChatService(configService, searchService, aiClient,
                 new ObjectMapper(), conversationService, memoryService, skillService,
@@ -160,10 +160,10 @@ class AiChatServiceSkillTest {
 
         AiAskMetadata metadata = new AiAskMetadata();
         metadata.setSelectedSkill("review-kit");
-        service.ask("帮我检查这段代码", List.of(), null, 7L, metadata, "127.0.0.1");
+        service.ask("帮我检查这段代码", List.of(), null, 7L, metadata, false, "127.0.0.1");
 
         ArgumentCaptor<List<Map<String, String>>> captor = ArgumentCaptor.forClass(List.class);
-        verify(aiClient).streamChat(any(), captor.capture(), any());
+        verify(aiClient).streamChat(any(), anyString(), anyInt(), captor.capture(), any(), any());
         List<Map<String, String>> messages = captor.getValue();
         String user = messages.stream()
                 .filter(message -> "user".equals(message.get("role")))
@@ -175,6 +175,86 @@ class AiChatServiceSkillTest {
         assertThat(user).contains("先列出风险点");
         assertThat(user).contains("参考文件：references/checklist.md");
         assertThat(user).contains("空指针与越权访问");
+    }
+
+    @Test
+    void usesReasoningModelOnlyWhenThinkingEnabled() {
+        Fixture fixture = new Fixture(tempDir.resolve("thinking-skills"));
+        service(fixture).ask("问题A", List.of(), null, 1L, null, false, "127.0.0.1");
+        service(fixture).ask("问题B", List.of(), null, 1L, null, true, "127.0.0.1");
+
+        ArgumentCaptor<String> modelCaptor = ArgumentCaptor.forClass(String.class);
+        verify(fixture.aiClient, org.mockito.Mockito.times(2))
+                .streamChat(any(), modelCaptor.capture(), anyInt(), anyList(), any(), any());
+        assertThat(modelCaptor.getAllValues()).containsExactly("chat-model", "reasoning-model");
+    }
+
+    @Test
+    void fallsBackToFastModelWhenReasoningModelFailsBeforeAnswering() {
+        Fixture fixture = new Fixture(tempDir.resolve("fallback-skills"));
+        doAnswer(invocation -> {
+            String model = invocation.getArgument(1);
+            if ("reasoning-model".equals(model)) {
+                throw new com.noframe.common.exception.BusinessException("AI 服务调用失败（HTTP 400）Model Not Exist");
+            }
+            java.util.function.Consumer<String> consumer = invocation.getArgument(4);
+            consumer.accept("降级后的回答");
+            return null;
+        }).when(fixture.aiClient).streamChat(any(), anyString(), anyInt(), anyList(), any(), any());
+
+        service(fixture).ask("问题", List.of(), null, 1L, null, true, "127.0.0.1");
+
+        ArgumentCaptor<String> modelCaptor = ArgumentCaptor.forClass(String.class);
+        verify(fixture.aiClient, org.mockito.Mockito.times(2))
+                .streamChat(any(), modelCaptor.capture(), anyInt(), anyList(), any(), any());
+        assertThat(modelCaptor.getAllValues()).containsExactly("reasoning-model", "chat-model");
+    }
+
+    private static final class Fixture {
+        final AiClient aiClient = mock(AiClient.class);
+        final AiChatService service;
+
+        Fixture(Path root) {
+            AiConfigService configService = mock(AiConfigService.class);
+            AiSearchService searchService = mock(AiSearchService.class);
+            AiConversationService conversationService = mock(AiConversationService.class);
+            AiMemoryService memoryService = mock(AiMemoryService.class);
+            AiSkillService skillService = new AiSkillService(root, false);
+            AiSettings settings = new AiSettings(
+                    true, "https://embed.example.com/v1", "test-key", "embedding-model", 1024,
+                    "https://chat.example.com/v1", "test-key", "chat-model", "reasoning-model", 5, 0.25D,
+                    "", "NOFRAME 数字分身", "站点作者的数字分身", "/avatar.png", "简介",
+                    "克制、清晰", "边界", "", false, 20);
+            lenient().when(configService.settings()).thenReturn(settings);
+            lenient().when(searchService.retrieveForChat(anyString(), any())).thenReturn(List.of());
+            lenient().when(searchService.toResults(anyList(), anyString())).thenReturn(List.of());
+            lenient().when(conversationService.startTurn(anyLong(), any(), anyString())).thenReturn(null);
+            lenient().when(memoryService.promptMemories(anyLong(), anyInt())).thenReturn(List.of());
+            doAnswer(invocation -> {
+                java.util.function.Consumer<String> consumer = invocation.getArgument(4);
+                consumer.accept("收到");
+                return null;
+            }).when(aiClient).streamChat(any(), anyString(), anyInt(), anyList(), any(), any());
+            this.service = new AiChatService(configService, searchService, aiClient,
+                    new ObjectMapper(), conversationService, memoryService, skillService,
+                    new AiRunCoordinator(3));
+            ThreadPoolTaskExecutor inlineExecutor = new ThreadPoolTaskExecutor() {
+                @Override
+                public void execute(Runnable task) {
+                    task.run();
+                }
+
+                @Override
+                public void execute(Runnable task, long startTimeout) {
+                    task.run();
+                }
+            };
+            ReflectionTestUtils.setField(service, "aiExecutor", inlineExecutor);
+        }
+    }
+
+    private AiChatService service(Fixture fixture) {
+        return fixture.service;
     }
 
     private byte[] skillZip() throws Exception {

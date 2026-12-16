@@ -75,14 +75,16 @@ public class AiClient {
 
     /**
      * 流式调用 Chat Completions，逐段回调增量文本。
+     * onReasoning 在收到第一个 reasoning_content 片段时触发一次（只作进度提示，不暴露推理原文）。
      */
-    public void streamChat(AiSettings settings, List<Map<String, String>> messages,
-                           Consumer<String> onToken) {
+    public void streamChat(AiSettings settings, String model, int maxTokens,
+                           List<Map<String, String>> messages,
+                           Consumer<String> onToken, Runnable onReasoning) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", settings.chatModel());
+        body.put("model", model);
         body.put("messages", messages);
         body.put("temperature", 0.2);
-        body.put("max_tokens", 4096);
+        body.put("max_tokens", maxTokens > 0 ? maxTokens : 4096);
         body.put("stream", true);
 
         HttpRequest request = requestBuilder(join(settings.effectiveChatBaseUrl(), "/chat/completions"),
@@ -116,13 +118,17 @@ public class AiClient {
                         JsonNode node = objectMapper.readTree(payload);
                         JsonNode choice = node.path("choices").path(0);
                         JsonNode delta = choice.path("delta");
+                        String reasoning = delta.path("reasoning_content").asText("");
+                        if (!reasoning.isEmpty()) {
+                            reasoningChunks[0]++;
+                            if (reasoningChunks[0] == 1 && onReasoning != null) {
+                                onReasoning.run();
+                            }
+                        }
                         String token = delta.path("content").asText("");
                         if (!token.isEmpty()) {
                             emittedContent[0] = true;
                             onToken.accept(token);
-                        }
-                        if (!delta.path("reasoning_content").asText("").isEmpty()) {
-                            reasoningChunks[0]++;
                         }
                         String reason = choice.path("finish_reason").asText("");
                         if (!reason.isEmpty()) {

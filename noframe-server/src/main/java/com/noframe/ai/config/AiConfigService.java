@@ -52,6 +52,7 @@ public class AiConfigService {
                 trim(values.get("ai_chat_base_url")),
                 trim(values.get("ai_chat_api_key")),
                 trim(values.get("ai_chat_model")),
+                trim(values.get("ai_reasoning_model")),
                 clamp(parseInt(values.get("ai_top_k"), DEFAULT_TOP_K), 1, 10),
                 clamp(parseDouble(values.get("ai_min_score"), DEFAULT_MIN_SCORE), 0D, 1D),
                 trim(values.get("ai_system_prompt")),

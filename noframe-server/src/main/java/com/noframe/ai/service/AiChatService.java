@@ -34,6 +34,8 @@ public class AiChatService {
     private static final long SSE_TIMEOUT_MILLIS = 300_000L;
     private static final int MAX_HISTORY_MESSAGES = 20;
     private static final int MAX_HISTORY_CONTENT = 4000;
+    private static final int CHAT_MAX_TOKENS = 4096;
+    private static final int REASONING_MAX_TOKENS = 8192;
 
     private static final String DEFAULT_SYSTEM_PROMPT = """
             你是 NOFRAME 个人站点的 AI 助手，可以像正常的聊天助手一样进行多轮中文对话，也可以在提供站内资料时结合资料回答问题。
@@ -59,7 +61,7 @@ public class AiChatService {
 
     public SseEmitter ask(String question, List<AiHistoryMessage> history,
                           Long conversationId, Long userId, AiAskMetadata metadata,
-                          String clientIp) {
+                          Boolean thinking, String clientIp) {
         String cleanQuestion = question == null ? "" : question.trim();
         List<Map<String, String>> normalizedHistory = normalizeHistory(history);
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
@@ -112,7 +114,7 @@ public class AiChatService {
                 aiExecutor.execute(() -> {
                     try {
                         answer(cleanQuestion, normalizedHistory, conversationId,
-                                userId, metadata, emitter);
+                                userId, metadata, Boolean.TRUE.equals(thinking), emitter);
                     } finally {
                         lease.close();
                     }
@@ -163,7 +165,9 @@ public class AiChatService {
     }
 
     private void answer(String question, List<Map<String, String>> history, Long conversationId,
-                        Long userId, AiAskMetadata metadata, SseEmitter emitter) {
+                        Long userId, AiAskMetadata metadata, boolean thinking, SseEmitter emitter) {
+        boolean[] emitterClosed = {false};
+        boolean[] reasoningStarted = {false};
         try {
             AiSettings settings = configService.settings();
             if (!settings.enabled()) {
@@ -187,7 +191,10 @@ public class AiChatService {
                     : history;
             List<AiMemoryVO> memories = userId != null && settings.memoryEnabled()
                     ? memoryService.promptMemories(userId, settings.memoryMaxItems()) : List.of();
-            send(emitter, "meta", meta(turn, settings, skillContext));
+            String fastModel = settings.chatModel();
+            String answerModel = thinking ? settings.effectiveReasoningModel() : fastModel;
+            int maxTokens = thinking ? REASONING_MAX_TOKENS : CHAT_MAX_TOKENS;
+            send(emitter, "meta", meta(turn, settings, skillContext, answerModel, thinking));
 
             List<AiChunkHit> hits = List.of();
             List<AiSearchResultVO> results = List.of();
@@ -204,21 +211,60 @@ public class AiChatService {
             messages.addAll(effectiveHistory);
             messages.add(Map.of("role", "user", "content", userPrompt));
             StringBuilder completeAnswer = new StringBuilder();
-            boolean[] emitterClosed = {false};
-            aiClient.streamChat(settings, messages, token -> {
+            boolean[] contentStarted = {false};
+            java.util.function.Consumer<String> tokenSink = token -> {
                 completeAnswer.append(token);
                 if (emitterClosed[0]) {
                     return;
                 }
                 try {
+                    if (!contentStarted[0]) {
+                        contentStarted[0] = true;
+                        endReasoning(emitter, reasoningStarted, emitterClosed, "思考完成", "complete");
+                    }
                     send(emitter, "token", Map.of("content", token));
                 } catch (EmitterClosedException e) {
                     emitterClosed[0] = true;
                 }
-            });
+            };
+            Runnable reasoningSink = () -> {
+                if (emitterClosed[0] || reasoningStarted[0]) {
+                    return;
+                }
+                reasoningStarted[0] = true;
+                try {
+                    send(emitter, "reasoning.start", Map.of("phase", "正在深度思考"));
+                } catch (EmitterClosedException e) {
+                    emitterClosed[0] = true;
+                }
+            };
+            try {
+                aiClient.streamChat(settings, answerModel, maxTokens, messages, tokenSink, reasoningSink);
+            } catch (BusinessException firstFailure) {
+                boolean canFallback = thinking && !answerModel.equals(fastModel)
+                        && completeAnswer.length() == 0 && !emitterClosed[0];
+                if (!canFallback) {
+                    throw firstFailure;
+                }
+                log.warn("深度思考模型 {} 调用失败，降级为 {}: {}",
+                        answerModel, fastModel, firstFailure.getMessage());
+                endReasoning(emitter, reasoningStarted, emitterClosed,
+                        "深度思考模型不可用，已切换普通模式", "error");
+                answerModel = fastModel;
+                if (!emitterClosed[0]) {
+                    try {
+                        send(emitter, "meta", Map.of("model", answerModel, "thinking", false, "fallback", true));
+                    } catch (EmitterClosedException ignored) {
+                        emitterClosed[0] = true;
+                    }
+                }
+                if (!emitterClosed[0]) {
+                    aiClient.streamChat(settings, answerModel, CHAT_MAX_TOKENS, messages, tokenSink, reasoningSink);
+                }
+            }
             if (turn != null) {
                 conversationService.completeTurn(turn.conversationId(), completeAnswer.toString(),
-                        results, settings.chatModel());
+                        results, answerModel);
                 memoryService.extractAndRemember(userId, turn.conversationId(), effectiveQuestion);
             }
             if (!emitterClosed[0]) {
@@ -228,9 +274,11 @@ public class AiChatService {
             // 客户端已关闭流，安静结束
         } catch (BusinessException e) {
             log.warn("站内 AI 问答失败: {}", e.getMessage());
+            endReasoning(emitter, reasoningStarted, emitterClosed, "思考中断", "error");
             sendError(emitter, e.getMessage());
         } catch (Exception e) {
             log.warn("站内 AI 问答异常: {}", e.getMessage());
+            endReasoning(emitter, reasoningStarted, emitterClosed, "思考中断", "error");
             sendError(emitter, "AI 回答生成失败，请稍后重试");
         } finally {
             try {
@@ -272,7 +320,8 @@ public class AiChatService {
     }
 
     private Map<String, Object> meta(AiConversationService.TurnContext turn, AiSettings settings,
-                                     AiSkillService.SkillContext skillContext) {
+                                     AiSkillService.SkillContext skillContext,
+                                     String model, boolean thinking) {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("conversationId", turn == null ? null : turn.conversationId());
         meta.put("title", turn == null ? null : turn.title());
@@ -282,7 +331,23 @@ public class AiChatService {
         meta.put("selectedSkillScope", StringUtils.hasText(skillContext.scope())
                 ? skillContext.scope() : null);
         meta.put("retrievalEnabled", skillContext.retrievalEnabled());
+        meta.put("model", model);
+        meta.put("thinking", thinking);
         return meta;
+    }
+
+    /** 结束深度思考进度步骤：只在已发出 reasoning.start 时补发 reasoning.end。 */
+    private void endReasoning(SseEmitter emitter, boolean[] reasoningStarted, boolean[] emitterClosed,
+                              String phase, String status) {
+        if (!reasoningStarted[0] || emitterClosed[0]) {
+            return;
+        }
+        reasoningStarted[0] = false;
+        try {
+            send(emitter, "reasoning.end", Map.of("status", status, "phase", phase));
+        } catch (EmitterClosedException ignored) {
+            emitterClosed[0] = true;
+        }
     }
 
     private String buildSystemPrompt(AiSettings settings, List<AiMemoryVO> memories, String skillPrompt) {

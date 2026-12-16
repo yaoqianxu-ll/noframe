@@ -149,7 +149,9 @@ const activeMenu = ref<'knowledge' | 'skills' | 'assets' | 'settings'>('knowledg
 const humanGifSrc = '/media/agent/agent.gif';
 const aiAgentAvatar = '/assets/home/avatar/ai-agent.png';
 const { displayUserName, displayUserAccount, displayUserAvatar, ensureAuthenticated, isLoggedIn, logout } = useAiAuth();
-const chatModelLabel = computed(() => props.payload.models?.chat || props.payload.model || 'DeepSeek');
+const fastModelLabel = computed(() => props.payload.models?.chat || props.payload.model || 'DeepSeek');
+const reasoningModelLabel = computed(() => props.payload.models?.reasoning || fastModelLabel.value);
+const chatModelLabel = computed(() => (thinkingEnabled.value ? reasoningModelLabel.value : fastModelLabel.value));
 const multimodalModelLabel = computed(() => props.payload.models?.multimodal || 'Qwen multimodal');
 const visionModelLabel = computed(() => props.payload.models?.vision || 'Qwen Vision');
 const skillShortcutSuggestions = computed(() => filterSkillShortcuts(skillShortcutPool.value, skillShortcutQuery.value).slice(0, 8));
@@ -1221,11 +1223,18 @@ onMounted(() => {
 
               <div class="composer-toolbar">
                 <div class="composer-chips" aria-label="AI 能力选项">
-                  <button class="composer-chip" :class="{ 'composer-chip--active': thinkingEnabled }" type="button" :aria-pressed="thinkingEnabled" @click="thinkingEnabled = !thinkingEnabled">
+                  <button
+                    class="composer-chip"
+                    :class="{ 'composer-chip--active': thinkingEnabled }"
+                    type="button"
+                    :aria-pressed="thinkingEnabled"
+                    :title="thinkingEnabled ? '深度思考已开启：使用推理模型，回答更慢更深入' : '深度思考已关闭：使用快速模型'"
+                    @click="thinkingEnabled = !thinkingEnabled"
+                  >
                     <BrainCircuit :size="25" :stroke-width="2" />
                     深度思考
                   </button>
-                  <button class="composer-chip composer-chip--model" type="button" @click="showNotice(`文本 ${chatModelLabel} · OCR ${visionModelLabel} · 图片理解 ${multimodalModelLabel}`)">
+                  <button class="composer-chip composer-chip--model" type="button" @click="showNotice(`${thinkingEnabled ? '深度思考' : '快速'}模型 ${chatModelLabel} · OCR ${visionModelLabel} · 图片理解 ${multimodalModelLabel}`)">
                     <Box :size="24" :stroke-width="2.1" />
                     {{ chatModelLabel }}
                     <i />

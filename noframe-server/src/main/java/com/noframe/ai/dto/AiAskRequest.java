@@ -30,4 +30,7 @@ public class AiAskRequest {
     @Valid
     @Schema(description = "技能选择等对话上下文")
     private AiAskMetadata metadata;
+
+    @Schema(description = "是否开启深度思考（使用推理模型）")
+    private Boolean thinking;
 }

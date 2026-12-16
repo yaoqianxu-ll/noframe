@@ -45,10 +45,13 @@ export interface AiStreamHandlers {
     memoryEnabled?: boolean
     selectedSkill?: string | null
     selectedSkillScope?: string | null
+    model?: string | null
+    thinking?: boolean | null
   }) => void
   onSources?: (sources: AiAskSource[]) => void
   onQueue?: (queue: { position?: number; active?: number; limit?: number }) => void
   onQueueReady?: (queue: { active?: number; limit?: number }) => void
+  onEvent?: (event: string, data: unknown) => void
   onToken: (token: string) => void
   onDone?: () => void
 }
@@ -102,6 +105,12 @@ export interface AiWorkspaceVO {
   skills?: AiSkill[]
   skillShortcuts?: AiSkillShortcut[]
   model?: string | null
+  models?: {
+    chat?: string | null
+    reasoning?: string | null
+    multimodal?: string | null
+    vision?: string | null
+  }
   memoryEnabled: boolean
 }
 
@@ -198,6 +207,7 @@ export async function streamAsk(
   signal?: AbortSignal,
   conversationId?: number,
   metadata?: Record<string, unknown>,
+  thinking?: boolean,
 ): Promise<void> {
   const token = localStorage.getItem('noframe_token')
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -212,6 +222,7 @@ export async function streamAsk(
       history,
       conversationId,
       ...(metadata && Object.keys(metadata).length ? { metadata } : {}),
+      ...(typeof thinking === 'boolean' ? { thinking } : {}),
     }),
     signal,
   })
@@ -273,6 +284,8 @@ export async function streamAsk(
       streamError = (data as { message?: string }).message || 'AI 回答失败'
     } else if (event === 'done') {
       handlers.onDone?.()
+    } else {
+      handlers.onEvent?.(event, data)
     }
   }
 

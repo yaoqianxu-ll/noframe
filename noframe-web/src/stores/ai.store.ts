@@ -788,7 +788,9 @@ export const useAiStore = defineStore('ai', {
         status: 'streaming',
         process: [],
         imageUrls,
-        model: activePayload.model ?? FALLBACK_MODEL,
+        model: ((options.thinking ?? true)
+          ? activePayload.models?.reasoning || activePayload.model
+          : activePayload.models?.chat || activePayload.model) ?? FALLBACK_MODEL,
         metadata: {
           thinking: options.thinking ?? true,
           ...(skillMetadata ?? {}),
@@ -853,6 +855,14 @@ export const useAiStore = defineStore('ai', {
                 } else if (userMessage.metadata) {
                   delete userMessage.metadata.selectedSkill;
                 }
+              }
+              const confirmedModel = asString(data.model).trim();
+              if (confirmedModel) activeAssistantMessage.model = confirmedModel;
+              if (typeof data.thinking === 'boolean') {
+                activeAssistantMessage.metadata = {
+                  ...(activeAssistantMessage.metadata ?? {}),
+                  thinking: data.thinking,
+                };
               }
               return;
             }

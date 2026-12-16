@@ -15,7 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 数字分身工作台聚合：公开人设 +（登录用户的）会话、消息与长期记忆。
@@ -35,6 +37,10 @@ public class AiWorkspaceService {
         workspace.setPersona(persona(settings));
         workspace.setSuggestions(suggestions(userId, settings));
         workspace.setModel(settings.chatModel());
+        Map<String, String> models = new LinkedHashMap<>();
+        models.put("chat", settings.chatModel());
+        models.put("reasoning", settings.effectiveReasoningModel());
+        workspace.setModels(models);
         workspace.setMemoryEnabled(settings.memoryEnabled());
         workspace.setConversations(List.of());
         workspace.setMessages(List.of());
