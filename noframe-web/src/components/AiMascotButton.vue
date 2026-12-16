@@ -4,10 +4,11 @@
     ref="elementEl"
     href="/ask"
     class="ai-mascot"
-    :class="{ 'is-retracted': retracted, 'dock-left': dockLeft }"
+    :class="[{ 'is-retracted': retracted, 'dock-left': dockLeft }, `is-${presence}`]"
     :style="mascotStyle"
-    aria-label="打开 NOFRAME AI 助手"
-    title="问问 NOFRAME AI"
+    :data-state="presence"
+    :aria-label="`打开 ${mascotName}，当前${presenceLabel}`"
+    :title="`${mascotName} · ${presenceLabel}`"
     draggable="false"
     @click="onClick"
     @dragstart.prevent
@@ -20,9 +21,14 @@
     @focus="onFocus"
     @blur="onBlur"
   >
-    <span class="mascot-tip">问问我 ↗</span>
+    <span class="mascot-tip">问问 {{ mascotName }} ↗</span>
+    <span class="mascot-orbit" aria-hidden="true" />
     <span class="mascot-frame">
-      <img src="/media/agent/agent.gif" alt="" width="108" height="108" draggable="false" />
+      <img :src="mascotPortrait" alt="" width="108" height="108" draggable="false" />
+    </span>
+    <span class="mascot-state" aria-hidden="true">
+      <i />
+      {{ presenceLabel }}
     </span>
   </a>
 </template>
@@ -30,6 +36,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAiPresence } from '@/modules/ai/composables/useAiPresence'
+import { useAiStore } from '@/stores/ai.store'
 
 interface Point {
   x: number
@@ -38,6 +46,10 @@ interface Point {
 
 const route = useRoute()
 const router = useRouter()
+const aiStore = useAiStore()
+const { presence, presenceLabel } = useAiPresence()
+const mascotName = computed(() => aiStore.payload?.persona?.name || 'NOFRAME AI')
+const mascotPortrait = computed(() => aiStore.payload?.persona?.portrait || '/media/agent/agent.gif')
 const hidden = computed(() => ['ask', 'studio', 'chat', 'notifications'].includes(String(route.name)))
 
 const RETRACT_DELAY = 5000
@@ -265,6 +277,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .ai-mascot {
+  --mascot-state-color: rgb(var(--acid-rgb));
   position: fixed;
   z-index: 70;
   display: block;
@@ -276,6 +289,12 @@ onBeforeUnmount(() => {
   user-select: none;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+.ai-mascot.is-thinking {
+  --mascot-state-color: rgb(245 158 11);
+}
+.ai-mascot.is-speaking {
+  --mascot-state-color: rgb(34 197 94);
 }
 .ai-mascot:active {
   cursor: grabbing;
@@ -299,6 +318,65 @@ onBeforeUnmount(() => {
   transform: scale(1.12);
   pointer-events: none;
   user-select: none;
+}
+.mascot-orbit {
+  position: absolute;
+  z-index: -1;
+  inset: -7px;
+  border: 1px dashed transparent;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.ai-mascot.is-thinking .mascot-orbit {
+  border-color: color-mix(in srgb, var(--mascot-state-color) 62%, transparent);
+  opacity: 1;
+  animation: mascot-orbit-spin 2.2s linear infinite;
+}
+.ai-mascot.is-speaking .mascot-orbit {
+  border-color: color-mix(in srgb, var(--mascot-state-color) 68%, transparent);
+  opacity: 1;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--mascot-state-color) 25%, transparent);
+  animation: mascot-speak-pulse 0.9s ease-in-out infinite alternate;
+}
+.mascot-state {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  border-radius: 999px;
+  background: rgb(var(--surface-rgb) / 0.92);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.24);
+  color: rgb(var(--paper-rgb) / 0.72);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  opacity: 0.82;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.2s, transform 0.2s;
+  backdrop-filter: blur(8px);
+}
+.mascot-state i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--mascot-state-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mascot-state-color) 70%, transparent);
+}
+.ai-mascot.is-retracted .mascot-state {
+  opacity: 0;
+}
+.ai-mascot:hover .mascot-state {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
 }
 .ai-mascot:hover .mascot-frame,
 .ai-mascot:focus-visible .mascot-frame {
@@ -340,11 +418,32 @@ onBeforeUnmount(() => {
   .mascot-tip {
     display: none;
   }
+  .mascot-state {
+    padding: 3px 6px;
+    font-size: 7px;
+  }
+}
+@keyframes mascot-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mascot-speak-pulse {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1.05);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-mascot,
-  .mascot-frame {
+  .mascot-frame,
+  .mascot-state {
     transition: none;
+  }
+  .mascot-orbit {
+    animation: none !important;
   }
 }
 </style>

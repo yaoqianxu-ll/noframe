@@ -1,6 +1,7 @@
-import { getAiStatus, streamAsk } from '@/api/ai';
+import { getAiStatus, getAiWorkspace, streamAsk, type AiAskSource, type AiWorkspaceVO } from '@/api/ai';
 import type {
   AiCitation,
+  AiConversationSummary,
   AiInteractionRequest,
   AiInteractionResponse,
   AiMessage,
@@ -32,6 +33,7 @@ export interface AiStreamRequest {
   transport?: AiStreamTransport;
   signal?: AbortSignal;
   onEvent?: (event: AiStreamEvent) => void;
+  onConversation?: (conversationId: string) => void;
   resumeAfterSequence?: number;
 }
 
@@ -63,6 +65,7 @@ export interface AiStreamEvent {
 export interface AiStreamResult {
   taskId?: string;
   logId?: string;
+  conversationId?: string;
   message?: Partial<AiMessage>;
   transport: Exclude<AiStreamTransport, 'auto'> | 'json';
   terminal?: 'complete' | 'error' | 'cancelled' | 'waiting';
@@ -105,7 +108,103 @@ interface ApiEnvelope<T> {
   timestamp?: number;
 }
 
+const hasServerSession = () => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.localStorage.getItem('noframe_token'));
+  } catch {
+    return false;
+  }
+};
+
+const formatServerTime = (value?: string | null) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const now = new Date();
+  const sameDay = date.getFullYear() === now.getFullYear()
+    && date.getMonth() === now.getMonth()
+    && date.getDate() === now.getDate();
+  const time = new Intl.DateTimeFormat('zh-CN', {
+    ...(sameDay ? {} : { month: '2-digit', day: '2-digit' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+  return time;
+};
+
+const mapSources = (sources: AiAskSource[] | undefined): AiCitation[] => (
+  (sources ?? []).map((source, index) => ({
+    id: String(source.index ?? index + 1),
+    title: source.heading ? `${source.title} · ${source.heading}` : source.title,
+    url: source.url || undefined,
+    snippet: source.snippet || undefined,
+    source: source.type || undefined,
+  }))
+);
+
+const mapWorkspacePayload = (workspace: AiWorkspaceVO): ReturnType<typeof buildLocalAiPayload> => {
+  const model = workspace.model?.trim() || 'NOFRAME AI';
+  const base = buildLocalAiPayload(undefined, model);
+  const messages: AiMessage[] = workspace.messages.map((message) => ({
+    id: String(message.id),
+    role: message.role === 'USER' ? 'user' : 'assistant',
+    content: message.content,
+    time: formatServerTime(message.createTime),
+    status: 'complete',
+    citations: mapSources(message.sources),
+    model: message.model || model,
+  }));
+  const conversations: AiConversationSummary[] = workspace.conversations.map((item) => ({
+    id: String(item.id),
+    conversationId: String(item.id),
+    title: item.title || '新对话',
+    time: formatServerTime(item.lastMessageAt || item.updateTime),
+    updatedAt: item.lastMessageAt || item.updateTime || undefined,
+    taskCount: item.messageCount,
+  }));
+  return {
+    ...base,
+    persona: {
+      name: workspace.persona.name || base.persona.name,
+      title: workspace.persona.title || base.persona.title,
+      portrait: workspace.persona.portrait || base.persona.portrait,
+      status: workspace.persona.status || base.persona.status,
+      description: workspace.persona.description || base.persona.description,
+    },
+    suggestions: workspace.suggestions?.length
+      ? workspace.suggestions.map((item) => ({ id: item.id, label: item.label, prompt: item.prompt }))
+      : base.suggestions,
+    messages,
+    conversations,
+    conversationId: workspace.activeConversationId ? String(workspace.activeConversationId) : undefined,
+    model,
+    models: {
+      chat: model,
+      multimodal: model,
+      vision: model,
+    },
+    memories: workspace.memories ?? [],
+    memoryEnabled: workspace.memoryEnabled,
+    metadata: { source: 'noframe-server' },
+  };
+};
+
 export const getAiPayload = async (conversationId?: string): Promise<ApiEnvelope<ReturnType<typeof buildLocalAiPayload>>> => {
+  if (hasServerSession()) {
+    try {
+      const workspace = await getAiWorkspace(conversationId);
+      return {
+        code: 0,
+        data: mapWorkspacePayload(workspace),
+        message: 'success',
+        timestamp: Date.now(),
+      };
+    } catch {
+      // 服务端工作台不可用时保留本地会话兜底
+    }
+  }
   const status = await getAiStatus().catch(() => null);
   const model = status?.chatModel?.trim() || 'NOFRAME AI';
   return {
@@ -133,24 +232,35 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
     return { transport: 'sse', taskId, terminal: 'error', error: '消息内容不能为空' };
   }
 
-  const conversation = getOrCreateLocalConversation(requestData.conversationId, content);
-  const history = conversation.messages
-    .filter((message) => message.content.trim())
-    .slice(-20)
-    .map((message) => ({ role: message.role, content: message.content }));
+  const authenticated = hasServerSession();
+  let conversation: ReturnType<typeof getOrCreateLocalConversation> | null = null;
+  let history: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  let serverConversationId: number | undefined;
 
-  const userMessage = {
-    id: `user-${requestData.taskId || Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    role: 'user' as const,
-    content,
-    createdAt: Date.now(),
-  };
-  conversation.messages.push(userMessage);
-  if (!conversation.title || conversation.title === '新对话') {
-    conversation.title = titleFromMessage(content);
+  if (authenticated) {
+    const numericId = Number(requestData.conversationId);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      serverConversationId = numericId;
+    }
+  } else {
+    conversation = getOrCreateLocalConversation(requestData.conversationId, content);
+    history = conversation.messages
+      .filter((message) => message.content.trim())
+      .slice(-20)
+      .map((message) => ({ role: message.role, content: message.content }));
+    const userMessage = {
+      id: `user-${requestData.taskId || Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      role: 'user' as const,
+      content,
+      createdAt: Date.now(),
+    };
+    conversation.messages.push(userMessage);
+    if (!conversation.title || conversation.title === '新对话') {
+      conversation.title = titleFromMessage(content);
+    }
+    conversation.updatedAt = Date.now();
+    saveLocalConversation(conversation);
   }
-  conversation.updatedAt = Date.now();
-  saveLocalConversation(conversation);
 
   requestData.onEvent?.({ type: 'task.start', taskId });
   requestData.onEvent?.({ type: 'message.start', taskId });
@@ -159,9 +269,16 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
   let citations: AiCitation[] = [];
   let terminal: AiStreamResult['terminal'] = 'complete';
   let errorMessage = '';
+  let resolvedConversationId = serverConversationId ? String(serverConversationId) : undefined;
 
   try {
     await streamAsk(content, history, {
+      onMeta: (meta) => {
+        if (meta?.conversationId) {
+          resolvedConversationId = String(meta.conversationId);
+          requestData.onConversation?.(resolvedConversationId);
+        }
+      },
       onSources: (sources) => {
         citations = toCitations(sources);
         requestData.onEvent?.({ type: 'citation', citations: citations.map((item) => ({ ...item })) });
@@ -170,7 +287,7 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
         answer += token;
         requestData.onEvent?.({ type: 'message.delta', delta: token });
       },
-    }, requestData.signal);
+    }, requestData.signal, serverConversationId);
     requestData.onEvent?.({ type: 'done' });
   } catch (error) {
     const aborted = (error as Error)?.name === 'AbortError' || requestData.signal?.aborted;
@@ -182,7 +299,7 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
       requestData.onEvent?.({ type: 'error', message: errorMessage });
     }
   } finally {
-    if (answer.trim() || citations.length) {
+    if (!authenticated && conversation && (answer.trim() || citations.length)) {
       conversation.messages.push({
         id: `assistant-${taskId || Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         role: 'assistant',
@@ -191,13 +308,16 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
         citations: citations.length ? citations : undefined,
       });
     }
-    conversation.updatedAt = Date.now();
-    saveLocalConversation(conversation);
+    if (!authenticated && conversation) {
+      conversation.updatedAt = Date.now();
+      saveLocalConversation(conversation);
+    }
   }
 
   return {
     transport: 'sse',
     taskId,
+    conversationId: resolvedConversationId,
     terminal,
     error: terminal === 'error' ? errorMessage : undefined,
   };

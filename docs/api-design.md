@@ -89,7 +89,15 @@
 | --- | --- | --- |
 | GET | `/api/v1/ai/status` | AI 可用状态（enabled / searchEnabled / chatEnabled / chunkCount） |
 | GET | `/api/v1/ai/search?query=&type=&limit=` | 向量 + BM25 混合语义检索 |
-| POST | `/api/v1/ai/ask` | 多轮对话 + 站内 RAG 问答，请求含 `question` 与可选 `history`，SSE 流式返回 sources / token / error / done |
+| GET | `/api/v1/ai/workspace?conversationId=` | 数字分身人设、推荐问题、会话历史与长期记忆；登录用户带个人数据 |
+| POST | `/api/v1/ai/ask` | 多轮对话 + 站内 RAG 问答，请求含 `question`、可选 `history` / `conversationId`，SSE 返回 `meta / sources / token / error / done`；登录用户自动持久化消息 |
+| GET | `/api/v1/ai/conversations` | 当前用户的会话历史（需登录） |
+| GET / PATCH / DELETE | `/api/v1/ai/conversations/{id}` | 查看消息、重命名、删除会话（仅会话所属用户） |
+| POST | `/api/v1/ai/conversations/{id}/distill` | 把会话整理为笔记或文章草稿，`type=note|article`（需登录） |
+| GET / POST | `/api/v1/ai/memories` | 查看 / 新增当前用户的长期记忆（需登录） |
+| PUT / DELETE | `/api/v1/ai/memories/{id}` | 编辑、启用/停用或删除长期记忆（需登录） |
+
+长期记忆会在用户的问句中识别「请记住…」「以后请…」「我喜欢…」等明确指令并自动保存，也会在后续对话中注入系统提示词。数字分身名称、头衔、形象、简介、语气、回答边界与个人语料均在后台 `ai` 配置分组维护。
 
 ## 7. 互动
 

@@ -733,4 +733,55 @@ CREATE TABLE `sys_backup_drill` (
     KEY `idx_sys_backup_drill_create_time` (`create_time`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '备份还原演练记录';
 
+-- ------------------------------------------------------------
+-- AI 数字分身、会话与长期记忆
+-- ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `ai_conversation`;
+CREATE TABLE `ai_conversation` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`         BIGINT       NOT NULL COMMENT '所属用户',
+    `title`           VARCHAR(200) NOT NULL DEFAULT '新对话' COMMENT '会话标题',
+    `summary`         VARCHAR(500) NOT NULL DEFAULT '' COMMENT '会话摘要',
+    `message_count`   INT          NOT NULL DEFAULT 0 COMMENT '已持久化消息数',
+    `last_message_at` DATETIME     DEFAULT NULL COMMENT '最后消息时间',
+    `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_ai_conversation_user_last` (`user_id`, `last_message_at`),
+    KEY `idx_ai_conversation_user_update` (`user_id`, `update_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 对话会话';
+
+DROP TABLE IF EXISTS `ai_message`;
+CREATE TABLE `ai_message` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `conversation_id` BIGINT       NOT NULL COMMENT '所属会话',
+    `user_id`         BIGINT       NOT NULL COMMENT '所属用户',
+    `role`            VARCHAR(16)  NOT NULL COMMENT '角色：USER / ASSISTANT',
+    `content`         LONGTEXT     NOT NULL COMMENT '消息内容',
+    `sources_json`    TEXT         DEFAULT NULL COMMENT '引用溯源 JSON',
+    `model`           VARCHAR(128) NOT NULL DEFAULT '' COMMENT '回答模型',
+    `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_ai_message_conversation` (`conversation_id`, `id`),
+    KEY `idx_ai_message_user` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 对话消息';
+
+DROP TABLE IF EXISTS `ai_memory`;
+CREATE TABLE `ai_memory` (
+    `id`                     BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`                BIGINT       NOT NULL COMMENT '所属用户',
+    `category`               VARCHAR(32)  NOT NULL DEFAULT 'PREFERENCE' COMMENT '类型：PREFERENCE / AGREEMENT / FACT',
+    `content`                VARCHAR(500) NOT NULL COMMENT '记忆内容',
+    `source_conversation_id` BIGINT       DEFAULT NULL COMMENT '来源会话',
+    `enabled`                TINYINT      NOT NULL DEFAULT 1 COMMENT '是否参与对话：1是 0否',
+    `last_used_at`           DATETIME     DEFAULT NULL COMMENT '最近注入上下文时间',
+    `create_time`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_ai_memory_user_enabled` (`user_id`, `enabled`),
+    KEY `idx_ai_memory_user_source` (`user_id`, `source_conversation_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 长期记忆';
+
 SET FOREIGN_KEY_CHECKS = 1;

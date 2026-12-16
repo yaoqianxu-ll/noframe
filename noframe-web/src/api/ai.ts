@@ -38,13 +38,139 @@ export interface AiHistoryMessage {
 }
 
 export interface AiStreamHandlers {
+  onMeta?: (meta: {
+    conversationId?: number | null
+    title?: string | null
+    memoryEnabled?: boolean
+  }) => void
   onSources?: (sources: AiAskSource[]) => void
   onToken: (token: string) => void
   onDone?: () => void
 }
 
+export interface AiPersonaVO {
+  name: string
+  title: string
+  portrait: string
+  description: string
+  status: string
+}
+
+export interface AiWorkspaceConversation {
+  id: number
+  title: string
+  summary: string
+  messageCount: number
+  lastMessageAt?: string | null
+  updateTime?: string | null
+}
+
+export interface AiWorkspaceMessage {
+  id: number
+  role: 'USER' | 'ASSISTANT'
+  content: string
+  sources: AiAskSource[]
+  model?: string
+  createTime?: string
+}
+
+export type AiMemoryCategory = 'PREFERENCE' | 'AGREEMENT' | 'FACT'
+
+export interface AiMemoryVO {
+  id: number
+  category: AiMemoryCategory
+  content: string
+  sourceConversationId?: number | null
+  enabled: boolean
+  lastUsedAt?: string | null
+  createTime?: string
+  updateTime?: string
+}
+
+export interface AiWorkspaceVO {
+  persona: AiPersonaVO
+  suggestions: { id: string; label: string; prompt: string }[]
+  conversations: AiWorkspaceConversation[]
+  activeConversationId?: number | null
+  messages: AiWorkspaceMessage[]
+  memories: AiMemoryVO[]
+  model?: string | null
+  memoryEnabled: boolean
+}
+
+export interface AiConversationDetailVO {
+  conversation: AiWorkspaceConversation
+  messages: AiWorkspaceMessage[]
+}
+
+export interface AiDistillResultVO {
+  type: 'note' | 'article'
+  id: number
+  title: string
+  url?: string | null
+  message: string
+}
+
 export function getAiStatus() {
   return request<AiStatusVO>({ url: '/ai/status' })
+}
+
+export function getAiWorkspace(conversationId?: string | number) {
+  const numericId = typeof conversationId === 'number' ? conversationId : Number(conversationId)
+  return request<AiWorkspaceVO>({
+    url: '/ai/workspace',
+    params: Number.isFinite(numericId) && numericId > 0 ? { conversationId: numericId } : undefined,
+  })
+}
+
+export function listAiConversations() {
+  return request<AiWorkspaceConversation[]>({ url: '/ai/conversations' })
+}
+
+export function getAiConversation(id: number) {
+  return request<AiConversationDetailVO>({ url: `/ai/conversations/${id}` })
+}
+
+export function renameAiConversation(id: number, title: string) {
+  return request<AiWorkspaceConversation>({
+    url: `/ai/conversations/${id}`,
+    method: 'PATCH',
+    data: { title },
+  })
+}
+
+export function deleteAiConversation(id: number) {
+  return request<void>({ url: `/ai/conversations/${id}`, method: 'DELETE' })
+}
+
+export function distillAiConversation(
+  id: number,
+  data: { type: 'note' | 'article'; title?: string; categoryId?: number },
+) {
+  return request<AiDistillResultVO>({
+    url: `/ai/conversations/${id}/distill`,
+    method: 'POST',
+    data,
+  })
+}
+
+export function getAiMemories() {
+  return request<AiMemoryVO[]>({ url: '/ai/memories' })
+}
+
+export function createAiMemory(data: { content: string; category?: AiMemoryCategory }) {
+  return request<AiMemoryVO>({ url: '/ai/memories', method: 'POST', data })
+}
+
+export function updateAiMemory(
+  id: number,
+  data: { content: string; category?: AiMemoryCategory; enabled?: boolean },
+) {
+  return request<AiMemoryVO>({ url: `/ai/memories/${id}`, method: 'PUT', data })
+}
+
+export function deleteAiMemory(id: number) {
+  return request<void>({ url: `/ai/memories/${id}`, method: 'DELETE' })
 }
 
 export function searchAi(query: string, type?: string, limit = 8) {
@@ -63,6 +189,7 @@ export async function streamAsk(
   history: AiHistoryMessage[],
   handlers: AiStreamHandlers,
   signal?: AbortSignal,
+  conversationId?: number,
 ): Promise<void> {
   const token = localStorage.getItem('noframe_token')
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -72,7 +199,7 @@ export async function streamAsk(
   const response = await fetch('/api/v1/ai/ask', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ question, history }),
+    body: JSON.stringify({ question, history, conversationId }),
     signal,
   })
   if (!response.ok) {
@@ -115,6 +242,8 @@ export async function streamAsk(
       if (content) {
         handlers.onToken(content)
       }
+    } else if (event === 'meta') {
+      handlers.onMeta?.(data as { conversationId?: number | null; title?: string | null; memoryEnabled?: boolean })
     } else if (event === 'sources') {
       handlers.onSources?.(data as AiAskSource[])
     } else if (event === 'error') {

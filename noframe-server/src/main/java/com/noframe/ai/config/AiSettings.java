@@ -16,7 +16,16 @@ public record AiSettings(
         String chatModel,
         int topK,
         double minScore,
-        String systemPrompt
+        String systemPrompt,
+        String personaName,
+        String personaTitle,
+        String personaAvatar,
+        String personaDescription,
+        String personaTone,
+        String personaBoundaries,
+        String personalCorpus,
+        boolean memoryEnabled,
+        int memoryMaxItems
 ) {
 
     public boolean searchReady() {

@@ -24,6 +24,7 @@ import {
   MessageCircle,
   Mic,
   MoreHorizontal,
+  NotebookPen,
   Plus,
   Paperclip,
   PhoneCall,
@@ -45,6 +46,7 @@ import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
 import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
+import AiDigitalHuman from '@/modules/ai/components/AiDigitalHuman.vue';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -54,6 +56,8 @@ import {
   parseSkillShortcutDraft,
 } from '@/modules/ai/utils/skill-shortcut';
 import { useAiAuth } from '@/modules/ai/composables/useAiAuth';
+import { useAiPresence } from '@/modules/ai/composables/useAiPresence';
+import { useAiStore } from '@/stores/ai.store';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
 import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
 import type { AiAskOptions, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
@@ -67,15 +71,20 @@ const agentQuickNavItems = [
 const props = defineProps<{
   payload: AiPayload;
   sending: boolean;
+  loadingConversation?: boolean;
 }>();
 
 const emit = defineEmits<{
   ask: [content: string, imageUrls?: string[], options?: AiAskOptions];
   newConversation: [];
+  selectConversation: [conversationId: string];
   stop: [];
   interactionSubmit: [request: AiInteractionRequest, value: unknown];
   interactionCancel: [request: AiInteractionRequest];
 }>();
+
+const aiStore = useAiStore();
+const { presenceLabel } = useAiPresence();
 
 const draft = ref('');
 const imageInput = ref<HTMLInputElement | null>(null);
@@ -451,6 +460,30 @@ const newConversation = () => {
   emit('newConversation');
 };
 
+const openMemory = () => {
+  showSkillsSheet.value = false;
+  aiStore.openMemoryPanel();
+};
+
+const openDistill = () => {
+  showSkillsSheet.value = false;
+  if (!conversationStarted.value || !props.payload.conversationId) {
+    showNotice('先完成一段对话，再整理为草稿');
+    return;
+  }
+  aiStore.openDistillDialog(props.payload.conversationId);
+};
+
+const selectHistoryConversation = (conversationId: string) => {
+  showSkillsSheet.value = false;
+  if (props.loadingConversation || props.sending) return;
+  if (conversationId === props.payload.conversationId) {
+    conversationStarted.value = props.payload.messages.length > 0;
+    return;
+  }
+  emit('selectConversation', conversationId);
+};
+
 const copyMessage = async (content: string) => {
   if (!content || !navigator.clipboard) return;
   await navigator.clipboard.writeText(content);
@@ -533,7 +566,7 @@ onMounted(() => {
         </div>
         <div class="mobile-header__title">
           <strong>{{ payload.persona.name }}</strong>
-          <span>{{ activeMode === 'voice' ? '语音通话中 00:32' : '在线 · 即时交流' }}</span>
+          <span>{{ activeMode === 'voice' ? '语音通话中' : presenceLabel }}</span>
         </div>
         <div class="mobile-header__spacer" aria-hidden="true" />
       </header>
@@ -558,9 +591,45 @@ onMounted(() => {
               </RouterLink>
             </nav>
           </div>
+          <div class="mobile-skills__section mobile-history-section">
+            <h2>对话历史</h2>
+            <div v-if="payload.conversations?.length" class="mobile-history-list">
+              <button
+                v-for="item in payload.conversations"
+                :key="item.id"
+                type="button"
+                :class="{ active: item.id === payload.conversationId }"
+                :disabled="loadingConversation || sending"
+                @click="selectHistoryConversation(item.id)"
+              >
+                <strong>{{ item.title || '新对话' }}</strong>
+                <span>{{ item.time || '刚刚' }}</span>
+              </button>
+            </div>
+            <p v-else class="mobile-history-empty">暂无历史对话</p>
+          </div>
           <div class="mobile-skills__section">
             <h2>技能管理</h2>
             <SkillManager compact :initial-skills="payload.skills" />
+          </div>
+          <div class="mobile-skills__section mobile-memory-actions">
+            <h2>记忆与沉淀</h2>
+            <div>
+              <button type="button" @click="openMemory">
+                <BrainCircuit :size="17" />
+                <span>
+                  <strong>长期记忆</strong>
+                  <small>查看、编辑或删除跨会话偏好</small>
+                </span>
+              </button>
+              <button type="button" @click="openDistill">
+                <NotebookPen :size="17" />
+                <span>
+                  <strong>沉淀当前对话</strong>
+                  <small>整理成笔记或文章草稿</small>
+                </span>
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -573,7 +642,11 @@ onMounted(() => {
       >
         <section v-if="!conversationStarted" class="mobile-welcome" aria-label="数字人助手介绍">
           <div class="mobile-welcome__visual">
-            <img :src="humanGifSrc" alt="" />
+            <AiDigitalHuman
+              :name="payload.persona.name"
+              :portrait="payload.persona.portrait || humanGifSrc"
+              :description="payload.persona.description"
+            />
           </div>
           <div class="mobile-welcome__copy">
             <span class="mobile-welcome__eyebrow">NOFRAME AI 助手 · 站内知识</span>
@@ -675,6 +748,7 @@ onMounted(() => {
               <div v-if="message.role === 'assistant' && message.status !== 'streaming' && message.status !== 'waiting' && message.status !== 'pending'" class="mobile-message__actions" aria-label="消息操作">
                 <button type="button" aria-label="复制回答" title="复制回答" @click="copyMessage(message.content)"><Copy :size="14" /></button>
                 <button type="button" aria-label="重新生成" title="重新生成" @click="retryMessage(message.id)"><RefreshCw :size="14" /></button>
+                <button type="button" aria-label="沉淀为草稿" title="沉淀为草稿" @click="openDistill"><NotebookPen :size="14" /></button>
               </div>
             </div>
             <time class="mobile-message__time">{{ message.time }}</time>
@@ -815,7 +889,10 @@ onMounted(() => {
 
       <main v-else class="mobile-voice-view" aria-label="语音对话">
         <div class="voice-avatar">
-          <img src="/media/agent/agent.gif" alt="NOFRAME AI 助手" />
+          <AiDigitalHuman
+            :name="payload.persona.name"
+            :portrait="payload.persona.portrait || humanGifSrc"
+          />
         </div>
 
         <h1>正在交流...</h1>
@@ -2785,6 +2862,101 @@ onMounted(() => {
 .mobile-skills__section {
   padding-top: 20px;
   border-top: 1px solid #eee8e5;
+}
+
+.mobile-memory-actions > div {
+  display: grid;
+  gap: 10px;
+}
+
+.mobile-history-list {
+  display: grid;
+  gap: 9px;
+}
+
+.mobile-history-list button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e4e7ec;
+  border-radius: 11px;
+  background: #fff;
+  color: #182230;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-history-list button.active {
+  border-color: #111318;
+  background: #f8fafc;
+}
+
+.mobile-history-list button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.mobile-history-list button strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-history-list button span {
+  flex: none;
+  color: #667085;
+  font-size: 10px;
+}
+
+.mobile-history-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 11px;
+  color: #667085;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mobile-memory-actions button {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #182230;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-memory-actions button span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobile-memory-actions button strong {
+  font-size: 14px;
+}
+
+.mobile-memory-actions button small {
+  color: #667085;
+  font-size: 11px;
+}
+
+.mobile-memory-actions button svg {
+  flex: none;
+  color: #5f69ff;
 }
 
 /* Keep mobile controls on the same shadcn Zinc scale as the desktop agent. */

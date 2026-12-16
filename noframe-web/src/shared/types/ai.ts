@@ -255,6 +255,19 @@ export interface AiConversationSummary {
   taskCount?: number;
 }
 
+export type AiMemoryCategory = 'PREFERENCE' | 'AGREEMENT' | 'FACT';
+
+export interface AiMemoryItem {
+  id: number;
+  category: AiMemoryCategory;
+  content: string;
+  sourceConversationId?: number | null;
+  enabled: boolean;
+  lastUsedAt?: string | null;
+  createTime?: string;
+  updateTime?: string;
+}
+
 export interface AiSource {
   id: number;
   title: string;
@@ -300,5 +313,7 @@ export interface AiPayload {
     vision?: string;
   };
   visionEnabled?: boolean;
+  memories?: AiMemoryItem[];
+  memoryEnabled?: boolean;
   metadata?: Record<string, unknown>;
 }

@@ -17,6 +17,17 @@ import {
   normalizeAiStreamEvent,
 } from '@/shared/api/ai.api';
 import { getAiPayload } from '@/shared/api/ai.api';
+import {
+  createAiMemory,
+  deleteAiConversation,
+  deleteAiMemory,
+  distillAiConversation,
+  getAiMemories,
+  renameAiConversation,
+  updateAiMemory,
+  type AiDistillResultVO,
+  type AiMemoryCategory,
+} from '@/api/ai';
 import type {
   AiCitation,
   AiAskOptions,
@@ -26,6 +37,7 @@ import type {
   AiMessage,
   AiMessageBlock,
   AiMessageStatus,
+  AiMemoryItem,
   AiPayload,
   AiProcessKind,
   AiProcessStatus,
@@ -36,6 +48,7 @@ import { appendConversationTurn } from '@/stores/ai-stream-state';
 import { blocksToPlainText, normalizeMessageBlock, upsertMessageBlock } from '@/shared/utils/ai-business-card';
 import { interactionResponsePayload, isPendingInteraction, normalizeAiInteraction } from '@/shared/utils/ai-interaction';
 import { buildSkillShortcutMetadata, normalizeSkillShortcut } from '@/modules/ai/utils/skill-shortcut';
+import { deleteLocalConversation, renameLocalConversation } from '@/modules/ai/utils/local-conversations';
 
 const FALLBACK_MODEL = 'deepseek-v4-pro';
 const CONVERSATION_STORAGE_KEY = 'noframe:ai:conversation-id';
@@ -50,13 +63,28 @@ const readStoredConversationId = () => {
 };
 
 const storeConversationId = (conversationId: string) => {
-  if (typeof window === 'undefined' || !conversationId) return;
+  if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(CONVERSATION_STORAGE_KEY, conversationId);
+    if (conversationId) {
+      window.sessionStorage.setItem(CONVERSATION_STORAGE_KEY, conversationId);
+    } else {
+      window.sessionStorage.removeItem(CONVERSATION_STORAGE_KEY);
+    }
   } catch {
     // Storage can be unavailable in private browsing or embedded webviews.
   }
 };
+
+const hasServerSession = () => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.localStorage.getItem('noframe_token'));
+  } catch {
+    return false;
+  }
+};
+
+const isServerConversationId = (id?: string) => Boolean(id && /^\d+$/.test(id));
 
 const formatNow = () =>
   new Intl.DateTimeFormat('zh-CN', {
@@ -281,6 +309,11 @@ export const useAiStore = defineStore('ai', {
     abortController: null as AbortController | null,
     loadingConversation: false,
     pendingInteractions: {} as Record<string, AiInteractionRequest>,
+    memories: [] as AiMemoryItem[],
+    memoryEnabled: true,
+    memoryPanelOpen: false,
+    distillTarget: null as { id: string; title: string } | null,
+    distilling: false,
   }),
   getters: {
     taskId: (state) => state.activeTaskId,
@@ -315,6 +348,8 @@ export const useAiStore = defineStore('ai', {
         payload.conversations = normalizeConversationSummaries(payload.conversations);
         storeConversationId(payload.conversationId ?? storedConversationId);
         this.payload = payload;
+        this.memories = payload.memories ?? [];
+        this.memoryEnabled = payload.memoryEnabled !== false;
         this.syncPendingInteractions();
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'AI 助手连接失败';
@@ -342,6 +377,8 @@ export const useAiStore = defineStore('ai', {
           ...previousSummaries.filter((item) => !loadedIds.has(item.id)),
         ];
         this.payload = nextPayload;
+        this.memories = nextPayload.memories ?? [];
+        this.memoryEnabled = nextPayload.memoryEnabled !== false;
         this.syncPendingInteractions();
         storeConversationId(nextPayload.conversationId);
         this.activeTaskId = null;
@@ -695,11 +732,12 @@ export const useAiStore = defineStore('ai', {
       this.activeTaskId = taskId;
       this.activeLogId = logId;
       this.abortController = new AbortController();
+      const initialConversationId = this.payload.conversationId;
 
       try {
         const result = await streamAiMessage({
           content: normalized,
-          conversationId: this.payload.conversationId,
+          conversationId: initialConversationId,
           taskId,
           agentCode: 'source-ai',
           code: this.payload.model ?? FALLBACK_MODEL,
@@ -708,6 +746,14 @@ export const useAiStore = defineStore('ai', {
           thinking: options.thinking ?? true,
           metadata: skillMetadata,
           signal: this.abortController.signal,
+          onConversation: (conversationId) => {
+            if (!this.payload || !conversationId) return;
+            this.payload.conversationId = conversationId;
+            storeConversationId(conversationId);
+            if (conversationId !== initialConversationId) {
+              this.upsertConversationSummary(conversationId, normalized, userMessage.time);
+            }
+          },
           onEvent: (event) => this.applyStreamEvent(activeAssistantMessage, event),
         });
 
@@ -719,6 +765,11 @@ export const useAiStore = defineStore('ai', {
         if (result.logId) {
           activeAssistantMessage.logId = result.logId;
           this.activeLogId = result.logId;
+        }
+        if (result.conversationId && this.payload.conversationId !== result.conversationId) {
+          this.payload.conversationId = result.conversationId;
+          storeConversationId(result.conversationId);
+          this.upsertConversationSummary(result.conversationId, normalized, userMessage.time);
         }
         if (result.message?.blocks?.length && !activeAssistantMessage.blocks?.length) {
           activeAssistantMessage.blocks = result.message.blocks;
@@ -794,6 +845,9 @@ export const useAiStore = defineStore('ai', {
       } finally {
         this.sending = false;
         this.abortController = null;
+        if (hasServerSession() && this.memoryEnabled) {
+          void this.refreshMemories().catch(() => undefined);
+        }
       }
     },
 
@@ -893,11 +947,123 @@ export const useAiStore = defineStore('ai', {
       }
     },
 
+    async refreshMemories() {
+      if (!hasServerSession()) return [] as AiMemoryItem[];
+      const list = await getAiMemories();
+      this.memories = list;
+      this.memoryEnabled = this.payload?.memoryEnabled !== false;
+      if (this.payload) this.payload.memories = list;
+      return list;
+    },
+
+    async addMemory(content: string, category: AiMemoryCategory = 'PREFERENCE') {
+      if (!hasServerSession()) throw new Error('登录后才能保存长期记忆');
+      const created = await createAiMemory({ content: content.trim(), category });
+      this.memories = [created, ...this.memories];
+      if (this.payload) this.payload.memories = this.memories;
+      return created;
+    },
+
+    async editMemory(
+      id: number,
+      data: { content: string; category?: AiMemoryCategory; enabled?: boolean },
+    ) {
+      if (!hasServerSession()) throw new Error('登录后才能编辑长期记忆');
+      const updated = await updateAiMemory(id, data);
+      this.memories = this.memories.map((item) => (item.id === id ? updated : item));
+      if (this.payload) this.payload.memories = this.memories;
+      return updated;
+    },
+
+    async removeMemory(id: number) {
+      if (!hasServerSession()) throw new Error('登录后才能删除长期记忆');
+      await deleteAiMemory(id);
+      this.memories = this.memories.filter((item) => item.id !== id);
+      if (this.payload) this.payload.memories = this.memories;
+    },
+
+    openMemoryPanel() {
+      this.memoryPanelOpen = true;
+    },
+
+    closeMemoryPanel() {
+      this.memoryPanelOpen = false;
+    },
+
+    openDistillDialog(conversationId?: string, title?: string) {
+      const id = conversationId || this.payload?.conversationId || '';
+      if (!id) return;
+      const summaryTitle = this.payload?.conversations?.find(
+        (item) => item.id === id || item.conversationId === id,
+      )?.title;
+      const firstQuestion = this.payload?.messages.find((item) => item.role === 'user')?.content;
+      this.distillTarget = {
+        id,
+        title: title || summaryTitle || firstQuestion?.replace(/\s+/g, ' ').trim().slice(0, 36) || '新对话',
+      };
+    },
+
+    closeDistillDialog() {
+      this.distillTarget = null;
+    },
+
+    async distillConversation(type: 'note' | 'article', title?: string): Promise<AiDistillResultVO> {
+      if (!this.distillTarget) throw new Error('请选择要整理的对话');
+      if (!isServerConversationId(this.distillTarget.id)) {
+        throw new Error('当前对话尚未同步到服务端，请登录后开始一段新对话再沉淀');
+      }
+      this.distilling = true;
+      try {
+        const cleanTitle = title?.trim()
+        return await distillAiConversation(Number(this.distillTarget.id), {
+          type,
+          ...(cleanTitle ? { title: cleanTitle.slice(0, 200) } : {}),
+        });
+      } finally {
+        this.distilling = false;
+      }
+    },
+
+    async renameConversation(id: string, title: string) {
+      const clean = title.replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!id || !clean) return;
+      if (isServerConversationId(id)) {
+        if (!hasServerSession()) throw new Error('登录后才能重命名云端会话');
+        await renameAiConversation(Number(id), clean);
+      } else {
+        renameLocalConversation(id, clean);
+      }
+      if (this.payload) {
+        this.payload.conversations = (this.payload.conversations ?? []).map((item) => (
+          item.id === id || item.conversationId === id ? { ...item, title: clean } : item
+        ));
+      }
+    },
+
+    async deleteConversation(id: string) {
+      if (!id) return;
+      if (isServerConversationId(id)) {
+        if (!hasServerSession()) throw new Error('登录后才能删除云端会话');
+        await deleteAiConversation(Number(id));
+      } else {
+        deleteLocalConversation(id);
+      }
+      const wasActive = this.payload?.conversationId === id;
+      if (this.payload) {
+        this.payload.conversations = (this.payload.conversations ?? []).filter(
+          (item) => item.id !== id && item.conversationId !== id,
+        );
+      }
+      if (wasActive) {
+        this.startNewConversation();
+      }
+    },
+
     startNewConversation() {
       if (!this.payload) return;
       this.payload.messages = [];
-      this.payload.conversationId = createId('conversation');
-      storeConversationId(this.payload.conversationId);
+      this.payload.conversationId = hasServerSession() ? undefined : createId('conversation');
+      storeConversationId(this.payload.conversationId ?? '');
       this.activeTaskId = null;
       this.activeLogId = null;
       this.error = null;

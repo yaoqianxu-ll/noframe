@@ -84,6 +84,7 @@
               AI 语义检索与站内问答使用 OpenAI 兼容接口（Embedding 与 Chat 可共用 Base URL / Key）。
               密钥不会回显，留空表示不修改；本地 Ollama 可留空 Key。
               Embedding 维度必须与模型一致（例如 bge-m3 为 1024），修改模型或维度后需要重建语义索引。
+              下方「数字分身」配置可维护人设名称、语气、回答边界与个人语料；长期记忆会按上限注入每次对话，访客可在工作台自行查看、编辑、停用或删除。
               <div class="mail-test ai-test">
                 <n-button size="small" :loading="reindexing" @click="reindexAiAction">重建语义索引</n-button>
                 <n-button size="small" :loading="aiStatusLoading" @click="loadAiStatus">刷新状态</n-button>

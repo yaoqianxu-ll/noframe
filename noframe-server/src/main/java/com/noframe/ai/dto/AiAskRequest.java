@@ -3,6 +3,7 @@ package com.noframe.ai.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -22,4 +23,7 @@ public class AiAskRequest {
     @Valid
     @Size(max = 20, message = "历史消息过多")
     private List<AiHistoryMessage> history;
+
+    @Positive(message = "会话 ID 不正确")
+    private Long conversationId;
 }

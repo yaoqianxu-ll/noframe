@@ -12,6 +12,8 @@ import { useRoute } from 'vue-router';
 import DesktopAi from '@/modules/ai/components/DesktopAi.vue';
 import MobileAi from '@/modules/ai/components/MobileAi.vue';
 import LoginRequiredDialog from '@/modules/ai/components/LoginRequiredDialog.vue';
+import AiMemoryDrawer from '@/modules/ai/components/AiMemoryDrawer.vue';
+import AiDistillDialog from '@/modules/ai/components/AiDistillDialog.vue';
 import { openAiLoginPrompt } from '@/modules/ai/composables/useAiAuth';
 import { useAiStore } from '@/stores/ai.store';
 import { useAuthStore } from '@/stores/auth';
@@ -93,8 +95,10 @@ const cancelInteraction = (request: AiInteractionRequest) => {
       <MobileAi
         :payload="payload"
         :sending="sending"
+        :loading-conversation="loadingConversation"
         @ask="ask"
         @new-conversation="startNewConversation"
+        @select-conversation="loadConversation"
         @stop="stop"
         @interaction-submit="submitInteraction"
         @interaction-cancel="cancelInteraction"
@@ -110,6 +114,8 @@ const cancelInteraction = (request: AiInteractionRequest) => {
       <button type="button" @click="reloadAi">重新连接</button>
     </div>
     <LoginRequiredDialog />
+    <AiMemoryDrawer />
+    <AiDistillDialog />
   </main>
 </template>
 

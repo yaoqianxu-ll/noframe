@@ -1,5 +1,6 @@
 package com.noframe.ai.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.ai.dto.AiAskRequest;
 import com.noframe.ai.service.AiChatService;
 import com.noframe.ai.service.AiIndexService;
@@ -59,9 +60,12 @@ public class AiController {
     }
 
     @PostMapping(value = "/ask", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @RateLimit(key = "ai:ask", limit = 5, windowSeconds = 60, message = "AI 问答请求过于频繁，请稍后再试")
+    @RateLimit(key = "ai:ask", limit = 5, windowSeconds = 60, byUser = true,
+            message = "AI 问答请求过于频繁，请稍后再试")
     @Operation(summary = "站内 RAG 问答（SSE 流式返回）")
     public SseEmitter ask(@Valid @RequestBody AiAskRequest request) {
-        return aiChatService.ask(request.getQuestion(), request.getHistory());
+        Long userId = StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+        return aiChatService.ask(request.getQuestion(), request.getHistory(),
+                request.getConversationId(), userId);
     }
 }

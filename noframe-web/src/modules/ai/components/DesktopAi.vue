@@ -25,6 +25,7 @@ import {
   LogOut,
   Mic,
   MoreHorizontal,
+  NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Paperclip,
@@ -48,6 +49,8 @@ import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
 import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
+import AiDigitalHuman from '@/modules/ai/components/AiDigitalHuman.vue';
+import AiPresenceBadge from '@/modules/ai/components/AiPresenceBadge.vue';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -57,10 +60,10 @@ import {
   parseSkillShortcutDraft,
 } from '@/modules/ai/utils/skill-shortcut';
 import { useAiAuth } from '@/modules/ai/composables/useAiAuth';
+import { useAiStore } from '@/stores/ai.store';
 import type { AiAskOptions, AiConversationSummary, AiInteractionRequest, AiMessage, AiPayload, AiSkillShortcut } from '@/shared/types/ai';
 import { getPastedImageFiles, getPastedText, insertTextAtTextareaCursor } from '@/shared/utils/clipboard';
 import { createImeCompositionGuard } from '@/shared/utils/ime-composition';
-import { deleteLocalConversation, renameLocalConversation } from '@/modules/ai/utils/local-conversations';
 
 const agentQuickNavItems = [
   { key: 'home', label: '首页', to: '/', icon: House },
@@ -135,6 +138,7 @@ onBeforeUnmount(() => {
 const messagesRef = ref<HTMLElement | null>(null);
 const composerInput = ref<HTMLTextAreaElement | null>(null);
 const router = useRouter();
+const aiStore = useAiStore();
 const sidebarCollapsed = ref(readSidebarCollapsed());
 const userMenuOpen = ref(false);
 const userMenuRef = ref<HTMLElement | null>(null);
@@ -555,22 +559,43 @@ const selectHistory = (id: string) => {
   emit('selectConversation', id);
 };
 
-const renameHistory = (id: string) => {
+const renameHistory = async (id: string) => {
   const current = historyItems.value.find((item) => item.id === id);
   if (!current) return;
-  const title = `${current.title.replace(/（已重命名）$/, '')}（已重命名）`;
-  historyItems.value = historyItems.value.map((item) => (item.id === id ? { ...item, title } : item));
-  renameLocalConversation(id, title);
+  const title = window.prompt('重命名这段对话', current.title)?.replace(/\s+/g, ' ').trim();
+  if (!title || title === current.title) return;
+  try {
+    await aiStore.renameConversation(id, title);
+    historyItems.value = historyItems.value.map((item) => (item.id === id ? { ...item, title } : item));
+  } catch (error) {
+    showNotice(error instanceof Error ? error.message : '重命名失败，请稍后重试');
+  }
 };
 
-const deleteHistory = (id: string) => {
+const deleteHistory = async (id: string) => {
+  if (!window.confirm('确定删除这段对话及其全部消息吗？')) return;
   const activeConversationId = props.payload.conversationId ?? 'current';
-  historyItems.value = historyItems.value.filter((item) => item.id !== id);
-  deleteLocalConversation(id);
-  if (id === activeConversationId) {
-    conversationStarted.value = false;
-    emit('newConversation');
+  try {
+    await aiStore.deleteConversation(id);
+    historyItems.value = historyItems.value.filter((item) => item.id !== id);
+    if (id === activeConversationId) {
+      conversationStarted.value = false;
+    }
+  } catch (error) {
+    showNotice(error instanceof Error ? error.message : '删除失败，请稍后重试');
   }
+};
+
+const openMemory = () => {
+  aiStore.openMemoryPanel();
+};
+
+const openDistill = (id?: string, title?: string) => {
+  if (!conversationStarted.value && !id) {
+    showNotice('先完成一段对话，再整理为草稿');
+    return;
+  }
+  aiStore.openDistillDialog(id, title);
 };
 
 const copyMessage = async (content: string) => {
@@ -614,6 +639,16 @@ watch(
     void nextTick(() => {
       if (conversationStarted.value) scrollToBottom();
     });
+  },
+);
+
+watch(
+  () => [
+    props.payload.conversationId,
+    (props.payload.conversations ?? []).map((item) => `${item.id}:${item.title}`).join('|'),
+  ],
+  () => {
+    historyItems.value = buildHistoryItems(props.payload);
   },
 );
 
@@ -680,6 +715,15 @@ onMounted(() => {
 
               <button
                 class="nav-item"
+                type="button"
+                @click="openMemory"
+              >
+                <BrainCircuit :size="32" :stroke-width="2" />
+                <span>记忆</span>
+              </button>
+
+              <button
+                class="nav-item"
                 :class="{ 'nav-item--active': activeMenu === 'skills' }"
                 type="button"
                 @click="activeMenu = 'skills'"
@@ -733,8 +777,13 @@ onMounted(() => {
                     <button type="button" aria-label="删除历史对话" @click="deleteHistory(item.id)">
                       <Trash2 :size="22" :stroke-width="2" />
                     </button>
-                    <button type="button" aria-label="更多历史对话操作">
-                      <MoreHorizontal :size="23" :stroke-width="2.3" />
+                    <button
+                      type="button"
+                      aria-label="把对话沉淀为草稿"
+                      title="沉淀为草稿"
+                      @click="openDistill(item.id, item.title)"
+                    >
+                      <NotebookPen :size="22" :stroke-width="2" />
                     </button>
                   </div>
                 </article>
@@ -810,6 +859,8 @@ onMounted(() => {
             <PanelLeftClose v-else :size="27" :stroke-width="1.9" />
           </button>
 
+          <AiPresenceBadge class="workspace-presence" :name="payload.persona.name" />
+
           <nav class="agent-quick-nav" aria-label="快捷入口">
             <RouterLink
               v-for="item in agentQuickNavItems"
@@ -832,8 +883,12 @@ onMounted(() => {
               <p>检索站内文章与笔记，梳理知识要点，交流实践经验</p>
             </div>
 
-            <div class="empty-guide__visual" aria-hidden="true">
-              <img :src="humanGifSrc" alt="" />
+            <div class="empty-guide__visual">
+              <AiDigitalHuman
+                :name="payload.persona.name"
+                :portrait="payload.persona.portrait || humanGifSrc"
+                :description="payload.persona.description"
+              />
             </div>
           </section>
 
@@ -943,6 +998,9 @@ onMounted(() => {
                   </button>
                   <button type="button" aria-label="重新生成" title="重新生成" @click="retryMessage(message.id)">
                     <RefreshCw :size="15" />
+                  </button>
+                  <button type="button" aria-label="把对话沉淀为草稿" title="沉淀为草稿" @click="openDistill()">
+                    <NotebookPen :size="15" />
                   </button>
                 </div>
               </div>
@@ -1539,6 +1597,13 @@ onMounted(() => {
 .workspace-menu-toggle:hover {
   background: #eeeeef;
   color: #111318;
+}
+
+.workspace-presence {
+  position: absolute;
+  z-index: 6;
+  top: 44px;
+  right: 46px;
 }
 
 .chat-scroll {
