@@ -22,4 +22,20 @@ public class AiExecutorConfig {
         executor.initialize();
         return executor;
     }
+
+    /**
+     * 会话问答专用线程池：与索引任务隔离，并保证 3 个并发会话槽位都有真实线程可用。
+     */
+    @Bean(name = "aiChatExecutor")
+    public ThreadPoolTaskExecutor aiChatExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(8);
+        executor.setMaxPoolSize(8);
+        executor.setQueueCapacity(32);
+        executor.setThreadNamePrefix("noframe-ai-chat-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        return executor;
+    }
 }

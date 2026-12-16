@@ -117,5 +117,7 @@ public class NoframeProperties {
     public static class Ai {
         /** AI 技能包存储目录（必须在公开上传目录之外） */
         private String skillsDir = "./data/ai-skills";
+        /** 单个用户或访客 IP 同时执行的 AI 会话数量 */
+        private int maxConcurrentConversations = 3;
     }
 }

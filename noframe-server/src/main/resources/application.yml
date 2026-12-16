@@ -202,6 +202,7 @@ noframe:
   ai:
     # 技能包存储目录，刻意与公开的 uploads 目录分离，避免技能内容被静态资源直接暴露
     skills-dir: ${NOFRAME_AI_SKILLS_DIR:./data/ai-skills}
+    max-concurrent-conversations: ${NOFRAME_AI_MAX_CONCURRENT_CONVERSATIONS:3}
   chat:
     enabled: ${CHAT_WS_ENABLED:true}
     port: ${CHAT_WS_PORT:8090}

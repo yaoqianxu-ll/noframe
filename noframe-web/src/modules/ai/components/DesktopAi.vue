@@ -273,12 +273,54 @@ const buildHistoryItems = (payload: AiPayload): HistoryItem[] => {
 
 const historyItems = ref<HistoryItem[]>(buildHistoryItems(props.payload));
 
+// 还没有服务端会话 ID 的进行中/排队中会话（新对话草稿）也要出现在历史列表里，
+// 否则用户切走后排队会话会从列表里消失，无法再切回来。
+const displayHistoryItems = computed<HistoryItem[]>(() => {
+  const base = historyItems.value;
+  const knownIds = new Set(base.map((item) => item.id));
+  const knownConversationIds = new Set(base.map((item) => item.conversationId).filter(Boolean));
+  const hasCurrentPlaceholder = base.some((item) => item.id === 'current');
+  const liveItems: HistoryItem[] = [];
+  for (const run of Object.values(aiStore.conversationRuns)) {
+    if (run.key === aiStore.currentConversationKey && hasCurrentPlaceholder) continue;
+    if (knownIds.has(run.key)) continue;
+    if (run.conversationId && (knownIds.has(run.conversationId) || knownConversationIds.has(run.conversationId))) continue;
+    const itemId = run.conversationId || run.key;
+    liveItems.push({
+      id: itemId,
+      conversationId: itemId,
+      title: run.title || '新对话',
+      time: '刚刚',
+      active: run.conversationId
+        ? run.conversationId === props.payload.conversationId
+        : run.key === aiStore.currentConversationKey && !props.payload.conversationId,
+    });
+  }
+  return [...liveItems, ...base];
+});
+
+const historyRunLabel = (conversationId: string) => {
+  const run = aiStore.runStatusFor(conversationId);
+  if (!run) return '';
+  if (run.status === 'queued') {
+    return run.position > 0 ? `排队中 #${run.position}` : '排队中';
+  }
+  return '进行中';
+};
+
+const queueMessageLabel = (message: AiMessage) => {
+  const position = Number((message.metadata as Record<string, unknown> | undefined)?.queuePosition);
+  return Number.isFinite(position) && position > 0
+    ? `排队等待中 · 当前第 ${position} 位`
+    : '排队等待中 · 等待可用会话槽位';
+};
+
 const visibleMessages = computed(() => {
   if (!conversationStarted.value) return [];
   return props.payload.messages;
 });
 
-const hasStreamingAssistant = computed(() => visibleMessages.value.some((message) => message.role === 'assistant' && message.status === 'streaming'));
+const hasStreamingAssistant = computed(() => visibleMessages.value.some((message) => message.role === 'assistant' && (message.status === 'streaming' || message.status === 'pending')));
 const hasPendingInteraction = computed(() => visibleMessages.value.some((message) => message.interactions?.some((interaction) => !interaction.status || interaction.status === 'pending')));
 const contextualSuggestions = computed(() => {
   if (props.sending || hasStreamingAssistant.value || hasPendingInteraction.value) return [];
@@ -327,7 +369,7 @@ const sendMessage = async (content: string, attachments: string[] = [], options:
   if (!isAiInteractionDemoEnabled(content) && !(await ensureAuthenticated())) return false;
 
   conversationStarted.value = true;
-  const currentId = props.payload.conversationId ?? 'current';
+  const currentId = props.payload.conversationId || aiStore.currentConversationKey || 'current';
   const currentItem: HistoryItem = {
     id: currentId,
     conversationId: currentId,
@@ -742,13 +784,17 @@ onMounted(() => {
             <section class="history-section" aria-label="对话历史" :aria-busy="loadingConversation || undefined">
               <div class="history-section__head">
                 <span>对话历史</span>
-                <em>{{ historyItems.length }}</em>
+                <em>{{ displayHistoryItems.length }}</em>
               </div>
+              <p v-if="aiStore.runningCount || aiStore.queuedCount" class="history-section__summary">
+                <span>{{ aiStore.runningCount }} 个进行中</span>
+                <span v-if="aiStore.queuedCount">{{ aiStore.queuedCount }} 个排队中</span>
+              </p>
 
               <div class="history-list">
-                <p v-if="!historyItems.length" class="history-empty">暂无历史对话</p>
+                <p v-if="!displayHistoryItems.length" class="history-empty">暂无历史对话</p>
                 <article
-                  v-for="item in historyItems"
+                  v-for="item in displayHistoryItems"
                   :key="item.id"
                   class="history-item"
                   :class="{ 'history-item--active': item.active }"
@@ -761,7 +807,16 @@ onMounted(() => {
                     @click="selectHistory(item.id)"
                   >
                     <strong>{{ item.title }}</strong>
-                    <span>{{ item.time }}</span>
+                    <span class="history-item__meta">
+                      <span>{{ item.time }}</span>
+                      <em
+                        v-if="historyRunLabel(item.id)"
+                        class="history-item__run"
+                        :class="{ 'history-item__run--queued': aiStore.runStatusFor(item.id)?.status === 'queued' }"
+                      >
+                        {{ historyRunLabel(item.id) }}
+                      </em>
+                    </span>
                   </button>
 
                   <div class="history-item__actions" aria-label="历史对话操作">
@@ -946,8 +1001,9 @@ onMounted(() => {
                     :streaming="message.role === 'assistant' && message.status === 'streaming'"
                   />
                 </div>
-                <div v-if="message.role === 'assistant' && message.status === 'streaming' && !message.content && !message.blocks?.length" class="chat-message__status">
-                  <CircleDot :size="16" /> 正在组织回复
+                <div v-if="message.role === 'assistant' && (message.status === 'streaming' || message.status === 'pending') && !message.content && !message.blocks?.length" class="chat-message__status">
+                  <CircleDot :size="16" />
+                  {{ message.status === 'pending' ? queueMessageLabel(message) : '正在组织回复' }}
                 </div>
                 <div v-if="message.role === 'assistant' && message.citations?.length" class="agent-citations" aria-label="参考资料">
                   <span class="agent-citations__label">参考资料</span>
@@ -1447,6 +1503,21 @@ onMounted(() => {
   font-style: normal;
 }
 
+.history-section__summary {
+  display: flex;
+  gap: 8px;
+  margin: -8px 20px 0;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.history-section__summary span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.06);
+}
+
 .history-list {
   display: grid;
   gap: 10px;
@@ -1501,6 +1572,29 @@ onMounted(() => {
   color: #777c88;
   font-size: 20px;
   font-weight: 650;
+}
+
+.history-item__main .history-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-item__main .history-item__run {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.history-item__main .history-item__run--queued {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
 }
 
 .history-item__actions {

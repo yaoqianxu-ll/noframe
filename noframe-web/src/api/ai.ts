@@ -47,6 +47,8 @@ export interface AiStreamHandlers {
     selectedSkillScope?: string | null
   }) => void
   onSources?: (sources: AiAskSource[]) => void
+  onQueue?: (queue: { position?: number; active?: number; limit?: number }) => void
+  onQueueReady?: (queue: { active?: number; limit?: number }) => void
   onToken: (token: string) => void
   onDone?: () => void
 }
@@ -263,6 +265,10 @@ export async function streamAsk(
       })
     } else if (event === 'sources') {
       handlers.onSources?.(data as AiAskSource[])
+    } else if (event === 'queue') {
+      handlers.onQueue?.(data as { position?: number; active?: number; limit?: number })
+    } else if (event === 'queue.ready') {
+      handlers.onQueueReady?.(data as { active?: number; limit?: number })
     } else if (event === 'error') {
       streamError = (data as { message?: string }).message || 'AI 回答失败'
     } else if (event === 'done') {

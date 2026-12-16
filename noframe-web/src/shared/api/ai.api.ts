@@ -285,6 +285,12 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
         citations = toCitations(sources);
         requestData.onEvent?.({ type: 'citation', citations: citations.map((item) => ({ ...item })) });
       },
+      onQueue: (queue) => {
+        requestData.onEvent?.({ type: 'queue', ...queue });
+      },
+      onQueueReady: (queue) => {
+        requestData.onEvent?.({ type: 'queue.ready', ...queue });
+      },
       onToken: (token) => {
         answer += token;
         requestData.onEvent?.({ type: 'message.delta', delta: token });

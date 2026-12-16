@@ -137,7 +137,7 @@ const visibleMessages = computed(() => {
   return props.payload.messages;
 });
 
-const hasStreamingAssistant = computed(() => visibleMessages.value.some((message) => message.role === 'assistant' && message.status === 'streaming'));
+const hasStreamingAssistant = computed(() => visibleMessages.value.some((message) => message.role === 'assistant' && (message.status === 'streaming' || message.status === 'pending')));
 const hasPendingInteraction = computed(() => visibleMessages.value.some((message) => message.interactions?.some((interaction) => !interaction.status || interaction.status === 'pending')));
 const contextualSuggestions = computed(() => {
   if (props.sending || hasStreamingAssistant.value || hasPendingInteraction.value) return [];
@@ -483,6 +483,48 @@ const selectHistoryConversation = (conversationId: string) => {
   emit('selectConversation', conversationId);
 };
 
+const historyRunLabel = (conversationId: string) => {
+  const run = aiStore.runStatusFor(conversationId);
+  if (!run) return '';
+  if (run.status === 'queued') {
+    return run.position > 0 ? `排队 #${run.position}` : '排队中';
+  }
+  return '进行中';
+};
+
+const queueMessageLabel = (message: AiMessage) => {
+  const position = Number((message.metadata as Record<string, unknown> | undefined)?.queuePosition);
+  return Number.isFinite(position) && position > 0
+    ? `排队等待中 · 当前第 ${position} 位`
+    : '排队等待中 · 等待可用会话槽位';
+};
+
+const historyItems = computed(() => {
+  const base = (Array.isArray(props.payload.conversations) ? props.payload.conversations : [])
+    .map((item) => ({
+      id: String(item.id ?? item.conversationId ?? ''),
+      conversationId: String(item.conversationId ?? item.id ?? ''),
+      title: item.title || '新对话',
+      time: item.time || '刚刚',
+    }))
+    .filter((item) => item.id);
+  const knownIds = new Set(base.map((item) => item.id));
+  const knownConversationIds = new Set(base.map((item) => item.conversationId).filter(Boolean));
+  const liveItems: Array<{ id: string; conversationId: string; title: string; time: string }> = [];
+  for (const run of Object.values(aiStore.conversationRuns)) {
+    if (knownIds.has(run.key)) continue;
+    if (run.conversationId && (knownIds.has(run.conversationId) || knownConversationIds.has(run.conversationId))) continue;
+    const itemId = run.conversationId || run.key;
+    liveItems.push({
+      id: itemId,
+      conversationId: itemId,
+      title: run.title || '新对话',
+      time: '刚刚',
+    });
+  }
+  return [...liveItems, ...base];
+});
+
 const copyMessage = async (content: string) => {
   if (!content || !navigator.clipboard) return;
   await navigator.clipboard.writeText(content);
@@ -592,17 +634,26 @@ onMounted(() => {
           </div>
           <div class="mobile-skills__section mobile-history-section">
             <h2>对话历史</h2>
-            <div v-if="payload.conversations?.length" class="mobile-history-list">
+            <div v-if="historyItems.length" class="mobile-history-list">
               <button
-                v-for="item in payload.conversations"
+                v-for="item in historyItems"
                 :key="item.id"
                 type="button"
-                :class="{ active: item.id === payload.conversationId }"
+                :class="{ active: item.id === payload.conversationId || (!payload.conversationId && item.id === aiStore.currentConversationKey) }"
                 :disabled="loadingConversation"
                 @click="selectHistoryConversation(item.id)"
               >
                 <strong>{{ item.title || '新对话' }}</strong>
-                <span>{{ item.time || '刚刚' }}</span>
+                <span>
+                  {{ item.time || '刚刚' }}
+                  <em
+                    v-if="historyRunLabel(item.id)"
+                    class="mobile-history-run"
+                    :class="{ 'mobile-history-run--queued': aiStore.runStatusFor(item.id)?.status === 'queued' }"
+                  >
+                    {{ historyRunLabel(item.id) }}
+                  </em>
+                </span>
               </button>
             </div>
             <p v-else class="mobile-history-empty">暂无历史对话</p>
@@ -708,8 +759,9 @@ onMounted(() => {
                   :streaming="message.role === 'assistant' && message.status === 'streaming'"
                 />
               </div>
-              <div v-if="message.role === 'assistant' && message.status === 'streaming' && !message.content && !message.blocks?.length" class="mobile-message__status">
-                <CircleDot :size="15" /> 正在组织回复
+              <div v-if="message.role === 'assistant' && (message.status === 'streaming' || message.status === 'pending') && !message.content && !message.blocks?.length" class="mobile-message__status">
+                <CircleDot :size="15" />
+                {{ message.status === 'pending' ? queueMessageLabel(message) : '正在组织回复' }}
               </div>
               <div v-if="message.role === 'assistant' && message.citations?.length" class="mobile-agent-citations" aria-label="参考资料">
                 <span>参考资料</span>
@@ -2904,6 +2956,21 @@ onMounted(() => {
   flex: none;
   color: #667085;
   font-size: 10px;
+}
+
+.mobile-history-run {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.mobile-history-run--queued {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
 }
 
 .mobile-history-empty {

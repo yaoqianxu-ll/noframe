@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 站内 AI 助手：支持正常多轮对话，并在检索到站内资料时做 RAG 增强。
@@ -30,7 +31,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AiChatService {
 
-    private static final long SSE_TIMEOUT_MILLIS = 120_000L;
+    private static final long SSE_TIMEOUT_MILLIS = 300_000L;
     private static final int MAX_HISTORY_MESSAGES = 20;
     private static final int MAX_HISTORY_CONTENT = 4000;
 
@@ -51,25 +52,93 @@ public class AiChatService {
     private final AiConversationService conversationService;
     private final AiMemoryService memoryService;
     private final AiSkillService skillService;
+    private final AiRunCoordinator runCoordinator;
 
-    @Resource(name = "aiExecutor")
+    @Resource(name = "aiChatExecutor")
     private ThreadPoolTaskExecutor aiExecutor;
 
     public SseEmitter ask(String question, List<AiHistoryMessage> history,
-                          Long conversationId, Long userId, AiAskMetadata metadata) {
+                          Long conversationId, Long userId, AiAskMetadata metadata,
+                          String clientIp) {
         String cleanQuestion = question == null ? "" : question.trim();
         List<Map<String, String>> normalizedHistory = normalizeHistory(history);
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
-        emitter.onTimeout(emitter::complete);
-        emitter.onError(error -> emitter.complete());
-        try {
-            aiExecutor.execute(() -> answer(cleanQuestion, normalizedHistory, conversationId,
-                    userId, metadata, emitter));
-        } catch (RuntimeException e) {
-            sendError(emitter, "AI 服务繁忙，请稍后再试");
-            emitter.complete();
+        AtomicBoolean clientClosed = new AtomicBoolean(false);
+        AiRunCoordinator.Ticket ticket = runCoordinator.enqueue(queueKey(userId, clientIp));
+        if (ticket.queued()) {
+            try {
+                send(emitter, "queue", queuePayload(ticket));
+            } catch (EmitterClosedException exception) {
+                clientClosed.set(true);
+                ticket.cancel();
+                emitter.complete();
+                return emitter;
+            }
         }
+        Runnable cancel = () -> {
+            clientClosed.set(true);
+            ticket.cancel();
+        };
+        emitter.onTimeout(() -> {
+            cancel.run();
+            emitter.complete();
+        });
+        emitter.onError(error -> {
+            cancel.run();
+            emitter.complete();
+        });
+        emitter.onCompletion(cancel);
+
+        ticket.future().whenComplete((lease, failure) -> {
+            if (failure != null || lease == null || clientClosed.get()) {
+                if (lease != null) {
+                    lease.close();
+                }
+                return;
+            }
+            if (ticket.queued()) {
+                try {
+                    send(emitter, "queue.ready", Map.of(
+                            "active", ticket.active(),
+                            "limit", ticket.limit()
+                    ));
+                } catch (EmitterClosedException exception) {
+                    clientClosed.set(true);
+                    lease.close();
+                    return;
+                }
+            }
+            try {
+                aiExecutor.execute(() -> {
+                    try {
+                        answer(cleanQuestion, normalizedHistory, conversationId,
+                                userId, metadata, emitter);
+                    } finally {
+                        lease.close();
+                    }
+                });
+            } catch (RuntimeException exception) {
+                lease.close();
+                sendError(emitter, "AI 服务繁忙，请稍后再试");
+                emitter.complete();
+            }
+        });
         return emitter;
+    }
+
+    private String queueKey(Long userId, String clientIp) {
+        if (userId != null && userId > 0) {
+            return "user:" + userId;
+        }
+        return "ip:" + (StringUtils.hasText(clientIp) ? clientIp.trim() : "unknown");
+    }
+
+    private Map<String, Object> queuePayload(AiRunCoordinator.Ticket ticket) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("position", ticket.position());
+        payload.put("active", ticket.active());
+        payload.put("limit", ticket.limit());
+        return payload;
     }
 
     private List<Map<String, String>> normalizeHistory(List<AiHistoryMessage> history) {

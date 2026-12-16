@@ -9,8 +9,10 @@ import com.noframe.ai.vo.AiSearchResultVO;
 import com.noframe.ai.vo.AiStatusVO;
 import com.noframe.common.ratelimit.RateLimit;
 import com.noframe.common.result.Result;
+import com.noframe.common.util.IpUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -63,9 +65,11 @@ public class AiController {
     @RateLimit(key = "ai:ask", limit = 5, windowSeconds = 60, byUser = true,
             message = "AI 问答请求过于频繁，请稍后再试")
     @Operation(summary = "站内 RAG 问答（SSE 流式返回）")
-    public SseEmitter ask(@Valid @RequestBody AiAskRequest request) {
+    public SseEmitter ask(@Valid @RequestBody AiAskRequest request,
+                          HttpServletRequest servletRequest) {
         Long userId = StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
         return aiChatService.ask(request.getQuestion(), request.getHistory(),
-                request.getConversationId(), userId, request.getMetadata());
+                request.getConversationId(), userId, request.getMetadata(),
+                IpUtils.getClientIp(servletRequest));
     }
 }

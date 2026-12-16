@@ -53,6 +53,22 @@ import { deleteLocalConversation, renameLocalConversation } from '@/modules/ai/u
 const FALLBACK_MODEL = 'deepseek-v4-pro';
 const CONVERSATION_STORAGE_KEY = 'noframe:ai:conversation-id';
 
+type AiConversationRunStatus = 'running' | 'queued';
+
+interface AiConversationRun {
+  key: string;
+  conversationId?: string;
+  title: string;
+  messages: AiMessage[];
+  assistantMessage: AiMessage;
+  status: AiConversationRunStatus;
+  queuePosition?: number;
+  taskId?: string;
+  logId?: string;
+}
+
+const runAbortControllers = new Map<string, AbortController>();
+
 const readStoredConversationId = () => {
   if (typeof window === 'undefined') return '';
   try {
@@ -300,13 +316,11 @@ const processEventStatus = (event: AiStreamEvent): AiProcessStatus => {
 export const useAiStore = defineStore('ai', {
   state: () => ({
     loading: false,
-    sending: false,
     payload: null as AiPayload | null,
-    activeTaskId: null as string | null,
-    activeLogId: null as string | null,
+    conversationRuns: {} as Record<string, AiConversationRun>,
+    currentConversationKey: '',
     error: null as string | null,
     transport: null as 'sse' | 'websocket' | 'json' | 'mock' | null,
-    abortController: null as AbortController | null,
     loadingConversation: false,
     pendingInteractions: {} as Record<string, AiInteractionRequest>,
     memories: [] as AiMemoryItem[],
@@ -316,8 +330,32 @@ export const useAiStore = defineStore('ai', {
     distilling: false,
   }),
   getters: {
-    taskId: (state) => state.activeTaskId,
-    logId: (state) => state.activeLogId,
+    currentRun: (state): AiConversationRun | null => (
+      state.conversationRuns[state.currentConversationKey] ?? null
+    ),
+    sending(state): boolean {
+      const run = state.conversationRuns[state.currentConversationKey];
+      return Boolean(run && (run.status === 'running' || run.status === 'queued'));
+    },
+    runningCount: (state) => Object.values(state.conversationRuns)
+      .filter((run) => run.status === 'running').length,
+    queuedCount: (state) => Object.values(state.conversationRuns)
+      .filter((run) => run.status === 'queued').length,
+    taskId: (state) => state.conversationRuns[state.currentConversationKey]?.taskId ?? null,
+    logId: (state) => state.conversationRuns[state.currentConversationKey]?.logId ?? null,
+    runStatusFor: (state) => (conversationId?: string): {
+      status: AiConversationRunStatus;
+      position: number;
+    } | null => {
+      const runs = Object.values(state.conversationRuns);
+      const run = !conversationId || conversationId === 'current'
+        ? state.conversationRuns[state.currentConversationKey]
+        : runs.find((item) => item.conversationId === conversationId || item.key === conversationId)
+          ?? (state.payload?.conversationId === conversationId
+            ? state.conversationRuns[state.currentConversationKey]
+            : undefined);
+      return run ? { status: run.status, position: run.queuePosition ?? 0 } : null;
+    },
     pendingInteractionList: (state) => Object.values(state.pendingInteractions),
   },
   actions: {
@@ -348,6 +386,7 @@ export const useAiStore = defineStore('ai', {
         payload.conversations = normalizeConversationSummaries(payload.conversations);
         storeConversationId(payload.conversationId ?? storedConversationId);
         this.payload = payload;
+        this.currentConversationKey = payload.conversationId || createId('draft');
         this.memories = payload.memories ?? [];
         this.memoryEnabled = payload.memoryEnabled !== false;
         this.syncPendingInteractions();
@@ -358,23 +397,30 @@ export const useAiStore = defineStore('ai', {
       }
     },
 
+    findRun(conversationId?: string) {
+      const id = conversationId?.trim();
+      if (!id) return null;
+      return Object.values(this.conversationRuns).find(
+        (run) => run.key === id || run.conversationId === id,
+      ) ?? null;
+    },
+
     async loadConversation(conversationId: string) {
       const id = conversationId.trim();
       if (!id || !this.payload || id === this.payload.conversationId || this.loadingConversation) return;
 
       this.loadingConversation = true;
       this.error = null;
-      if (this.sending) {
-        this.cancel();
-        const deadline = Date.now() + 1500;
-        while (this.sending && Date.now() < deadline) {
-          await new Promise<void>((resolve) => setTimeout(resolve, 20));
-        }
-        if (this.sending) {
-          this.error = '当前回答仍在停止中，请稍后再切换';
-          this.loadingConversation = false;
-          return;
-        }
+      const liveRun = this.findRun(id);
+      if (liveRun) {
+        this.payload.messages = liveRun.messages;
+        // 尚未拿到服务端会话 ID 的排队草稿不能把草稿 key 当成会话 ID。
+        this.payload.conversationId = liveRun.conversationId;
+        this.currentConversationKey = liveRun.key;
+        storeConversationId(liveRun.conversationId ?? '');
+        this.syncPendingInteractions();
+        this.loadingConversation = false;
+        return;
       }
       const previousPayload = this.payload;
       try {
@@ -389,14 +435,12 @@ export const useAiStore = defineStore('ai', {
           ...previousSummaries.filter((item) => !loadedIds.has(item.id)),
         ];
         this.payload = nextPayload;
+        this.currentConversationKey = nextPayload.conversationId || id;
         this.memories = nextPayload.memories ?? [];
         this.memoryEnabled = nextPayload.memoryEnabled !== false;
         this.syncPendingInteractions();
         storeConversationId(nextPayload.conversationId);
-        this.activeTaskId = null;
-        this.activeLogId = null;
         this.transport = null;
-        this.pendingInteractions = {};
       } catch (error) {
         this.error = error instanceof Error ? error.message : '历史对话加载失败，请稍后重试';
       } finally {
@@ -486,7 +530,7 @@ export const useAiStore = defineStore('ai', {
       return step;
     },
 
-    applyInteractionEvent(message: AiMessage, event: AiStreamEvent) {
+    applyInteractionEvent(message: AiMessage, event: AiStreamEvent, conversationId?: string) {
       const data = eventData(event);
       const rawItems = Array.isArray(event.interactions)
         ? event.interactions
@@ -496,8 +540,8 @@ export const useAiStore = defineStore('ai', {
       rawItems.forEach((raw) => {
         const interaction = normalizeAiInteraction(raw, event.id);
         if (!interaction) return;
-        interaction.taskId = interaction.taskId || message.taskId || this.activeTaskId || undefined;
-        interaction.conversationId = interaction.conversationId || this.payload?.conversationId;
+        interaction.taskId = interaction.taskId || message.taskId || undefined;
+        interaction.conversationId = interaction.conversationId || conversationId || this.payload?.conversationId;
         message.interactions ??= [];
         const existing = message.interactions.find((item) => item.id === interaction.id);
         if (existing) {
@@ -560,7 +604,11 @@ export const useAiStore = defineStore('ai', {
       message.content = blocksToPlainText(message.blocks);
     },
 
-    applyStreamEvent(message: AiMessage, event: AiStreamEvent) {
+    applyStreamEvent(
+      message: AiMessage,
+      event: AiStreamEvent,
+      context?: { messages?: AiMessage[]; conversationId?: string },
+    ) {
       const data = eventData(event);
       const sequence = Number(event.seq ?? data.seq ?? data.sequence);
       if (Number.isFinite(sequence) && sequence > 0) {
@@ -575,8 +623,9 @@ export const useAiStore = defineStore('ai', {
       if (taskId) message.taskId = taskId;
       if (logId) message.logId = logId;
       if (taskId || logId) {
-        const userMessage = this.payload?.messages.find(
-          (item) => item.role === 'user' && (item.taskId === (taskId || previousTaskId) || item.taskId === this.activeTaskId),
+        const messages = context?.messages ?? this.payload?.messages;
+        const userMessage = messages?.find(
+          (item) => item.role === 'user' && (item.taskId === (taskId || previousTaskId)),
         );
         if (userMessage) {
           if (taskId) userMessage.taskId = taskId;
@@ -584,7 +633,9 @@ export const useAiStore = defineStore('ai', {
         }
       }
 
-      if (event.type === 'interaction.request') this.applyInteractionEvent(message, event);
+      if (event.type === 'interaction.request') {
+        this.applyInteractionEvent(message, event, context?.conversationId);
+      }
       if (event.type === 'interaction.response' || event.type === 'interaction.cancelled') {
         this.applyInteractionResponseEvent(message, event);
       }
@@ -700,7 +751,12 @@ export const useAiStore = defineStore('ai', {
 
     async ask(content: string, imageUrls: string[] = [], options: AiAskOptions = {}) {
       const normalized = content.trim() || (imageUrls.length ? '请识别图片中的关键信息。' : '');
-      if (!normalized || !this.payload || this.sending) return;
+      const activePayload = this.payload;
+      if (!normalized || !activePayload) return;
+      const runKey = this.currentConversationKey
+        || activePayload.conversationId
+        || createId('draft');
+      if (this.conversationRuns[runKey] || this.findRun(activePayload.conversationId)) return;
       const skillMetadata = buildAskMetadata(options);
 
       const taskId = createId('task');
@@ -727,69 +783,109 @@ export const useAiStore = defineStore('ai', {
         status: 'streaming',
         process: [],
         imageUrls,
-        model: this.payload.model ?? FALLBACK_MODEL,
+        model: activePayload.model ?? FALLBACK_MODEL,
         metadata: {
           thinking: options.thinking ?? true,
           ...(skillMetadata ?? {}),
         },
       };
 
-      // Read the assistant back from the reactive array. Mutating the raw
-      // object created above bypasses Vue's proxy setter and batches all token
-      // updates until another reactive state change occurs.
-      const activeAssistantMessage = appendConversationTurn(this.payload.messages, userMessage, assistantMessage);
-      this.upsertConversationSummary(this.payload.conversationId ?? '', normalized, userMessage.time);
-      this.sending = true;
+      // Keep the messages on the run itself so a background stream can keep
+      // updating after the user switches to another conversation.
+      const messages = activePayload.messages;
+      const activeAssistantMessage = appendConversationTurn(messages, userMessage, assistantMessage);
+      this.currentConversationKey = runKey;
+      this.upsertConversationSummary(activePayload.conversationId ?? '', normalized, userMessage.time);
+
+      const controller = new AbortController();
+      runAbortControllers.set(runKey, controller);
+      this.conversationRuns[runKey] = {
+        key: runKey,
+        conversationId: activePayload.conversationId,
+        title: normalized,
+        messages,
+        assistantMessage: activeAssistantMessage,
+        status: 'running',
+        taskId,
+        logId,
+      };
+      const run = this.conversationRuns[runKey];
       this.error = null;
-      this.activeTaskId = taskId;
-      this.activeLogId = logId;
-      this.abortController = new AbortController();
-      const initialConversationId = this.payload.conversationId;
+
+      const bindConversation = (conversationId: string) => {
+        if (!conversationId.trim()) return;
+        const id = conversationId.trim();
+        run.conversationId = id;
+        // 只有用户仍停留在这个会话时才回写当前 payload；否则后台会话的
+        // meta 会覆盖用户刚新建的草稿会话 ID（导致草稿被误认为已有会话）。
+        if (this.payload === activePayload && this.currentConversationKey === runKey) {
+          activePayload.conversationId = id;
+          storeConversationId(id);
+        }
+        this.upsertConversationSummary(id, normalized, userMessage.time);
+      };
 
       try {
         const result = await streamAiMessage({
           content: normalized,
-          conversationId: initialConversationId,
+          conversationId: activePayload.conversationId,
           taskId,
           agentCode: 'source-ai',
-          code: this.payload.model ?? FALLBACK_MODEL,
-          model: this.payload.model ?? FALLBACK_MODEL,
+          code: activePayload.model ?? FALLBACK_MODEL,
+          model: activePayload.model ?? FALLBACK_MODEL,
           imageUrls,
           thinking: options.thinking ?? true,
           metadata: skillMetadata,
-          signal: this.abortController.signal,
-          onConversation: (conversationId) => {
-            if (!this.payload || !conversationId) return;
-            this.payload.conversationId = conversationId;
-            storeConversationId(conversationId);
-            if (conversationId !== initialConversationId) {
-              this.upsertConversationSummary(conversationId, normalized, userMessage.time);
+          signal: controller.signal,
+          onConversation: bindConversation,
+          onEvent: (event) => {
+            if (event.type === 'queue') {
+              const position = Number(event.position);
+              run.status = 'queued';
+              run.queuePosition = Number.isFinite(position) && position > 0 ? position : 1;
+              activeAssistantMessage.status = 'pending';
+              activeAssistantMessage.metadata = {
+                ...(activeAssistantMessage.metadata ?? {}),
+                queuePosition: run.queuePosition,
+              };
+              return;
             }
+            if (event.type === 'queue.ready') {
+              run.status = 'running';
+              run.queuePosition = undefined;
+              activeAssistantMessage.status = 'streaming';
+              if (activeAssistantMessage.metadata) delete activeAssistantMessage.metadata.queuePosition;
+              return;
+            }
+            this.applyStreamEvent(activeAssistantMessage, event, {
+              messages,
+              conversationId: run.conversationId,
+            });
           },
-          onEvent: (event) => this.applyStreamEvent(activeAssistantMessage, event),
         });
 
-        this.transport = result.transport;
+        if (this.payload === activePayload) this.transport = result.transport;
         if (result.taskId) {
+          run.taskId = result.taskId;
           activeAssistantMessage.taskId = result.taskId;
-          this.activeTaskId = result.taskId;
         }
         if (result.logId) {
+          run.logId = result.logId;
           activeAssistantMessage.logId = result.logId;
-          this.activeLogId = result.logId;
         }
-        if (result.conversationId && this.payload.conversationId !== result.conversationId) {
-          this.payload.conversationId = result.conversationId;
-          storeConversationId(result.conversationId);
-          this.upsertConversationSummary(result.conversationId, normalized, userMessage.time);
+        if (result.conversationId && run.conversationId !== result.conversationId) {
+          bindConversation(result.conversationId);
         }
         if (result.message?.blocks?.length && !activeAssistantMessage.blocks?.length) {
           activeAssistantMessage.blocks = result.message.blocks;
         }
-        if (result.message?.content && !activeAssistantMessage.content) activeAssistantMessage.content = result.message.content;
+        if (result.message?.content && !activeAssistantMessage.content) {
+          activeAssistantMessage.content = result.message.content;
+        }
         if (result.terminal === 'error') {
-          this.error = result.error || activeAssistantMessage.error || 'Agent 执行失败';
-          activeAssistantMessage.error = this.error;
+          const message = result.error || activeAssistantMessage.error || 'Agent 执行失败';
+          activeAssistantMessage.error = message;
+          if (this.payload === activePayload) this.error = message;
           markUnfinishedBlocks(activeAssistantMessage.blocks);
           this.setAssistantStatus(activeAssistantMessage, 'error');
         } else if (result.terminal === 'cancelled') {
@@ -811,7 +907,7 @@ export const useAiStore = defineStore('ai', {
           this.setAssistantStatus(activeAssistantMessage, 'complete');
         }
       } catch (error) {
-        if (this.abortController.signal.aborted) {
+        if (controller.signal.aborted) {
           this.setAssistantStatus(activeAssistantMessage, 'cancelled');
           activeAssistantMessage.error = '本次请求已取消';
           activeAssistantMessage.process?.forEach((step) => {
@@ -823,16 +919,17 @@ export const useAiStore = defineStore('ai', {
           return;
         }
 
+        const message = error instanceof Error ? error.message : 'AI 回复失败';
         if (!isAiMockFallbackEnabled()) {
-          this.error = error instanceof Error ? error.message : 'AI 回复失败';
+          activeAssistantMessage.error = message;
+          if (this.payload === activePayload) this.error = message;
           this.setAssistantStatus(activeAssistantMessage, 'error');
-          activeAssistantMessage.error = this.error;
           return;
         }
 
         try {
           const response = await sendAiMessage(normalized, {
-            conversationId: this.payload.conversationId,
+            conversationId: run.conversationId,
             code: FALLBACK_MODEL,
             thinking: options.thinking ?? true,
             imageUrls,
@@ -848,15 +945,20 @@ export const useAiStore = defineStore('ai', {
           if (activeAssistantMessage.interactions?.some(isPendingInteraction)) {
             this.syncPendingInteractions();
           }
-          this.transport = 'mock';
+          if (this.payload === activePayload) this.transport = 'mock';
         } catch (fallbackError) {
-          this.error = fallbackError instanceof Error ? fallbackError.message : error instanceof Error ? error.message : 'AI 回复失败';
+          const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : message;
+          activeAssistantMessage.error = fallbackMessage;
+          if (this.payload === activePayload) this.error = fallbackMessage;
           this.setAssistantStatus(activeAssistantMessage, 'error');
-          activeAssistantMessage.error = this.error;
         }
       } finally {
-        this.sending = false;
-        this.abortController = null;
+        runAbortControllers.delete(runKey);
+        if (this.conversationRuns[runKey]) {
+          const next = { ...this.conversationRuns };
+          delete next[runKey];
+          this.conversationRuns = next;
+        }
         if (hasServerSession() && this.memoryEnabled) {
           void this.refreshMemories().catch(() => undefined);
         }
@@ -873,7 +975,7 @@ export const useAiStore = defineStore('ai', {
 
       const response = interactionResponsePayload({
         ...target,
-        taskId: target.taskId || message?.taskId || this.activeTaskId || undefined,
+        taskId: target.taskId || message?.taskId || undefined,
         conversationId: target.conversationId || this.payload.conversationId,
       }, value, action);
       target.status = 'submitted';
@@ -907,12 +1009,23 @@ export const useAiStore = defineStore('ai', {
 
     async resumeInteractionStream(message: AiMessage, response: AiInteractionResponse) {
       if (!this.payload || this.sending) return;
-      const taskId = response.taskId || message.taskId || this.activeTaskId;
+      const taskId = response.taskId || message.taskId;
       if (!taskId) return;
-      this.sending = true;
+      const activePayload = this.payload;
+      const runKey = this.currentConversationKey || activePayload.conversationId || createId('draft');
+      const controller = new AbortController();
+      runAbortControllers.set(runKey, controller);
+      this.conversationRuns[runKey] = {
+        key: runKey,
+        conversationId: response.conversationId || activePayload.conversationId,
+        title: message.content.replace(/\s+/g, ' ').trim().slice(0, 80) || '继续任务',
+        messages: activePayload.messages,
+        assistantMessage: message,
+        status: 'running',
+        taskId,
+      };
+      const run = this.conversationRuns[runKey];
       this.error = null;
-      this.activeTaskId = taskId;
-      this.abortController = new AbortController();
       try {
         const result = await streamAiMessage({
           content: '继续执行当前任务',
@@ -922,10 +1035,13 @@ export const useAiStore = defineStore('ai', {
           model: this.payload.model ?? FALLBACK_MODEL,
           metadata: { interactionResponse: response },
           interactionResponse: response,
-          signal: this.abortController.signal,
-          onEvent: (event) => this.applyStreamEvent(message, event),
+          signal: controller.signal,
+          onEvent: (event) => this.applyStreamEvent(message, event, {
+            messages: run.messages,
+            conversationId: run.conversationId,
+          }),
         });
-        this.transport = result.transport;
+        if (this.payload === activePayload) this.transport = result.transport;
         if (result.terminal === 'error') {
           message.status = 'error';
           message.error = result.error || 'Agent 执行失败';
@@ -937,25 +1053,35 @@ export const useAiStore = defineStore('ai', {
           message.status = 'complete';
         }
       } catch (error) {
-        if (this.abortController.signal.aborted) return;
+        if (controller.signal.aborted) return;
         message.status = 'error';
         message.error = error instanceof Error ? error.message : 'Agent 回复失败';
       } finally {
-        this.sending = false;
-        this.abortController = null;
+        runAbortControllers.delete(runKey);
+        if (this.conversationRuns[runKey]) {
+          const next = { ...this.conversationRuns };
+          delete next[runKey];
+          this.conversationRuns = next;
+        }
       }
     },
 
-    cancel() {
-      const taskId = this.activeTaskId;
-      this.abortController?.abort();
-      Object.values(this.pendingInteractions).forEach((interaction) => {
-        interaction.status = 'cancelled';
-        interaction.response = interactionResponsePayload(interaction, undefined, 'cancel');
+    cancel(conversationId?: string) {
+      const run = conversationId
+        ? this.findRun(conversationId)
+        : this.conversationRuns[this.currentConversationKey];
+      if (!run) return;
+      runAbortControllers.get(run.key)?.abort();
+      run.messages.forEach((message) => {
+        message.interactions?.forEach((interaction) => {
+          if (!isPendingInteraction(interaction)) return;
+          interaction.status = 'cancelled';
+          interaction.response = interactionResponsePayload(interaction, undefined, 'cancel');
+          delete this.pendingInteractions[interaction.id];
+        });
       });
-      this.pendingInteractions = {};
-      if (taskId) {
-        void cancelAiTask(taskId).catch(() => undefined);
+      if (run.taskId) {
+        void cancelAiTask(run.taskId).catch(() => undefined);
       }
     },
 
@@ -1054,6 +1180,7 @@ export const useAiStore = defineStore('ai', {
 
     async deleteConversation(id: string) {
       if (!id) return;
+      this.cancel(id);
       if (isServerConversationId(id)) {
         if (!hasServerSession()) throw new Error('登录后才能删除云端会话');
         await deleteAiConversation(Number(id));
@@ -1073,11 +1200,11 @@ export const useAiStore = defineStore('ai', {
 
     startNewConversation() {
       if (!this.payload) return;
+      const nextKey = hasServerSession() ? createId('draft') : createId('conversation');
       this.payload.messages = [];
-      this.payload.conversationId = hasServerSession() ? undefined : createId('conversation');
+      this.payload.conversationId = hasServerSession() ? undefined : nextKey;
+      this.currentConversationKey = nextKey;
       storeConversationId(this.payload.conversationId ?? '');
-      this.activeTaskId = null;
-      this.activeLogId = null;
       this.error = null;
       this.pendingInteractions = {};
     },
