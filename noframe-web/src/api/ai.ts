@@ -1,3 +1,4 @@
+import type { AiSkill, AiSkillShortcut } from '@/shared/types/ai'
 import { request } from './http'
 
 export interface AiStatusVO {
@@ -42,6 +43,8 @@ export interface AiStreamHandlers {
     conversationId?: number | null
     title?: string | null
     memoryEnabled?: boolean
+    selectedSkill?: string | null
+    selectedSkillScope?: string | null
   }) => void
   onSources?: (sources: AiAskSource[]) => void
   onToken: (token: string) => void
@@ -94,6 +97,8 @@ export interface AiWorkspaceVO {
   activeConversationId?: number | null
   messages: AiWorkspaceMessage[]
   memories: AiMemoryVO[]
+  skills?: AiSkill[]
+  skillShortcuts?: AiSkillShortcut[]
   model?: string | null
   memoryEnabled: boolean
 }
@@ -190,6 +195,7 @@ export async function streamAsk(
   handlers: AiStreamHandlers,
   signal?: AbortSignal,
   conversationId?: number,
+  metadata?: Record<string, unknown>,
 ): Promise<void> {
   const token = localStorage.getItem('noframe_token')
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -199,7 +205,12 @@ export async function streamAsk(
   const response = await fetch('/api/v1/ai/ask', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ question, history, conversationId }),
+    body: JSON.stringify({
+      question,
+      history,
+      conversationId,
+      ...(metadata && Object.keys(metadata).length ? { metadata } : {}),
+    }),
     signal,
   })
   if (!response.ok) {
@@ -243,7 +254,13 @@ export async function streamAsk(
         handlers.onToken(content)
       }
     } else if (event === 'meta') {
-      handlers.onMeta?.(data as { conversationId?: number | null; title?: string | null; memoryEnabled?: boolean })
+      handlers.onMeta?.(data as {
+        conversationId?: number | null
+        title?: string | null
+        memoryEnabled?: boolean
+        selectedSkill?: string | null
+        selectedSkillScope?: string | null
+      })
     } else if (event === 'sources') {
       handlers.onSources?.(data as AiAskSource[])
     } else if (event === 'error') {

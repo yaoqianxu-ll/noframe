@@ -1,15 +1,34 @@
+import { request } from '@/api/http';
 import type { AiSkill, AiSkillShortcut } from '@/shared/types/ai';
 
-const emptyResponse = <T>(data: T) => Promise.resolve({ code: 0, data, message: 'success' });
+const envelope = async <T>(pending: Promise<T>) => ({
+  code: 200,
+  data: await pending,
+  message: '操作成功',
+});
 
-export const getAiSkills = () => emptyResponse<AiSkill[]>([]);
+export const getAiSkills = () => envelope(request<AiSkill[]>({ url: '/ai/skills' }));
 
-export const getAiSkillShortcuts = (_query = '', _limit = 10) => emptyResponse<AiSkillShortcut[]>([]);
+export const getAiSkillShortcuts = (query = '', limit = 10) => envelope(
+  request<AiSkillShortcut[]>({
+    url: '/ai/skills/shortcuts',
+    params: { query: query.trim() || undefined, limit },
+  }),
+);
 
-export const installAiSkill = async (_file: File): Promise<{ code: number; data: AiSkill; message: string }> => {
-  throw new Error('当前 NOFRAME AI 暂不支持安装技能');
+export const installAiSkill = async (file: File): Promise<{ code: number; data: AiSkill; message: string }> => {
+  const form = new FormData();
+  form.append('file', file);
+  return envelope(request<AiSkill>({
+    url: '/ai/skills',
+    method: 'POST',
+    data: form,
+  }));
 };
 
-export const deleteAiSkill = async (_name: string): Promise<void> => {
-  throw new Error('当前 NOFRAME AI 暂不支持删除技能');
+export const deleteAiSkill = async (name: string): Promise<void> => {
+  await request<void>({
+    url: `/ai/skills/${encodeURIComponent(name)}`,
+    method: 'DELETE',
+  });
 };

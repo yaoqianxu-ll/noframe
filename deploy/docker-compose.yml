@@ -95,6 +95,7 @@ services:
       REDIS_HOST: redis
       LOCAL_STORAGE_DIR: /data/uploads
       LOCAL_STORAGE_BASE_URL: https://${DOMAIN}/uploads
+      NOFRAME_AI_SKILLS_DIR: /data/ai-skills
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-root}
@@ -119,6 +120,7 @@ services:
       TZ: Asia/Shanghai
     volumes:
       - uploads:/data/uploads
+      - ai-skills:/data/ai-skills
       - ./logs:/app/logs
       - ./backups:/data/backups
     depends_on:
@@ -274,6 +276,7 @@ volumes:
   rabbitmq-data:
   elasticsearch-data:
   uploads:
+  ai-skills:
   prometheus-data:
   alertmanager-data:
   grafana-data:

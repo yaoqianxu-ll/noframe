@@ -7,6 +7,8 @@ import com.noframe.ai.vo.AiConversationVO;
 import com.noframe.ai.vo.AiMemoryVO;
 import com.noframe.ai.vo.AiMessageVO;
 import com.noframe.ai.vo.AiPersonaVO;
+import com.noframe.ai.vo.AiSkillShortcutVO;
+import com.noframe.ai.vo.AiSkillVO;
 import com.noframe.ai.vo.AiSuggestionVO;
 import com.noframe.ai.vo.AiWorkspaceVO;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class AiWorkspaceService {
     private final AiConfigService configService;
     private final AiConversationService conversationService;
     private final AiMemoryService memoryService;
+    private final AiSkillService skillService;
 
     public AiWorkspaceVO workspace(Long userId, Long conversationId) {
         AiSettings settings = configService.settings();
@@ -36,6 +39,10 @@ public class AiWorkspaceService {
         workspace.setConversations(List.of());
         workspace.setMessages(List.of());
         workspace.setMemories(List.of());
+        List<AiSkillVO> skills = skillService.list(userId);
+        List<AiSkillShortcutVO> shortcuts = skillService.shortcuts(userId, null, 12);
+        workspace.setSkills(skills);
+        workspace.setSkillShortcuts(shortcuts);
 
         if (userId == null) {
             return workspace;

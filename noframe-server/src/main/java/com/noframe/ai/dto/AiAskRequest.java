@@ -26,4 +26,8 @@ public class AiAskRequest {
 
     @Positive(message = "会话 ID 不正确")
     private Long conversationId;
+
+    @Valid
+    @Schema(description = "技能选择等对话上下文")
+    private AiAskMetadata metadata;
 }

@@ -30,6 +30,8 @@ public class NoframeProperties {
 
     private Sql sql = new Sql();
 
+    private Ai ai = new Ai();
+
     @Data
     public static class Mail {
         private boolean enabled = false;
@@ -109,5 +111,11 @@ public class NoframeProperties {
     public static class Sql {
         /** 慢 SQL 日志阈值（毫秒） */
         private long slowThresholdMs = 500;
+    }
+
+    @Data
+    public static class Ai {
+        /** AI 技能包存储目录（必须在公开上传目录之外） */
+        private String skillsDir = "./data/ai-skills";
     }
 }

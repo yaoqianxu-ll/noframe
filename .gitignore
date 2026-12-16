@@ -49,6 +49,7 @@ logs/
 *.log
 noframe-server/uploads/
 noframe-server/backups/
+noframe-server/data/
 
 # ---------- Deployment runtime ----------
 deploy/nginx/certs/*

@@ -22,6 +22,10 @@ public class AiWorkspaceVO {
 
     private List<AiMemoryVO> memories;
 
+    private List<AiSkillVO> skills;
+
+    private List<AiSkillShortcutVO> skillShortcuts;
+
     private String model;
 
     private Boolean memoryEnabled;

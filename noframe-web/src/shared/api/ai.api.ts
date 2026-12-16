@@ -186,6 +186,8 @@ const mapWorkspacePayload = (workspace: AiWorkspaceVO): ReturnType<typeof buildL
       vision: model,
     },
     memories: workspace.memories ?? [],
+    skills: workspace.skills ?? base.skills,
+    skillShortcuts: workspace.skillShortcuts ?? base.skillShortcuts,
     memoryEnabled: workspace.memoryEnabled,
     metadata: { source: 'noframe-server' },
   };
@@ -287,7 +289,7 @@ export const streamAiMessage = async (requestData: AiStreamRequest): Promise<AiS
         answer += token;
         requestData.onEvent?.({ type: 'message.delta', delta: token });
       },
-    }, requestData.signal, serverConversationId);
+    }, requestData.signal, serverConversationId, requestData.metadata);
     requestData.onEvent?.({ type: 'done' });
   } catch (error) {
     const aborted = (error as Error)?.name === 'AbortError' || requestData.signal?.aborted;

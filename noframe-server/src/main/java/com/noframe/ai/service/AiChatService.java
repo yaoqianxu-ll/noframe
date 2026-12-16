@@ -3,6 +3,7 @@ package com.noframe.ai.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.noframe.ai.config.AiConfigService;
 import com.noframe.ai.config.AiSettings;
+import com.noframe.ai.dto.AiAskMetadata;
 import com.noframe.ai.dto.AiHistoryMessage;
 import com.noframe.ai.model.AiChunkHit;
 import com.noframe.ai.vo.AiMemoryVO;
@@ -49,19 +50,21 @@ public class AiChatService {
     private final ObjectMapper objectMapper;
     private final AiConversationService conversationService;
     private final AiMemoryService memoryService;
+    private final AiSkillService skillService;
 
     @Resource(name = "aiExecutor")
     private ThreadPoolTaskExecutor aiExecutor;
 
     public SseEmitter ask(String question, List<AiHistoryMessage> history,
-                          Long conversationId, Long userId) {
+                          Long conversationId, Long userId, AiAskMetadata metadata) {
         String cleanQuestion = question == null ? "" : question.trim();
         List<Map<String, String>> normalizedHistory = normalizeHistory(history);
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
         emitter.onTimeout(emitter::complete);
         emitter.onError(error -> emitter.complete());
         try {
-            aiExecutor.execute(() -> answer(cleanQuestion, normalizedHistory, conversationId, userId, emitter));
+            aiExecutor.execute(() -> answer(cleanQuestion, normalizedHistory, conversationId,
+                    userId, metadata, emitter));
         } catch (RuntimeException e) {
             sendError(emitter, "AI 服务繁忙，请稍后再试");
             emitter.complete();
@@ -91,7 +94,7 @@ public class AiChatService {
     }
 
     private void answer(String question, List<Map<String, String>> history, Long conversationId,
-                        Long userId, SseEmitter emitter) {
+                        Long userId, AiAskMetadata metadata, SseEmitter emitter) {
         try {
             AiSettings settings = configService.settings();
             if (!settings.enabled()) {
@@ -105,21 +108,24 @@ public class AiChatService {
                 return;
             }
 
+            AiSkillService.SkillContext skillContext =
+                    skillService.contextForRequest(userId, question, metadata);
+            String effectiveQuestion = skillContext.effectiveQuestion();
             AiConversationService.TurnContext turn =
-                    conversationService.startTurn(userId, conversationId, question);
+                    conversationService.startTurn(userId, conversationId, effectiveQuestion);
             List<Map<String, String>> effectiveHistory = turn != null
                     ? conversationService.history(turn.conversationId(), turn.userMessageId(), MAX_HISTORY_MESSAGES)
                     : history;
             List<AiMemoryVO> memories = userId != null && settings.memoryEnabled()
                     ? memoryService.promptMemories(userId, settings.memoryMaxItems()) : List.of();
-            send(emitter, "meta", meta(turn, settings));
+            send(emitter, "meta", meta(turn, settings, skillContext));
 
-            List<AiChunkHit> hits = retrieveWithFollowUp(question, effectiveHistory, settings);
-            List<AiSearchResultVO> results = searchService.toResults(hits, question);
+            List<AiChunkHit> hits = retrieveWithFollowUp(effectiveQuestion, effectiveHistory, settings);
+            List<AiSearchResultVO> results = searchService.toResults(hits, effectiveQuestion);
             send(emitter, "sources", sources(results));
 
-            String systemPrompt = buildSystemPrompt(settings, memories);
-            String userPrompt = buildUserPrompt(question, hits);
+            String systemPrompt = buildSystemPrompt(settings, memories, skillContext.prompt());
+            String userPrompt = buildUserPrompt(effectiveQuestion, hits);
             List<Map<String, String>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", systemPrompt));
             messages.addAll(effectiveHistory);
@@ -140,7 +146,7 @@ public class AiChatService {
             if (turn != null) {
                 conversationService.completeTurn(turn.conversationId(), completeAnswer.toString(),
                         results, settings.chatModel());
-                memoryService.extractAndRemember(userId, turn.conversationId(), question);
+                memoryService.extractAndRemember(userId, turn.conversationId(), effectiveQuestion);
             }
             if (!emitterClosed[0]) {
                 sendDone(emitter);
@@ -192,15 +198,20 @@ public class AiChatService {
         return "";
     }
 
-    private Map<String, Object> meta(AiConversationService.TurnContext turn, AiSettings settings) {
+    private Map<String, Object> meta(AiConversationService.TurnContext turn, AiSettings settings,
+                                     AiSkillService.SkillContext skillContext) {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("conversationId", turn == null ? null : turn.conversationId());
         meta.put("title", turn == null ? null : turn.title());
         meta.put("memoryEnabled", settings.memoryEnabled());
+        meta.put("selectedSkill", StringUtils.hasText(skillContext.skillName())
+                ? skillContext.skillName() : null);
+        meta.put("selectedSkillScope", StringUtils.hasText(skillContext.scope())
+                ? skillContext.scope() : null);
         return meta;
     }
 
-    private String buildSystemPrompt(AiSettings settings, List<AiMemoryVO> memories) {
+    private String buildSystemPrompt(AiSettings settings, List<AiMemoryVO> memories, String skillPrompt) {
         String base = StringUtils.hasText(settings.systemPrompt())
                 ? settings.systemPrompt().trim() : DEFAULT_SYSTEM_PROMPT;
         StringBuilder prompt = new StringBuilder(base);
@@ -227,6 +238,9 @@ public class AiChatService {
                 prompt.append("- [").append(memory.getCategory()).append("] ")
                         .append(memory.getContent()).append('\n');
             }
+        }
+        if (StringUtils.hasText(skillPrompt)) {
+            prompt.append(skillPrompt);
         }
         prompt.append("\n当前对话模型：").append(settings.chatModel());
         return prompt.toString();

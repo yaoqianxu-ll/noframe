@@ -66,6 +66,6 @@ public class AiController {
     public SseEmitter ask(@Valid @RequestBody AiAskRequest request) {
         Long userId = StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
         return aiChatService.ask(request.getQuestion(), request.getHistory(),
-                request.getConversationId(), userId);
+                request.getConversationId(), userId, request.getMetadata());
     }
 }
