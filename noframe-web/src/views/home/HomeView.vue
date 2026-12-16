@@ -132,7 +132,7 @@
                 LIVE CONTENT FIELD
               </span>
               <span class="stage-hint">
-                {{ shouldMountScene ? home.sceneHint : '内容星图 · 点击直达' }}
+                {{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}
               </span>
             </div>
             <div class="stage-body">
@@ -153,8 +153,8 @@
               />
             </div>
             <div class="stage-foot" aria-hidden="true">
-              <span>JOURNAL / WORK / LAB</span>
-              <span>{{ sceneItems.length ? `${String(sceneItems.length).padStart(2, '0')} NODES` : 'SYNCING' }}</span>
+              <span>FIG. 01 — CONTENT SURVEY</span>
+              <span>{{ sceneItems.length ? `${String(sceneItems.length).padStart(2, '0')} NODES / LIVE` : 'SYNCING' }}</span>
             </div>
           </div>
 

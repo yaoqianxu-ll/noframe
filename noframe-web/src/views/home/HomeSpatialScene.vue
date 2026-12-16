@@ -1,5 +1,10 @@
 <template>
-  <div ref="rootRef" class="spatial-scene" role="group" aria-label="3D 内容星图，可点击作品、文章与实验进入详情">
+  <div
+    ref="rootRef"
+    class="spatial-scene"
+    role="group"
+    aria-label="内容索引图，可点击文章、作品与实验进入详情"
+  >
     <canvas
       ref="canvasRef"
       class="spatial-canvas"
@@ -9,34 +14,59 @@
       @click="handleCanvasClick"
     />
 
-    <div v-if="ready" class="spatial-labels" aria-label="内容入口">
+    <svg v-if="ready" class="spatial-links" aria-hidden="true">
+      <line
+        v-for="(item, index) in items"
+        :key="item.id"
+        :ref="(element) => setLinkRef(element, index)"
+        :data-type="item.type"
+        :class="{ 'is-active': activeIndex === index }"
+      />
+    </svg>
+
+    <div v-if="ready" class="spatial-tags" aria-hidden="true">
+      <span
+        v-for="(item, index) in items"
+        :key="item.id"
+        :ref="(element) => setTagRef(element, index)"
+        class="spatial-tag"
+        :class="{ 'is-active': activeIndex === index }"
+        :data-type="item.type"
+      >
+        {{ String(index + 1).padStart(2, '0') }}
+      </span>
+    </div>
+
+    <div v-if="ready && items.length" class="field-index" aria-label="内容索引">
       <button
         v-for="(item, index) in items"
         :key="item.id"
-        :ref="(element) => setLabelRef(element, index)"
         type="button"
-        class="spatial-label"
+        class="field-index-row"
         :class="{ 'is-active': activeIndex === index }"
         :data-type="item.type"
         :aria-label="`进入${SPATIAL_TYPE_LABELS[item.type]}：${item.title}`"
-        @mouseenter="setLabelHover(index)"
-        @mouseleave="clearLabelHover(index)"
-        @focus="setLabelHover(index)"
-        @blur="clearLabelHover(index)"
+        @mouseenter="setHover(index)"
+        @mouseleave="clearHover(index)"
+        @focus="setHover(index)"
+        @blur="clearHover(index)"
         @click="emit('select', item.path)"
       >
-        <span class="label-signal" aria-hidden="true" />
-        <span class="label-copy">
-          <span class="label-kind">{{ SPATIAL_TYPE_LABELS[item.type] }}</span>
+        <span class="row-no">{{ String(index + 1).padStart(2, '0') }}</span>
+        <span class="row-copy">
+          <span class="row-kind">
+            {{ SPATIAL_TYPE_LABELS[item.type] }}
+            <em v-if="item.meta">{{ item.meta }}</em>
+          </span>
           <strong>{{ item.title }}</strong>
         </span>
-        <ArrowUpRight :size="12" class="label-arrow" aria-hidden="true" />
+        <ArrowUpRight :size="12" class="row-arrow" aria-hidden="true" />
       </button>
     </div>
 
     <div v-if="!ready" class="scene-status" role="status" aria-live="polite">
       <span class="status-dot" aria-hidden="true" />
-      <span>正在构建空间场景</span>
+      <span>正在载入内容索引</span>
     </div>
   </div>
 </template>
@@ -67,14 +97,22 @@ const emit = defineEmits<{
 interface SceneItemNode {
   type: SpatialItemType
   group: THREE.Group
-  halo: THREE.Mesh
-  fillMaterial: THREE.MeshStandardMaterial
-  edgeMaterial: THREE.LineBasicMaterial
-  haloMaterial: THREE.MeshBasicMaterial
+  ring: THREE.Line
+  frameMaterial: THREE.LineBasicMaterial
+  tickMaterial: THREE.LineBasicMaterial
+  glyphMaterials: THREE.LineBasicMaterial[]
+  ringMaterial: THREE.LineDashedMaterial
+  plumbGeometry: THREE.BufferGeometry
+  plumbPositions: Float32Array
+  plumbMaterial: THREE.LineBasicMaterial
+  baseMaterial: THREE.LineBasicMaterial
   baseY: number
   baseRotX: number
+  baseRotY: number
   phase: number
   scale: number
+  tagMode: 'top' | 'side'
+  tagSide: -1 | 1
 }
 
 interface ScenePalette {
@@ -83,43 +121,45 @@ interface ScenePalette {
   teal: number
   particles: number
   grid: number
-  ambient: number
-  keyLight: number
-  fillOpacity: number
-  edgeOpacity: number
-  haloOpacity: number
-  coreOpacity: number
+  frameOpacity: number
+  glyphOpacity: number
+  ringOpacity: number
+  plumbOpacity: number
+  baseOpacity: number
+  surveyOpacity: number
   particleOpacity: number
   particleSize: number
 }
+
+const FLOOR_Y = -0.62
+/** 整组节点整体上移，给底部索引留出稳定的阅读区 */
+const FIELD_LIFT = 0.7
 
 const rootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const ready = ref(false)
 const activeIndex = ref(-1)
-const labelRefs: Array<HTMLElement | undefined> = []
-const labelSizes: Array<{ width: number; height: number } | undefined> = []
+const tagRefs: Array<HTMLElement | undefined> = []
+const linkRefs: Array<SVGLineElement | undefined> = []
+const tagSizes: Array<{ width: number; height: number } | undefined> = []
 
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
 let camera: THREE.PerspectiveCamera | null = null
 let world: THREE.Group | null = null
-let core: THREE.Group | null = null
 let particleLayer: THREE.Group | null = null
 let particles: THREE.Points | null = null
 let particleGeometry: THREE.BufferGeometry | null = null
 let particleMaterial: THREE.PointsMaterial | null = null
 let grid: THREE.GridHelper | null = null
 let gridMaterial: THREE.LineBasicMaterial | null = null
-let ambientLight: THREE.AmbientLight | null = null
-let keyLight: THREE.DirectionalLight | null = null
-let acidLight: THREE.PointLight | null = null
-let tealLight: THREE.PointLight | null = null
+let surveyRing: THREE.Line | null = null
+let surveyRingMaterial: THREE.LineDashedMaterial | null = null
+let originMaterial: THREE.LineBasicMaterial | null = null
 let contextLostHandler: ((event: Event) => void) | null = null
 
 const itemNodes: SceneItemNode[] = []
 const hitMeshes: THREE.Mesh[] = []
-const coreMaterials: Array<{ material: THREE.Material & { color?: THREE.Color }; tone: 'acid' | 'teal' }> = []
 
 let resizeObserver: ResizeObserver | null = null
 let intersectionObserver: IntersectionObserver | null = null
@@ -132,7 +172,7 @@ let elapsed = 0
 let lastFrame = 0
 let pointerInside = false
 let rayHoverIndex = -1
-let labelHoverIndex = -1
+let indexHoverIndex = -1
 let scrollCurrent = 0
 let scrollTarget = 0
 
@@ -150,14 +190,14 @@ function palette(): ScenePalette {
       teal: 0x1fbf9a,
       particles: 0xc8ff2e,
       grid: 0x8d8d93,
-      ambient: 0.85,
-      keyLight: 2.2,
-      fillOpacity: 0.24,
-      edgeOpacity: 0.82,
-      haloOpacity: 0.22,
-      coreOpacity: 0.78,
-      particleOpacity: 0.58,
-      particleSize: 0.028,
+      frameOpacity: 0.74,
+      glyphOpacity: 0.92,
+      ringOpacity: 0.32,
+      plumbOpacity: 0.16,
+      baseOpacity: 0.26,
+      surveyOpacity: 0.18,
+      particleOpacity: 0.42,
+      particleSize: 0.026,
     }
   }
   return {
@@ -166,14 +206,14 @@ function palette(): ScenePalette {
     teal: 0x14b299,
     particles: 0x516600,
     grid: 0x6c685f,
-    ambient: 1.18,
-    keyLight: 2.7,
-    fillOpacity: 0.3,
-    edgeOpacity: 0.9,
-    haloOpacity: 0.26,
-    coreOpacity: 0.74,
-    particleOpacity: 0.42,
-    particleSize: 0.032,
+    frameOpacity: 0.8,
+    glyphOpacity: 0.95,
+    ringOpacity: 0.28,
+    plumbOpacity: 0.14,
+    baseOpacity: 0.24,
+    surveyOpacity: 0.16,
+    particleOpacity: 0.3,
+    particleSize: 0.028,
   }
 }
 
@@ -183,85 +223,259 @@ function colorForType(type: SpatialItemType, colors: ScenePalette) {
   return colors.acid
 }
 
-function geometryForType(type: SpatialItemType) {
-  if (type === 'work') return new THREE.BoxGeometry(0.8, 0.8, 0.8, 1, 1, 1)
-  if (type === 'lab') return new THREE.TorusKnotGeometry(0.43, 0.125, 48, 6, 2, 3)
-  return new THREE.IcosahedronGeometry(0.64, 1)
+function createSquarePoints(size: number) {
+  const half = size / 2
+  return [
+    new THREE.Vector3(-half, -half, 0),
+    new THREE.Vector3(half, -half, 0),
+    new THREE.Vector3(half, half, 0),
+    new THREE.Vector3(-half, half, 0),
+  ]
+}
+
+function createCirclePoints(radius: number, segments: number, closed = false) {
+  const points: THREE.Vector3[] = []
+  const total = closed ? segments + 1 : segments
+  for (let index = 0; index < total; index += 1) {
+    const angle = (index / segments) * Math.PI * 2
+    points.push(new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0))
+  }
+  return points
+}
+
+/** 画框四角的定位角标，像制图里的裁切标记 */
+function createCornerTicks(size: number) {
+  const offset = size / 2 + 0.045
+  const tick = 0.085
+  return [
+    new THREE.Vector3(-offset, offset, 0),
+    new THREE.Vector3(-offset + tick, offset, 0),
+    new THREE.Vector3(-offset, offset, 0),
+    new THREE.Vector3(-offset, offset - tick, 0),
+    new THREE.Vector3(offset - tick, offset, 0),
+    new THREE.Vector3(offset, offset, 0),
+    new THREE.Vector3(offset, offset, 0),
+    new THREE.Vector3(offset, offset - tick, 0),
+    new THREE.Vector3(offset - tick, -offset, 0),
+    new THREE.Vector3(offset, -offset, 0),
+    new THREE.Vector3(offset, -offset, 0),
+    new THREE.Vector3(offset, -offset + tick, 0),
+    new THREE.Vector3(-offset, -offset, 0),
+    new THREE.Vector3(-offset + tick, -offset, 0),
+    new THREE.Vector3(-offset, -offset, 0),
+    new THREE.Vector3(-offset, -offset + tick, 0),
+  ]
+}
+
+/**
+ * 内容类型用框内的小图形区分：文章是文字行，作品是偏移的画框，实验是轨道。
+ * 这样 3D 里不再出现二十面体、环面结这类通用几何体。
+ */
+function createGlyph(type: SpatialItemType, material: THREE.LineBasicMaterial) {
+  const group = new THREE.Group()
+  if (type === 'article') {
+    const geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-0.17, 0.11, 0),
+      new THREE.Vector3(0.17, 0.11, 0),
+      new THREE.Vector3(-0.17, 0, 0),
+      new THREE.Vector3(0.1, 0, 0),
+      new THREE.Vector3(-0.17, -0.11, 0),
+      new THREE.Vector3(-0.02, -0.11, 0),
+    ])
+    group.add(new THREE.LineSegments(geometry, material))
+  } else if (type === 'work') {
+    const inner = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(createSquarePoints(0.28)),
+      material,
+    )
+    inner.position.set(0.045, 0.04, 0)
+    const brackets = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-0.18, -0.15, 0),
+        new THREE.Vector3(-0.07, -0.15, 0),
+        new THREE.Vector3(0.18, 0.15, 0),
+        new THREE.Vector3(0.07, 0.15, 0),
+      ]),
+      material,
+    )
+    group.add(inner, brackets)
+  } else {
+    const orbit = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.135, 32)),
+      material,
+    )
+    const dot = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.022, 10)),
+      material,
+    )
+    const axis = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-0.21, 0, 0),
+        new THREE.Vector3(-0.17, 0, 0),
+        new THREE.Vector3(0.17, 0, 0),
+        new THREE.Vector3(0.21, 0, 0),
+        new THREE.Vector3(0, -0.21, 0),
+        new THREE.Vector3(0, -0.17, 0),
+        new THREE.Vector3(0, 0.17, 0),
+        new THREE.Vector3(0, 0.21, 0),
+      ]),
+      material,
+    )
+    group.add(orbit, dot, axis)
+  }
+  return group
+}
+
+/**
+ * 上下两排的非对称布点：上排作为视觉重心，下排错开半个身位。
+ * 这样六个节点在屏幕上有各自的落点，不会再在透视线里叠成一对。
+ */
+function nodeLayout(index: number, count: number) {
+  const rows = count <= 3 ? 1 : 2
+  const topCount = rows === 2 ? Math.ceil(count / 2) : count
+  const row = index < topCount ? 0 : 1
+  const col = row === 0 ? index : index - topCount
+  const rowSize = row === 0 ? topCount : count - topCount
+  const spread = rowSize <= 1 ? 0 : Math.min(2.05, 1.05 * (rowSize - 1))
+  const rowOffset = rows === 2 ? (row === 0 ? 0.16 : -0.16) : 0
+  const x =
+    (rowSize <= 1 ? 0 : -spread + (col / (rowSize - 1)) * spread * 2) +
+    rowOffset +
+    Math.sin(index * 1.7 + 0.4) * 0.07
+  const y = (rows === 1 ? 0.66 : row === 0 ? 1.1 : 0.18) + Math.cos(index * 1.9) * 0.04
+  const z = ((index % 3) - 1) * 0.46 + (rows === 1 ? 0 : row === 0 ? -0.12 : 0.12)
+  const tagMode: 'top' | 'side' = rows === 1 || row === 0 ? 'top' : 'side'
+  return { x, y, z, tagMode, tagSide: (x < -0.25 ? -1 : 1) as -1 | 1 }
 }
 
 function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) {
   if (!world) return
   const group = new THREE.Group()
   const color = colorForType(item.type, colors)
-  const geometry = geometryForType(item.type)
 
-  const fillMaterial = new THREE.MeshStandardMaterial({
-    color,
-    emissive: color,
-    emissiveIntensity: 0.46,
-    transparent: true,
-    opacity: colors.fillOpacity,
-    roughness: 0.25,
-    metalness: 0.56,
-    flatShading: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  })
-  const fillMesh = new THREE.Mesh(geometry, fillMaterial)
-  fillMesh.renderOrder = 2
-
-  const edgeGeometry = new THREE.EdgesGeometry(geometry, 18)
-  const edgeMaterial = new THREE.LineBasicMaterial({
+  const frameMaterial = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.edgeOpacity,
+    opacity: colors.frameOpacity,
     depthWrite: false,
   })
-  const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial)
-  edges.renderOrder = 3
+  const frame = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(createSquarePoints(0.72)),
+    frameMaterial,
+  )
+  frame.renderOrder = 3
 
-  const haloMaterial = new THREE.MeshBasicMaterial({
+  const tickMaterial = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.haloOpacity,
+    opacity: colors.frameOpacity * 0.5,
     depthWrite: false,
   })
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.0055, 4, 72), haloMaterial)
-  halo.rotation.set(Math.PI / 2 + (index % 2) * 0.4, index * 0.62, index * 0.31)
+  const ticks = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(createCornerTicks(0.72)),
+    tickMaterial,
+  )
+  ticks.renderOrder = 3
+
+  const glyphMaterials: THREE.LineBasicMaterial[] = []
+  const glyphMaterial = new THREE.LineBasicMaterial({
+    color,
+    transparent: true,
+    opacity: colors.glyphOpacity,
+    depthWrite: false,
+  })
+  glyphMaterials.push(glyphMaterial)
+  const glyph = createGlyph(item.type, glyphMaterial)
+  glyph.children.forEach((child) => {
+    child.renderOrder = 4
+  })
+
+  const ringMaterial = new THREE.LineDashedMaterial({
+    color,
+    transparent: true,
+    opacity: colors.ringOpacity,
+    dashSize: 0.045,
+    gapSize: 0.085,
+    depthWrite: false,
+  })
+  const ring = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.56, 72, true)),
+    ringMaterial,
+  )
+  ring.computeLineDistances()
+  ring.renderOrder = 2
 
   const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.95, 12, 10),
+    new THREE.SphereGeometry(0.74, 10, 8),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
   )
   hitMesh.userData.itemIndex = index
 
-  group.add(fillMesh, edges, halo, hitMesh)
-  if (item.type === 'work') {
-    group.rotation.set(0.55, 0.7, 0.18)
-  } else if (item.type === 'lab') {
-    group.rotation.set(0.3, index * 0.7, 0.2)
-  }
+  group.add(frame, ticks, glyph, ring, hitMesh)
 
-  const count = Math.max(1, props.items.length)
-  const angle = -Math.PI / 2 + (index / count) * Math.PI * 2
-  const baseX = count === 1 ? 0 : Math.cos(angle) * 2.36
-  const baseZ = count === 1 ? 0 : Math.sin(angle) * 1.38
-  const baseY = count === 1 ? 0 : Math.sin(index * 2.15 + 0.45) * 0.68
-  group.position.set(baseX, baseY, baseZ)
+  const layout = nodeLayout(index, Math.max(1, props.items.length))
+  const baseRotX = -0.1 + (index % 3) * 0.05
+  const baseRotY = Math.sin(index * 1.7 + 0.6) * 0.34
+  group.position.set(layout.x, layout.y, layout.z)
+  group.rotation.set(baseRotX, baseRotY, Math.sin(index * 2.3) * 0.05)
 
   world.add(group)
   hitMeshes.push(hitMesh)
+
+  const plumbPositions = new Float32Array([
+    layout.x,
+    FLOOR_Y,
+    layout.z,
+    layout.x,
+    layout.y - 0.36,
+    layout.z,
+  ])
+  const plumbGeometry = new THREE.BufferGeometry()
+  plumbGeometry.setAttribute('position', new THREE.BufferAttribute(plumbPositions, 3))
+  const plumbMaterial = new THREE.LineBasicMaterial({
+    color,
+    transparent: true,
+    opacity: colors.plumbOpacity,
+    depthWrite: false,
+  })
+  const plumb = new THREE.Line(plumbGeometry, plumbMaterial)
+  plumb.renderOrder = 1
+  world.add(plumb)
+
+  const baseMaterial = new THREE.LineBasicMaterial({
+    color,
+    transparent: true,
+    opacity: colors.baseOpacity,
+    depthWrite: false,
+  })
+  const baseMarker = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.07, 20)),
+    baseMaterial,
+  )
+  baseMarker.position.set(layout.x, FLOOR_Y + 0.002, layout.z)
+  baseMarker.rotation.x = -Math.PI / 2
+  baseMarker.renderOrder = 1
+  world.add(baseMarker)
+
   itemNodes.push({
     type: item.type,
     group,
-    halo,
-    fillMaterial,
-    edgeMaterial,
-    haloMaterial,
-    baseY,
-    baseRotX: group.rotation.x,
+    ring,
+    frameMaterial,
+    tickMaterial,
+    glyphMaterials,
+    ringMaterial,
+    plumbGeometry,
+    plumbPositions,
+    plumbMaterial,
+    baseMaterial,
+    baseY: layout.y,
+    baseRotX,
+    baseRotY,
     phase: index * 1.37,
     scale: 1,
+    tagMode: layout.tagMode,
+    tagSide: layout.tagSide,
   })
 }
 
@@ -274,12 +488,12 @@ function createParticles(count: number, colors: ScenePalette) {
     return seed / 4294967296
   }
   for (let index = 0; index < safeCount; index += 1) {
-    const radius = 2.3 + random() * 4.6
+    const radius = 2.4 + random() * 4.4
     const theta = random() * Math.PI * 2
     const phi = Math.acos(2 * random() - 1)
     positions[index * 3] = radius * Math.sin(phi) * Math.cos(theta)
-    positions[index * 3 + 1] = radius * Math.cos(phi) * 0.62
-    positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) * 0.72 - 0.5
+    positions[index * 3 + 1] = radius * Math.cos(phi) * 0.46 + 0.55
+    positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) * 0.7 - 0.4
   }
   particleGeometry = new THREE.BufferGeometry()
   particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
@@ -315,48 +529,47 @@ function rebuildParticles() {
   createParticles(props.particleCount, palette())
 }
 
-function createCore(colors: ScenePalette) {
-  core = new THREE.Group()
-  const geometry = new THREE.IcosahedronGeometry(0.23, 1)
-
-  const solidMaterial = new THREE.MeshStandardMaterial({
-    color: colors.acid,
-    emissive: colors.acid,
-    emissiveIntensity: 1.35,
-    roughness: 0.22,
-    metalness: 0.55,
+function createSurveyRing(colors: ScenePalette) {
+  if (!world) return
+  surveyRingMaterial = new THREE.LineDashedMaterial({
+    color: colors.grid,
     transparent: true,
-    opacity: 0.9,
+    opacity: colors.surveyOpacity,
+    dashSize: 0.06,
+    gapSize: 0.16,
+    depthWrite: false,
   })
-  const solid = new THREE.Mesh(geometry, solidMaterial)
-  coreMaterials.push({ material: solidMaterial, tone: 'acid' })
+  surveyRing = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(createCirclePoints(2.86, 160, true)),
+    surveyRingMaterial,
+  )
+  surveyRing.computeLineDistances()
+  surveyRing.rotation.x = -Math.PI / 2
+  surveyRing.position.y = FLOOR_Y + 0.001
+  surveyRing.renderOrder = 1
+  world.add(surveyRing)
+}
 
-  const wireMaterial = new THREE.LineBasicMaterial({
+function createFloorOrigin(colors: ScenePalette) {
+  if (!world) return
+  originMaterial = new THREE.LineBasicMaterial({
     color: colors.acid,
     transparent: true,
-    opacity: colors.coreOpacity,
+    opacity: 0.36,
+    depthWrite: false,
   })
-  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), wireMaterial)
-  coreMaterials.push({ material: wireMaterial, tone: 'acid' })
-  core.add(solid, wire)
-
-  ;[
-    { radius: 0.58, rotation: [Math.PI / 2.2, 0.2, 0.4], tone: 'acid' as const },
-    { radius: 0.76, rotation: [0.2, Math.PI / 2.6, -0.35], tone: 'teal' as const },
-  ].forEach((ring) => {
-    const material = new THREE.MeshBasicMaterial({
-      color: ring.tone === 'acid' ? colors.acid : colors.teal,
-      transparent: true,
-      opacity: colors.haloOpacity + 0.08,
-      depthWrite: false,
-    })
-    const mesh = new THREE.Mesh(new THREE.TorusGeometry(ring.radius, 0.0045, 4, 80), material)
-    mesh.rotation.set(ring.rotation[0], ring.rotation[1], ring.rotation[2])
-    coreMaterials.push({ material, tone: ring.tone })
-    core?.add(mesh)
-  })
-
-  world?.add(core)
+  const cross = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-0.2, 0, 0),
+      new THREE.Vector3(0.2, 0, 0),
+      new THREE.Vector3(0, 0, -0.2),
+      new THREE.Vector3(0, 0, 0.2),
+    ]),
+    originMaterial,
+  )
+  cross.position.y = FLOOR_Y + 0.003
+  cross.renderOrder = 1
+  world.add(cross)
 }
 
 function applyTheme() {
@@ -364,14 +577,28 @@ function applyTheme() {
   const colors = palette()
   itemNodes.forEach((node) => {
     const color = colorForType(node.type, colors)
-    node.fillMaterial.color.setHex(color)
-    node.fillMaterial.emissive.setHex(color)
-    node.edgeMaterial.color.setHex(color)
-    node.haloMaterial.color.setHex(color)
+    node.frameMaterial.color.setHex(color)
+    node.tickMaterial.color.setHex(color)
+    node.glyphMaterials.forEach((material) => material.color.setHex(color))
+    node.ringMaterial.color.setHex(color)
+    node.plumbMaterial.color.setHex(color)
+    node.baseMaterial.color.setHex(color)
+    node.frameMaterial.opacity = colors.frameOpacity
+    node.tickMaterial.opacity = colors.frameOpacity * 0.5
+    node.glyphMaterials.forEach((material) => {
+      material.opacity = colors.glyphOpacity
+    })
+    node.ringMaterial.opacity = colors.ringOpacity
+    node.plumbMaterial.opacity = colors.plumbOpacity
+    node.baseMaterial.opacity = colors.baseOpacity
   })
-  coreMaterials.forEach(({ material, tone }) => {
-    material.color?.setHex(tone === 'acid' ? colors.acid : colors.teal)
-  })
+  if (surveyRingMaterial) {
+    surveyRingMaterial.color.setHex(colors.grid)
+    surveyRingMaterial.opacity = colors.surveyOpacity
+  }
+  if (originMaterial) {
+    originMaterial.color.setHex(colors.acid)
+  }
   if (particleMaterial) {
     particleMaterial.color.setHex(colors.particles)
     particleMaterial.opacity = colors.particleOpacity
@@ -381,13 +608,8 @@ function applyTheme() {
   }
   if (gridMaterial) {
     gridMaterial.color.setHex(colors.grid)
-    gridMaterial.opacity = props.isDark ? 0.15 : 0.13
+    gridMaterial.opacity = props.isDark ? 0.16 : 0.14
   }
-  if (ambientLight) ambientLight.intensity = colors.ambient
-  if (keyLight) keyLight.intensity = colors.keyLight
-  acidLight?.color.setHex(colors.acid)
-  tealLight?.color.setHex(colors.teal)
-  renderer.toneMappingExposure = props.isDark ? 1.12 : 1.2
 }
 
 function resizeScene() {
@@ -433,28 +655,31 @@ function handleCanvasClick() {
   if (item) emit('select', item.path)
 }
 
-function setLabelRef(element: unknown, index: number) {
-  if (element instanceof HTMLElement) {
-    labelRefs[index] = element
-    labelSizes[index] = {
-      width: element.offsetWidth || 148,
-      height: element.offsetHeight || 36,
-    }
+function setTagRef(element: unknown, index: number) {
+  if (!(element instanceof HTMLElement)) return
+  tagRefs[index] = element
+  tagSizes[index] = {
+    width: element.offsetWidth || 23,
+    height: element.offsetHeight || 16,
   }
 }
 
-function setLabelHover(index: number) {
-  labelHoverIndex = index
+function setLinkRef(element: unknown, index: number) {
+  if (element instanceof SVGLineElement) linkRefs[index] = element
+}
+
+function setHover(index: number) {
+  indexHoverIndex = index
   syncActiveIndex()
 }
 
-function clearLabelHover(index: number) {
-  if (labelHoverIndex === index) labelHoverIndex = -1
+function clearHover(index: number) {
+  if (indexHoverIndex === index) indexHoverIndex = -1
   syncActiveIndex()
 }
 
 function syncActiveIndex() {
-  const nextIndex = labelHoverIndex >= 0 ? labelHoverIndex : rayHoverIndex
+  const nextIndex = indexHoverIndex >= 0 ? indexHoverIndex : rayHoverIndex
   if (activeIndex.value !== nextIndex) activeIndex.value = nextIndex
 }
 
@@ -473,68 +698,90 @@ function castPointer() {
   }
 }
 
-function updateLabels() {
+/** 把每个节点的编号标签投影到屏幕上，并用一条短引线连回节点。 */
+function updateTags() {
   const activeCamera = camera
   if (!activeCamera) return
-  const placements: Array<{ left: number; right: number; top: number; bottom: number }> = []
+  const placed: Array<{ left: number; right: number; top: number; bottom: number }> = []
   const overlaps = (
     a: { left: number; right: number; top: number; bottom: number },
     b: { left: number; right: number; top: number; bottom: number },
   ) =>
-    a.left < b.right + 6 &&
-    a.right + 6 > b.left &&
-    a.top < b.bottom + 6 &&
-    a.bottom + 6 > b.top
+    a.left < b.right + 5 &&
+    a.right + 5 > b.left &&
+    a.top < b.bottom + 5 &&
+    a.bottom + 5 > b.top
 
   itemNodes.forEach((node, index) => {
-    const label = labelRefs[index]
-    if (!label) return
-    projected.set(0, 0.8, 0)
+    const tag = tagRefs[index]
+    const link = linkRefs[index]
+    if (!tag || !link) return
+    projected.set(0, 0, 0)
     node.group.localToWorld(projected)
     projected.project(activeCamera)
     if (projected.z > 1 || projected.z < -1) {
-      label.style.visibility = 'hidden'
+      tag.style.visibility = 'hidden'
+      link.style.visibility = 'hidden'
       return
     }
-    label.style.visibility = 'visible'
-    const size = labelSizes[index] ?? { width: 148, height: 36 }
-    const halfWidth = Math.min(size.width / 2, width / 2 - 8)
-    const x = Math.min(width - halfWidth - 6, Math.max(halfWidth + 6, (projected.x * 0.5 + 0.5) * width))
-    const rawBottom = (-projected.y * 0.5 + 0.5) * height
-    const minBottom = size.height + 6
-    const maxBottom = height - 6
-    let bottom = Math.min(maxBottom, Math.max(minBottom, rawBottom))
-    const makeRect = (candidateX: number, candidateBottom: number) => ({
-      left: candidateX - halfWidth,
-      right: candidateX + halfWidth,
-      top: candidateBottom - size.height,
-      bottom: candidateBottom,
+    tag.style.visibility = 'visible'
+    link.style.visibility = 'visible'
+
+    const sx = (projected.x * 0.5 + 0.5) * width
+    const sy = (-projected.y * 0.5 + 0.5) * height
+    const size = tagSizes[index] ?? { width: 23, height: 16 }
+    const halfWidth = size.width / 2
+    const halfHeight = size.height / 2
+    const mode = node.tagMode
+    const side = node.tagSide
+    let cx: number
+    let cy: number
+    let anchorX = sx
+    let anchorY = sy
+    if (mode === 'top') {
+      cx = sx
+      cy = sy - 50
+      anchorY = sy - 34
+    } else {
+      cx = sx + side * 58
+      cy = sy - 2
+      anchorX = sx + side * 34
+    }
+    cx = Math.min(width - halfWidth - 8, Math.max(halfWidth + 8, cx))
+    cy = Math.min(height - halfHeight - 10, Math.max(halfHeight + 8, cy))
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const rect = {
+        left: cx - halfWidth - 4,
+        right: cx + halfWidth + 4,
+        top: cy - halfHeight - 4,
+        bottom: cy + halfHeight + 4,
+      }
+      if (!placed.some((candidate) => overlaps(rect, candidate))) break
+      if (mode === 'top') {
+        cy = Math.max(halfHeight + 8, cy - (size.height + 8))
+      } else {
+        cx = Math.min(
+          width - halfWidth - 8,
+          Math.max(halfWidth + 8, cx + side * (size.width + 8)),
+        )
+      }
+    }
+
+    placed.push({
+      left: cx - halfWidth - 4,
+      right: cx + halfWidth + 4,
+      top: cy - halfHeight - 4,
+      bottom: cy + halfHeight + 4,
     })
 
-    let rect = makeRect(x, bottom)
-    if (placements.some((placed) => overlaps(rect, placed))) {
-      const step = size.height + 8
-      const directions = rawBottom < height * 0.55 ? [-1, 1] : [1, -1]
-      let resolved = rect
-      for (const direction of directions) {
-        for (let attempt = 1; attempt <= 3; attempt += 1) {
-          const candidateBottom = Math.min(
-            maxBottom,
-            Math.max(minBottom, bottom + direction * step * attempt),
-          )
-          const candidate = makeRect(x, candidateBottom)
-          if (!placements.some((placed) => overlaps(candidate, placed))) {
-            bottom = candidateBottom
-            resolved = candidate
-            break
-          }
-        }
-        if (resolved !== rect) break
-      }
-      rect = resolved
-    }
-    placements.push(rect)
-    label.style.transform = `translate3d(${x.toFixed(1)}px, ${bottom.toFixed(1)}px, 0) translate(-50%, -100%) translateY(-8px)`
+    const endX = mode === 'top' ? cx : cx - side * (halfWidth + 3)
+    const endY = mode === 'top' ? cy + halfHeight + 3 : cy
+    tag.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%)`
+    link.setAttribute('x1', anchorX.toFixed(1))
+    link.setAttribute('y1', anchorY.toFixed(1))
+    link.setAttribute('x2', endX.toFixed(1))
+    link.setAttribute('y2', endY.toFixed(1))
   })
 }
 
@@ -553,41 +800,44 @@ function renderFrame(now: number) {
   pointer.lerp(pointerTarget, easing)
   scrollCurrent += (scrollTarget - scrollCurrent) * (1 - Math.exp(-delta * 4))
 
-  world.rotation.y = pointer.x * 0.17 + scrollCurrent * 0.62
-  world.rotation.x = -pointer.y * 0.055 + scrollCurrent * 0.08
-  camera.position.x = pointer.x * 0.22
-  camera.position.y = 0.25 - pointer.y * 0.12 + scrollCurrent * 0.16
-  camera.position.z = 8.8 - scrollCurrent * 1.25
-  camera.lookAt(0, 0.03, 0)
+  world.rotation.y = pointer.x * 0.16 + scrollCurrent * 0.5
+  world.rotation.x = -pointer.y * 0.045 + scrollCurrent * 0.06
+  camera.position.x = pointer.x * 0.16
+  camera.position.y = 0.56 - pointer.y * 0.1 + scrollCurrent * 0.12
+  camera.position.z = 8.7 - scrollCurrent * 1.1
+  camera.lookAt(0, 0.56, 0)
 
   const response = 1 - Math.exp(-delta * 8)
   itemNodes.forEach((node, index) => {
     const active = activeIndex.value === index
-    const targetScale = active ? 1.16 : 1
+    const targetScale = active ? 1.18 : 1
     node.scale += (targetScale - node.scale) * response
     node.group.scale.setScalar(node.scale)
-    node.group.rotation.y += delta * (active ? 1.1 : 0.27)
-    node.group.rotation.x =
-      node.baseRotX +
-      Math.sin(elapsed * 0.36 + node.phase) * 0.06 +
-      (active ? Math.cos(elapsed * 0.8) * 0.025 : 0)
-    node.group.position.y = node.baseY + Math.sin(elapsed * 0.72 + node.phase) * 0.1
-    node.halo.rotation.z += delta * (active ? 0.45 : 0.08)
-    node.fillMaterial.opacity +=
-      ((active ? colors.fillOpacity + 0.22 : colors.fillOpacity) - node.fillMaterial.opacity) *
-      response
-    node.fillMaterial.emissiveIntensity +=
-      ((active ? 0.86 : 0.46) - node.fillMaterial.emissiveIntensity) * response
-    node.edgeMaterial.opacity +=
-      ((active ? 1 : colors.edgeOpacity) - node.edgeMaterial.opacity) * response
-    node.haloMaterial.opacity +=
-      ((active ? 0.72 : colors.haloOpacity) - node.haloMaterial.opacity) * response
+    node.group.rotation.y =
+      node.baseRotY + Math.sin(elapsed * 0.2 + node.phase) * 0.1 + (active ? Math.sin(elapsed * 0.7) * 0.05 : 0)
+    node.group.rotation.x = node.baseRotX + Math.sin(elapsed * 0.3 + node.phase) * 0.03
+    node.group.position.y = node.baseY + FIELD_LIFT + Math.sin(elapsed * 0.55 + node.phase) * 0.07
+    node.ring.rotation.z += delta * (active ? 0.9 : 0.22)
+
+    node.frameMaterial.opacity +=
+      ((active ? 1 : colors.frameOpacity) - node.frameMaterial.opacity) * response
+    node.tickMaterial.opacity +=
+      ((active ? 0.82 : colors.frameOpacity * 0.5) - node.tickMaterial.opacity) * response
+    node.glyphMaterials.forEach((material) => {
+      material.opacity += ((active ? 1 : colors.glyphOpacity) - material.opacity) * response
+    })
+    node.ringMaterial.opacity +=
+      ((active ? 0.78 : colors.ringOpacity) - node.ringMaterial.opacity) * response
+    node.plumbMaterial.opacity +=
+      ((active ? 0.5 : colors.plumbOpacity) - node.plumbMaterial.opacity) * response
+    node.baseMaterial.opacity +=
+      ((active ? 0.62 : colors.baseOpacity) - node.baseMaterial.opacity) * response
+
+    node.plumbPositions[4] = node.group.position.y - 0.36
+    node.plumbGeometry.attributes.position.needsUpdate = true
   })
 
-  if (core) {
-    core.rotation.y += delta * 0.1
-    core.rotation.x = Math.sin(elapsed * 0.24) * 0.18
-  }
+  if (surveyRing) surveyRing.rotation.z += delta * 0.01
   if (particleLayer) {
     particleLayer.rotation.y = elapsed * 0.012 + pointer.x * 0.03
     particleLayer.rotation.x = pointer.y * 0.014
@@ -596,7 +846,7 @@ function renderFrame(now: number) {
   world.updateMatrixWorld(true)
   castPointer()
   syncActiveIndex()
-  updateLabels()
+  updateTags()
   renderer.render(scene, camera)
 }
 
@@ -617,38 +867,27 @@ function initScene() {
 
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = props.isDark ? 1.12 : 1.2
 
   const colors = palette()
   scene = new THREE.Scene()
-  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 40)
-  camera.position.set(0, 0.25, 8.8)
-  camera.lookAt(0, 0, 0)
+  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40)
+  camera.position.set(0, 0.56, 8.7)
+  camera.lookAt(0, 0.56, 0)
   world = new THREE.Group()
   scene.add(world)
 
-  ambientLight = new THREE.AmbientLight(0xffffff, colors.ambient)
-  keyLight = new THREE.DirectionalLight(0xffffff, colors.keyLight)
-  keyLight.position.set(3, 4, 5)
-  acidLight = new THREE.PointLight(colors.acid, 16, 12, 1.8)
-  acidLight.position.set(-4, 2.2, 3)
-  tealLight = new THREE.PointLight(colors.teal, 11, 11, 1.8)
-  tealLight.position.set(4, -2, 1.5)
-  scene.add(ambientLight, keyLight, acidLight, tealLight)
-
-  grid = new THREE.GridHelper(13, 22, 0xffffff, 0xffffff)
+  grid = new THREE.GridHelper(13, 26, 0xffffff, 0xffffff)
   gridMaterial = grid.material as THREE.LineBasicMaterial
   gridMaterial.vertexColors = false
   gridMaterial.transparent = true
-  gridMaterial.opacity = props.isDark ? 0.15 : 0.13
+  gridMaterial.opacity = props.isDark ? 0.16 : 0.14
   gridMaterial.depthWrite = false
   gridMaterial.color.setHex(colors.grid)
-  grid.position.y = -2.05
+  grid.position.y = FLOOR_Y
   world.add(grid)
 
-  core = null
-  createCore(colors)
+  createFloorOrigin(colors)
+  createSurveyRing(colors)
 
   props.items.forEach((item, index) => createItemNode(item, index, colors))
   particleLayer = new THREE.Group()
@@ -715,20 +954,17 @@ function teardown() {
   scene = null
   camera = null
   world = null
-  core = null
   particleLayer = null
   particles = null
   particleGeometry = null
   particleMaterial = null
   grid = null
   gridMaterial = null
-  ambientLight = null
-  keyLight = null
-  acidLight = null
-  tealLight = null
+  surveyRing = null
+  surveyRingMaterial = null
+  originMaterial = null
   itemNodes.length = 0
   hitMeshes.length = 0
-  coreMaterials.length = 0
 }
 
 watch(
@@ -755,7 +991,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 420px;
+  min-height: 360px;
   overflow: hidden;
   isolation: isolate;
 }
@@ -765,9 +1001,9 @@ onBeforeUnmount(() => {
   inset: 8% 4%;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 48%, rgb(var(--fx-acid-rgb) / 0.12), transparent 34%),
-    radial-gradient(circle at 18% 24%, rgb(var(--fx-teal-rgb) / 0.08), transparent 32%);
-  filter: blur(14px);
+    radial-gradient(circle at 50% 44%, rgb(var(--fx-acid-rgb) / 0.08), transparent 36%),
+    radial-gradient(circle at 18% 24%, rgb(var(--fx-teal-rgb) / 0.05), transparent 32%);
+  filter: blur(16px);
 }
 .spatial-canvas {
   position: absolute;
@@ -779,29 +1015,61 @@ onBeforeUnmount(() => {
   outline: none;
   touch-action: pan-y;
 }
-.spatial-labels {
+
+/* 节点编号的引线：像制图里的标注线 */
+.spatial-links {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
-.spatial-label {
-  --label-rgb: var(--acid-rgb);
+.spatial-links line {
+  --link-rgb: var(--acid-rgb);
+  stroke: rgb(var(--link-rgb) / 0.52);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.2s;
+}
+.spatial-links line[data-type='work'] {
+  --link-rgb: var(--ember-rgb);
+}
+.spatial-links line[data-type='lab'] {
+  --link-rgb: var(--fx-teal-rgb);
+}
+.spatial-links line.is-active {
+  stroke: rgb(var(--link-rgb) / 0.95);
+}
+
+.spatial-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.spatial-tag {
+  --tag-rgb: var(--acid-rgb);
   position: absolute;
   top: 0;
   left: 0;
-  display: flex;
-  width: max-content;
-  max-width: min(182px, 46%);
-  align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  background: rgb(var(--surface-2-rgb) / 0.72);
-  color: rgb(var(--paper-rgb));
-  text-align: left;
-  pointer-events: auto;
-  opacity: 0.84;
-  backdrop-filter: blur(12px);
+  display: inline-grid;
+  min-width: 23px;
+  height: 16px;
+  place-items: center;
+  padding: 0 4px;
+  border: 1px solid rgb(var(--tag-rgb) / 0.5);
+  background: rgb(var(--surface-rgb) / 0.55);
+  color: rgb(var(--tag-rgb));
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  opacity: 0.86;
+  backdrop-filter: blur(6px);
   transition:
     opacity 0.2s,
     border-color 0.2s,
@@ -809,75 +1077,137 @@ onBeforeUnmount(() => {
     box-shadow 0.2s;
   will-change: transform;
 }
-.spatial-label[data-type='article'] {
-  --label-rgb: var(--acid-rgb);
+.spatial-tag[data-type='work'] {
+  --tag-rgb: var(--ember-rgb);
 }
-.spatial-label[data-type='work'] {
-  --label-rgb: var(--ember-rgb);
+.spatial-tag[data-type='lab'] {
+  --tag-rgb: var(--fx-teal-rgb);
 }
-.spatial-label[data-type='lab'] {
-  --label-rgb: var(--fx-teal-rgb);
-}
-.spatial-label.is-active,
-.spatial-label:hover,
-.spatial-label:focus-visible {
-  z-index: 2;
-  border-color: rgb(var(--label-rgb) / 0.7);
-  background: rgb(var(--surface-rgb) / 0.95);
-  box-shadow:
-    0 10px 28px rgb(0 0 0 / 0.2),
-    0 0 20px rgb(var(--label-rgb) / 0.12);
-  outline: none;
+.spatial-tag.is-active {
+  border-color: rgb(var(--tag-rgb));
+  background: rgb(var(--tag-rgb));
+  color: rgb(var(--ink-rgb));
+  box-shadow: 0 0 16px rgb(var(--tag-rgb) / 0.35);
   opacity: 1;
 }
-.spatial-label:focus-visible {
-  box-shadow: 0 0 0 2px rgb(var(--acid-rgb) / 0.7);
+
+/* 底部索引：编号、类型、标题都可读，替代原来的浮窗卡片 */
+.field-index {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  padding: 14px 14px 12px;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: linear-gradient(
+    to top,
+    rgb(var(--surface-2-rgb) / 0.96) 0%,
+    rgb(var(--surface-2-rgb) / 0.88) 64%,
+    rgb(var(--surface-2-rgb) / 0) 100%
+  );
+  pointer-events: none;
 }
-.label-signal {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 999px;
-  background: rgb(var(--label-rgb));
-  box-shadow: 0 0 10px rgb(var(--label-rgb) / 0.75);
+[data-theme='light'] .field-index {
+  background: linear-gradient(
+    to top,
+    rgb(var(--surface-rgb) / 0.94) 0%,
+    rgb(var(--surface-rgb) / 0.82) 64%,
+    rgb(var(--surface-rgb) / 0) 100%
+  );
 }
-.label-copy {
+.field-index-row {
+  --row-rgb: var(--acid-rgb);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 7px 8px 8px;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.09);
+  background: transparent;
+  color: rgb(var(--paper-rgb));
+  text-align: left;
+  pointer-events: auto;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.field-index-row[data-type='work'] {
+  --row-rgb: var(--ember-rgb);
+}
+.field-index-row[data-type='lab'] {
+  --row-rgb: var(--fx-teal-rgb);
+}
+.field-index-row:hover,
+.field-index-row.is-active {
+  background: rgb(var(--row-rgb) / 0.08);
+  box-shadow: inset 2px 0 0 rgb(var(--row-rgb) / 0.85);
+}
+.field-index-row:focus-visible {
+  outline: 1px solid rgb(var(--acid-rgb));
+  outline-offset: -1px;
+}
+.row-no {
+  padding-top: 2px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--row-rgb));
+}
+.row-copy {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
-.label-kind {
+.row-kind {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  overflow: hidden;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  color: rgb(var(--label-rgb));
-}
-.label-copy strong {
-  display: block;
-  overflow: hidden;
-  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-overflow: ellipsis;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  color: rgb(var(--paper-rgb) / 0.42);
   white-space: nowrap;
 }
-.label-arrow {
-  flex: none;
-  margin-left: auto;
-  color: rgb(var(--paper-rgb) / 0.36);
+.row-kind em {
+  overflow: hidden;
+  font-style: normal;
+  color: rgb(var(--paper-rgb) / 0.28);
+  text-overflow: ellipsis;
+}
+.row-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper-rgb) / 0.84);
+}
+.field-index-row:hover .row-copy strong,
+.field-index-row.is-active .row-copy strong {
+  color: rgb(var(--paper-rgb));
+}
+.row-arrow {
+  margin-top: 3px;
+  color: rgb(var(--paper-rgb) / 0.28);
   transition:
     color 0.2s,
     transform 0.2s;
 }
-.spatial-label.is-active .label-arrow,
-.spatial-label:hover .label-arrow {
-  color: rgb(var(--label-rgb));
+.field-index-row:hover .row-arrow,
+.field-index-row.is-active .row-arrow {
+  color: rgb(var(--row-rgb));
   transform: translate(1px, -1px);
 }
+
 .scene-status {
   position: absolute;
   top: 50%;
@@ -905,14 +1235,10 @@ onBeforeUnmount(() => {
     transform: scale(0.7);
   }
 }
-@media (max-width: 760px) {
-  .spatial-scene {
-    min-height: 360px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .spatial-label,
-  .label-arrow {
+  .spatial-tag,
+  .field-index-row,
+  .spatial-links line {
     transition: none;
   }
   .status-dot {

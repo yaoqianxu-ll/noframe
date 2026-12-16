@@ -11,8 +11,8 @@
 
     <div v-if="loading" class="fallback-loading" role="status" aria-live="polite">
       <span class="loading-dot" aria-hidden="true" />
-      <p>正在连接内容星图</p>
-      <span class="loading-caption">INDEXING SIGNALS</span>
+      <p>正在载入内容索引</p>
+      <span class="loading-caption">INDEXING CONTENT</span>
     </div>
 
     <div v-else-if="items.length" class="fallback-items" aria-label="首页内容入口">
