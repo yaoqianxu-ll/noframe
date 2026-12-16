@@ -5,7 +5,7 @@ let videoURL = base.appendingPathComponent("NOFRAME_抖音宣传_20s.mp4")
 let tempURL = base.appendingPathComponent("muxed.mp4")
 try? FileManager.default.removeItem(at: tempURL)
 let video = AVURLAsset(url: videoURL)
-let audio = AVURLAsset(url: base.appendingPathComponent("旁白.aiff"))
+let audio = AVURLAsset(url: base.appendingPathComponent("点击与转场音效.wav"))
 let composition = AVMutableComposition()
 let vTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)!
 let aTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)!
