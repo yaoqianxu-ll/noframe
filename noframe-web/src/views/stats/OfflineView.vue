@@ -156,9 +156,9 @@ onMounted(load)
 }
 .hero-side p {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
-  color: rgb(var(--paper-rgb) / 0.45);
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .usage {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;

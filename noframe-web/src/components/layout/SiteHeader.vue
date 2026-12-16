@@ -391,20 +391,20 @@ onBeforeUnmount(() => {
 }
 .logo-text strong {
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 15px;
-  letter-spacing: 0.18em;
+  font-size: 16px;
+  letter-spacing: 0.14em;
 }
 .logo-text small {
-  color: rgb(var(--paper-rgb) / 0.4);
+  color: rgb(var(--paper-rgb) / 0.46);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
-  letter-spacing: 0.24em;
+  font-size: 9px;
+  letter-spacing: 0.2em;
   margin-top: 4px;
 }
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 34px;
+  gap: 32px;
 }
 .nav-link {
   position: relative;
@@ -413,9 +413,10 @@ onBeforeUnmount(() => {
   gap: 6px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 12px;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.6);
+  color: rgb(var(--paper-rgb) / 0.64);
   transition: color 0.25s;
 }
 .nav-link:hover,
@@ -433,8 +434,8 @@ onBeforeUnmount(() => {
 }
 .nav-index {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
-  color: rgb(var(--acid-rgb) / 0.55);
+  font-size: 9px;
+  color: rgb(var(--acid-rgb) / 0.6);
 }
 .nav-icon {
   flex: none;
@@ -482,10 +483,10 @@ onBeforeUnmount(() => {
 }
 .login-link {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.7);
+  color: rgb(var(--paper-rgb) / 0.72);
   transition: color 0.2s;
 }
 .login-link:hover {

@@ -1,18 +1,19 @@
 <template>
-  <div class="section-heading">
-    <div class="heading-left">
+  <header class="section-heading">
+    <div class="heading-meta">
       <span class="heading-index">{{ index }}</span>
-      <div>
-        <p v-if="eyebrow" class="eyebrow mb-3">{{ eyebrow }}</p>
-        <h2 class="display-title text-4xl md:text-6xl">{{ title }}</h2>
-        <p v-if="description" class="mt-4 max-w-xl text-sm leading-relaxed text-fog">{{ description }}</p>
-      </div>
+      <span class="heading-rule" aria-hidden="true" />
+      <span class="eyebrow heading-eyebrow">{{ eyebrow }}</span>
+      <RouterLink v-if="linkTo" :to="linkTo" class="heading-link">
+        {{ linkText || '查看全部' }}
+        <ArrowUpRight :size="14" />
+      </RouterLink>
     </div>
-    <RouterLink v-if="linkTo" :to="linkTo" class="heading-link">
-      {{ linkText || '查看全部' }}
-      <ArrowUpRight :size="15" />
-    </RouterLink>
-  </div>
+    <div class="heading-main">
+      <h2 class="display-title heading-title">{{ title }}</h2>
+      <p v-if="description" class="heading-desc">{{ description }}</p>
+    </div>
+  </header>
 </template>
 
 <script setup lang="ts">
@@ -36,31 +37,50 @@ withDefaults(defineProps<{
 
 <style scoped>
 .section-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 48px;
+  margin-bottom: clamp(32px, 4vw, 48px);
 }
-.heading-left {
+.heading-meta {
   display: flex;
-  gap: 28px;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: clamp(18px, 2.4vw, 28px);
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.12);
 }
 .heading-index {
+  flex: none;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
+  letter-spacing: 0.08em;
   color: rgb(var(--acid-rgb));
-  padding-top: 6px;
+}
+.heading-rule {
+  width: 30px;
+  height: 1px;
+  flex: none;
+  background: rgb(var(--paper-rgb) / 0.22);
+}
+.heading-eyebrow {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: rgb(var(--paper-rgb) / 0.52);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .heading-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding-bottom: 8px;
+  flex: none;
+  margin-left: auto;
+  padding-bottom: 4px;
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.25);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgb(var(--paper-rgb) / 0.6);
   transition: color 0.2s, border-color 0.2s;
@@ -70,13 +90,48 @@ withDefaults(defineProps<{
   color: rgb(var(--acid-rgb));
   border-color: rgb(var(--acid-rgb));
 }
-@media (max-width: 768px) {
-  .section-heading {
-    flex-direction: column;
-    align-items: flex-start;
+.heading-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.58fr);
+  align-items: end;
+  gap: 40px;
+}
+.heading-title {
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 56px);
+  letter-spacing: -0.025em;
+}
+.heading-desc {
+  max-width: 44ch;
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: rgb(var(--paper-rgb) / 0.56);
+  text-wrap: pretty;
+}
+[data-theme='light'] .heading-desc {
+  color: rgb(var(--paper-rgb) / 0.62);
+}
+@media (max-width: 960px) {
+  .heading-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-  .heading-left {
-    gap: 16px;
+  .heading-desc {
+    margin: 2px 0 0;
+    max-width: 52ch;
+  }
+}
+@media (max-width: 640px) {
+  .heading-rule {
+    display: none;
+  }
+  .heading-meta {
+    gap: 10px;
+  }
+  .heading-link {
+    font-size: 9px;
+    letter-spacing: 0.12em;
   }
 }
 </style>

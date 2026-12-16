@@ -80,11 +80,26 @@ html {
   background: rgb(var(--ink-rgb));
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--fog-rgb) / 0.45) transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   @apply bg-ink text-paper font-sans;
   overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* 中文标题避免过紧的字距，同时让长标题自动平衡断行 */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ::selection {
@@ -182,11 +197,12 @@ html.theme-transition *::after {
   }
 
   .eyebrow {
-    @apply font-mono text-[11px] uppercase tracking-[0.28em] text-fog;
+    @apply font-mono text-[11px] uppercase tracking-[0.2em] text-fog;
+    line-height: 1.4;
   }
 
   .display-title {
-    @apply font-display font-semibold leading-[0.95] tracking-tightest;
+    @apply font-display font-semibold leading-[1.02] tracking-[-0.03em];
   }
 
   .link-underline {

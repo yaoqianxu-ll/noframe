@@ -142,18 +142,18 @@ const footerLinks = computed(() => {
 }
 .column-title {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.28em;
+  font-size: 10px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.35);
+  color: rgb(var(--paper-rgb) / 0.42);
   margin-bottom: 18px;
 }
 .footer-link {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 11px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 13px;
-  color: rgb(var(--paper-rgb) / 0.6);
+  font-size: 14px;
+  color: rgb(var(--paper-rgb) / 0.66);
   transition: color 0.2s, transform 0.2s;
 }
 .footer-link:hover {
@@ -198,9 +198,9 @@ const footerLinks = computed(() => {
   padding: 28px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: rgb(var(--paper-rgb) / 0.35);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--paper-rgb) / 0.42);
 }
 .filing {
   display: flex;

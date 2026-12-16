@@ -75,15 +75,15 @@
             <span class="block">打破</span>
             <span class="block hero-outline">框架<span class="text-acid">.</span></span>
           </h1>
-          <div class="hero-sub">
-            <p class="hero-desc">
-              在<span class="text-paper">代码</span>、<span class="text-paper">设计</span>与
-              <span class="text-paper">实验</span>之间，构建一个不设边界的数字世界。
-            </p>
-            <p class="hero-type">
-              <TextType :words="['写代码', '做设计', '跑实验', '记笔记']" />
-            </p>
-          </div>
+          <p class="hero-desc">
+            在<span class="text-paper">代码</span>、<span class="text-paper">设计</span>与
+            <span class="text-paper">实验</span>之间，构建一个不设边界的数字世界。
+          </p>
+          <p class="hero-focus">
+            <span class="hero-focus-dot" aria-hidden="true" />
+            <span class="hero-focus-label">FOCUS</span>
+            <TextType class="hero-type" :words="['写代码', '做设计', '跑实验', '记笔记']" />
+          </p>
           <div class="hero-actions">
             <RouterLink to="/journal" class="hero-btn hero-btn--acid">
               进入 Journal
@@ -151,7 +151,13 @@
     <MarqueeStrip :items="marqueeItems" />
 
     <section v-reveal class="container-nf section">
-      <SectionHeading index="01" eyebrow="LATEST WRITING" title="最新写作" link-to="/journal" />
+      <SectionHeading
+        index="01"
+        eyebrow="LATEST WRITING"
+        title="最新写作"
+        description="构建过程、工程实践与日常思考的长期记录。"
+        link-to="/journal"
+      />
       <div v-if="loading" class="skeleton-grid">
         <div class="skeleton skeleton-feature" />
         <div class="skeleton-list">
@@ -160,22 +166,22 @@
       </div>
       <div v-else-if="articles.length" class="journal-grid">
         <RouterLink :to="`/journal/${articles[0].slug}`" class="featured-article group">
-          <div class="featured-cover">
-            <img v-if="articles[0].cover" :src="articles[0].cover" :alt="articles[0].title" loading="lazy" />
-            <div v-else class="featured-fallback" />
-            <span class="featured-index">FEATURED / 01</span>
-          </div>
           <div class="featured-body">
             <div class="featured-meta">
               <span>{{ articles[0].categoryName || 'JOURNAL' }}</span>
               <span>{{ formatDate(articles[0].publishTime || articles[0].createTime) }}</span>
               <span v-if="articles[0].location" class="meta-location">
-                <MapPin :size="10" /> 发布地址 {{ articles[0].location }}
+                <MapPin :size="11" /> 发布地址 {{ articles[0].location }}
               </span>
             </div>
             <h3>{{ articles[0].title }}</h3>
             <p>{{ articles[0].summary }}</p>
             <span class="featured-read">阅读文章 <ArrowUpRight :size="15" /></span>
+          </div>
+          <div class="featured-cover">
+            <img v-if="articles[0].cover" :src="articles[0].cover" :alt="articles[0].title" loading="lazy" />
+            <div v-else class="featured-fallback" />
+            <span class="featured-index">FEATURED / 01</span>
           </div>
         </RouterLink>
 
@@ -187,12 +193,12 @@
             class="side-article group"
           >
             <span class="side-index">{{ String(index + 2).padStart(2, '0') }}</span>
-            <div>
+            <div class="side-main">
               <div class="side-meta">
                 <span>{{ article.categoryName || 'JOURNAL' }}</span>
                 <span>{{ formatDate(article.publishTime || article.createTime) }}</span>
                 <span v-if="article.location" class="meta-location">
-                  <MapPin :size="9" /> 发布地址 {{ article.location }}
+                  <MapPin :size="10" /> 发布地址 {{ article.location }}
                 </span>
               </div>
               <h4>{{ article.title }}</h4>
@@ -206,14 +212,28 @@
     </section>
 
     <section v-reveal class="container-nf section">
-      <SectionHeading index="02" eyebrow="SELECTED WORKS" title="精选作品" link-to="/works" />
-      <div v-if="projects.length" class="works-grid">
-        <ProjectCard
-          v-for="(project, index) in projects"
-          :key="project.id"
-          :project="project"
-          :index="index"
-        />
+      <SectionHeading
+        index="02"
+        eyebrow="SELECTED WORKS"
+        title="精选作品"
+        description="从想法到上线，会被长期维护的产品与实验。"
+        link-to="/works"
+      />
+      <div
+        v-if="projects.length"
+        class="works-grid"
+        :class="{ 'works-grid--single': projects.length < 2 }"
+      >
+        <ProjectCard :project="projects[0]" :index="0" variant="featured" />
+        <div v-if="projects.length > 1" class="works-side">
+          <ProjectCard
+            v-for="(project, index) in projects.slice(1)"
+            :key="project.id"
+            :project="project"
+            :index="index + 1"
+            variant="compact"
+          />
+        </div>
       </div>
       <div v-else class="empty-hint">作品正在整理中。</div>
     </section>
@@ -221,7 +241,13 @@
     <section class="lab-band">
       <HyperspeedCanvas class="lab-stars" :density="260" :speed="0.0048" />
       <div v-reveal class="container-nf section" style="margin-top: 0">
-        <SectionHeading index="03" eyebrow="EXPERIMENTS" title="实验室" link-to="/lab" />
+        <SectionHeading
+          index="03"
+          eyebrow="EXPERIMENTS"
+          title="实验室"
+          description="在浏览器里跑的交互实验，欢迎上手玩一玩。"
+          link-to="/lab"
+        />
         <div v-if="labs.length" class="lab-grid">
           <LabCard v-for="(lab, index) in labs.slice(0, 3)" :key="lab.id" :lab="lab" :index="index" />
         </div>
@@ -230,7 +256,13 @@
     </section>
 
     <section v-reveal class="container-nf section">
-      <SectionHeading index="04" eyebrow="RECENT NOTES" title="最近笔记" link-to="/notes" />
+      <SectionHeading
+        index="04"
+        eyebrow="RECENT NOTES"
+        title="最近笔记"
+        description="短小的学习切片，记下刚弄明白的事。"
+        link-to="/notes"
+      />
       <div v-if="notes.length" class="notes-list">
         <NoteRow v-for="note in notes" :key="note.id" :note="note" />
       </div>
@@ -263,6 +295,7 @@
           有一个想法？<br />
           <span class="text-acid shiny-text">一起把它做出来。</span>
         </h2>
+        <p class="cta-desc">产品、交互实验或一篇长文，都欢迎来信聊聊。</p>
         <div class="cta-bottom">
           <a v-if="site.contactEmail" :href="`mailto:${site.contactEmail}`" class="cta-mail">
             {{ site.contactEmail }}
@@ -557,21 +590,21 @@ onBeforeUnmount(() => {
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 48px;
+  gap: 64px;
   align-items: center;
   flex: 1;
   padding-top: 32px;
   padding-bottom: 32px;
 }
 .hero-eyebrow {
-  margin-bottom: 32px;
+  margin-bottom: 30px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: rgb(var(--paper-rgb) / 0.52);
   animation: hero-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
 }
 .hero-title {
   animation: hero-rise 1s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
-}
-.hero-sub {
-  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
 }
 .hero-actions {
   animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
@@ -595,10 +628,10 @@ onBeforeUnmount(() => {
 .hero-title {
   margin: 0;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: clamp(76px, 12vw, 190px);
+  font-size: clamp(72px, 11vw, 176px);
   font-weight: 700;
-  line-height: 0.84;
-  letter-spacing: -0.07em;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
 }
 .hero-title .block {
   display: block;
@@ -620,50 +653,61 @@ onBeforeUnmount(() => {
 [data-theme='light'] .hero-outline .text-acid {
   color: rgb(var(--fx-acid-rgb));
 }
-.hero-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 18px;
-  margin-top: 42px;
-  max-width: 520px;
-}
 .hero-desc {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.9;
-  color: rgb(var(--paper-rgb) / 0.5);
+  max-width: 30em;
+  margin: 36px 0 0;
+  font-size: 16px;
+  line-height: 1.85;
+  color: rgb(var(--paper-rgb) / 0.6);
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
 }
 [data-theme='light'] .hero-desc {
-  color: rgb(var(--paper-rgb) / 0.64);
+  color: rgb(var(--paper-rgb) / 0.7);
 }
-[data-theme='light'] .hero-stats span {
-  color: rgb(var(--paper-rgb) / 0.48);
+.hero-focus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 0;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgb(var(--paper-rgb) / 0.45);
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
 }
-[data-theme='light'] .hero-coord {
-  color: rgb(var(--paper-rgb) / 0.42);
+.hero-focus-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--acid-rgb));
+  box-shadow: 0 0 12px rgb(var(--acid-rgb) / 0.7);
+}
+.hero-focus-label {
+  text-transform: uppercase;
 }
 .hero-type {
   margin: 0;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 13px;
+  letter-spacing: 0.04em;
   color: rgb(var(--acid-rgb));
 }
 .hero-actions {
   display: flex;
   gap: 14px;
-  margin-top: 38px;
+  margin-top: 36px;
   flex-wrap: wrap;
 }
 .hero-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 52px;
-  padding: 0 28px;
+  height: 54px;
+  padding: 0 30px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 12px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   transition: all 0.25s;
 }
@@ -678,7 +722,7 @@ onBeforeUnmount(() => {
 }
 .hero-btn--ghost {
   border: 1px solid rgb(var(--paper-rgb) / 0.2);
-  color: rgb(var(--paper-rgb) / 0.75);
+  color: rgb(var(--paper-rgb) / 0.8);
 }
 .hero-btn--ghost:hover {
   border-color: rgb(var(--acid-rgb));
@@ -686,26 +730,30 @@ onBeforeUnmount(() => {
 }
 .hero-stats {
   display: flex;
-  gap: 42px;
-  margin-top: 56px;
+  margin-top: 52px;
 }
 .hero-stats div {
   display: flex;
   flex-direction: column;
+  padding-right: 40px;
+}
+.hero-stats div + div {
+  padding-left: 40px;
+  border-left: 1px solid rgb(var(--paper-rgb) / 0.14);
 }
 .hero-stats strong {
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 600;
+  line-height: 1;
   color: rgb(var(--paper-rgb));
 }
 .hero-stats span {
-  margin-top: 2px;
+  margin-top: 8px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.35);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 
 .hero-visual {
@@ -860,12 +908,12 @@ onBeforeUnmount(() => {
 }
 
 .section {
-  margin-top: 120px;
+  margin-top: clamp(88px, 9vw, 124px);
 }
 .journal-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr);
+  gap: 56px;
 }
 .featured-article {
   display: block;
@@ -898,13 +946,16 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 16px;
   left: 16px;
+  padding: 4px 8px;
+  background: rgb(var(--scrim-rgb) / 0.55);
+  backdrop-filter: blur(8px);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   color: rgb(var(--accent-on-dark-rgb));
 }
 .featured-body {
-  padding-top: 22px;
+  padding-bottom: 24px;
 }
 .featured-meta {
   display: flex;
@@ -912,21 +963,22 @@ onBeforeUnmount(() => {
   gap: 18px;
   row-gap: 6px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.35);
+  color: rgb(var(--paper-rgb) / 0.44);
 }
 .featured-meta span:first-child {
   color: rgb(var(--acid-rgb));
 }
 .featured-body h3 {
-  margin: 14px 0 10px;
+  margin: 14px 0 12px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: clamp(26px, 3vw, 40px);
+  font-size: clamp(26px, 2.8vw, 38px);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: rgb(var(--paper-rgb) / 0.95);
   transition: color 0.2s;
 }
 .featured-article:hover h3 {
@@ -934,23 +986,26 @@ onBeforeUnmount(() => {
 }
 .featured-body p {
   margin: 0 0 18px;
-  color: rgb(var(--paper-rgb) / 0.45);
-  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.54);
+  font-size: 14px;
   line-height: 1.75;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+[data-theme='light'] .featured-body p {
+  color: rgb(var(--paper-rgb) / 0.6);
+}
 .featured-read {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: 10px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.5);
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .journal-side {
   display: flex;
@@ -958,9 +1013,11 @@ onBeforeUnmount(() => {
 }
 .side-article {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 24px;
+  grid-template-columns: 32px minmax(0, 1fr) 24px;
   gap: 16px;
-  padding: 22px 0;
+  align-items: start;
+  flex: 1;
+  padding: 24px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   transition: background 0.2s;
 }
@@ -968,10 +1025,15 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .side-index {
+  padding-top: 2px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 10px;
-  color: rgb(var(--paper-rgb) / 0.3);
-  padding-top: 3px;
+  font-size: 11px;
+  color: rgb(var(--paper-rgb) / 0.34);
+}
+.side-arrow {
+  margin-top: 2px;
+  color: rgb(var(--paper-rgb) / 0.32);
+  transition: color 0.2s, transform 0.2s;
 }
 .side-meta {
   display: flex;
@@ -979,10 +1041,10 @@ onBeforeUnmount(() => {
   gap: 12px;
   row-gap: 4px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
-  letter-spacing: 0.16em;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.32);
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .meta-location {
   display: inline-flex;
@@ -993,12 +1055,13 @@ onBeforeUnmount(() => {
   color: rgb(var(--acid-rgb));
 }
 .side-article h4 {
-  margin: 8px 0 6px;
+  margin: 9px 0 7px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
   letter-spacing: -0.02em;
+  color: rgb(var(--paper-rgb) / 0.94);
   transition: color 0.2s;
 }
 .side-article:hover h4 {
@@ -1006,17 +1069,19 @@ onBeforeUnmount(() => {
 }
 .side-article p {
   margin: 0;
-  color: rgb(var(--paper-rgb) / 0.38);
-  font-size: 12px;
-  line-height: 1.6;
+  color: rgb(var(--paper-rgb) / 0.5);
+  font-size: 14px;
+  line-height: 1.65;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.side-arrow {
-  color: rgb(var(--paper-rgb) / 0.3);
-  transition: color 0.2s, transform 0.2s;
+[data-theme='light'] .side-article p {
+  color: rgb(var(--paper-rgb) / 0.58);
+}
+.side-main {
+  min-width: 0;
 }
 .side-article:hover .side-arrow {
   color: rgb(var(--acid-rgb));
@@ -1024,14 +1089,23 @@ onBeforeUnmount(() => {
 }
 .works-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+.works-grid--single .works-side {
+  display: none;
+}
+.works-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
 }
 .lab-band {
   position: relative;
   overflow: hidden;
-  margin-top: 120px;
-  padding: 1px 0 100px;
+  margin-top: clamp(88px, 9vw, 124px);
+  padding: 1px 0 clamp(64px, 8vw, 104px);
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
   background:
@@ -1048,17 +1122,28 @@ onBeforeUnmount(() => {
 .lab-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 24px;
 }
 .notes-list {
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .cta-panel {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 72px 0 24px;
-  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  padding: clamp(48px, 6vw, 76px) clamp(24px, 5vw, 64px) clamp(32px, 4vw, 48px);
+  border: 1px solid rgb(var(--paper-rgb) / 0.13);
+  background:
+    radial-gradient(circle at 84% 16%, rgb(var(--fx-amber-rgb) / 0.12), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgb(var(--fx-teal-rgb) / 0.08), transparent 46%),
+    rgb(var(--surface-2-rgb));
+}
+.cta-desc {
+  max-width: 34em;
+  margin: 24px 0 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: rgb(var(--paper-rgb) / 0.56);
 }
 .cta-bottom {
   display: flex;
@@ -1067,6 +1152,8 @@ onBeforeUnmount(() => {
   gap: 24px;
   flex-wrap: wrap;
   margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
 }
 .cta-mail {
   display: inline-flex;
@@ -1135,13 +1222,15 @@ onBeforeUnmount(() => {
   -webkit-mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
 [data-theme='light'] .cta-panel {
-  padding: 72px 48px 32px;
-  border: 1px solid rgb(var(--paper-rgb) / 0.12);
+  border-color: rgb(var(--paper-rgb) / 0.12);
   background:
     radial-gradient(circle at 84% 16%, rgb(var(--fx-amber-rgb) / 0.2), transparent 42%),
     radial-gradient(circle at 8% 92%, rgb(var(--fx-teal-rgb) / 0.1), transparent 46%),
     rgb(var(--surface-rgb));
   box-shadow: var(--fx-card-shadow);
+}
+[data-theme='light'] .cta-desc {
+  color: rgb(var(--paper-rgb) / 0.62);
 }
 [data-theme='light'] .skeleton-grid .skeleton {
   background: linear-gradient(
@@ -1154,8 +1243,8 @@ onBeforeUnmount(() => {
 }
 .skeleton-grid {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 48px;
+  grid-template-columns: 1.5fr 0.85fr;
+  gap: 56px;
 }
 .skeleton {
   background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.04), rgb(var(--paper-rgb) / 0.08), rgb(var(--paper-rgb) / 0.04));
@@ -1184,12 +1273,21 @@ onBeforeUnmount(() => {
   .hero-visual {
     display: none;
   }
-  .works-grid,
+  .works-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .works-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .lab-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .journal-grid {
     grid-template-columns: 1fr;
+  }
+  .journal-side {
+    margin-top: 8px;
   }
 }
 @media (max-width: 720px) {
@@ -1200,29 +1298,50 @@ onBeforeUnmount(() => {
   .hero-title {
     font-size: clamp(64px, 22vw, 110px);
   }
-  .hero-sub {
+  .hero-desc {
+    margin-top: 28px;
+    font-size: 15px;
+  }
+  .hero-focus {
+    margin-top: 16px;
+  }
+  .hero-actions {
     margin-top: 28px;
   }
+  .hero-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 0 16px;
+  }
   .hero-stats {
-    gap: 28px;
     margin-top: 36px;
+  }
+  .hero-stats div {
+    padding-right: 24px;
+  }
+  .hero-stats div + div {
+    padding-left: 24px;
+  }
+  .hero-stats strong {
+    font-size: 30px;
   }
   .hero-bottom {
     display: none;
   }
-  .works-grid,
+  .works-side,
   .lab-grid {
     grid-template-columns: 1fr;
   }
   .section {
-    margin-top: 80px;
+    margin-top: 72px;
   }
   .lab-band {
-    margin-top: 80px;
-    padding-bottom: 64px;
+    margin-top: 72px;
+    padding-bottom: 56px;
   }
-  [data-theme='light'] .cta-panel {
-    padding: 48px 24px 24px;
+  .cta-bottom {
+    margin-top: 36px;
+    padding-top: 24px;
   }
 }
 </style>

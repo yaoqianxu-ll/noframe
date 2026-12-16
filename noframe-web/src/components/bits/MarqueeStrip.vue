@@ -86,7 +86,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .marquee {
   position: relative;
   overflow: hidden;
-  padding: 15px 0;
+  padding: 13px 0;
   user-select: none;
   mask-image: linear-gradient(
     90deg,
@@ -123,11 +123,11 @@ onBeforeUnmount(() => observer?.disconnect())
   align-items: center;
   height: 20px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 20px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.55);
+  color: rgb(var(--paper-rgb) / 0.5);
   white-space: nowrap;
 }
 .marquee-text {
@@ -135,7 +135,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 .separator {
   display: block;
-  margin: 0 20px;
+  margin: 0 16px;
   letter-spacing: 0.06em;
   color: rgb(var(--acid-rgb));
 }

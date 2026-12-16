@@ -110,43 +110,53 @@ defineProps<{ lab: LabVO; index: number }>()
   transform: rotate(45deg);
 }
 .lab-body {
-  padding: 20px;
+  padding: 22px 22px 24px;
 }
 .lab-meta {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.35);
+  color: rgb(var(--paper-rgb) / 0.44);
+}
+.lab-meta span:first-child {
+  color: rgb(var(--acid-rgb) / 0.85);
 }
 .lab-body h3 {
-  margin: 10px 0 8px;
+  margin: 12px 0 8px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.28;
   letter-spacing: -0.02em;
+  color: rgb(var(--paper-rgb) / 0.94);
   transition: color 0.2s;
 }
 .lab-card:hover h3 {
   color: rgb(var(--acid-rgb));
 }
 .lab-body p {
-  margin: 0 0 14px;
-  color: rgb(var(--paper-rgb) / 0.42);
-  font-size: 12px;
+  margin: 0 0 16px;
+  color: rgb(var(--paper-rgb) / 0.54);
+  font-size: 14px;
   line-height: 1.7;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+[data-theme='light'] .lab-body p {
+  color: rgb(var(--paper-rgb) / 0.6);
+}
 .lab-tech {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  color: rgb(var(--paper-rgb) / 0.35);
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.44);
 }
 </style>

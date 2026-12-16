@@ -39,10 +39,10 @@ function monthDay(value?: string) {
 <style scoped>
 .note-row {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) auto;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
   gap: 24px;
   align-items: center;
-  padding: 24px 0;
+  padding: 26px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   transition: background 0.25s;
 }
@@ -68,13 +68,14 @@ function monthDay(value?: string) {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
 }
 .year {
-  font-size: 9px;
-  color: rgb(var(--paper-rgb) / 0.3);
-  letter-spacing: 0.18em;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.36);
+  letter-spacing: 0.16em;
 }
 .month-day {
-  font-size: 20px;
-  color: rgb(var(--paper-rgb) / 0.6);
+  margin-top: 2px;
+  font-size: 22px;
+  color: rgb(var(--paper-rgb) / 0.66);
   transition: color 0.2s;
 }
 .note-row:hover .month-day {
@@ -83,9 +84,11 @@ function monthDay(value?: string) {
 .note-main h3 {
   margin: 0 0 6px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.3;
   letter-spacing: -0.02em;
+  color: rgb(var(--paper-rgb) / 0.94);
   transition: color 0.2s;
 }
 .note-row:hover .note-main h3 {
@@ -93,9 +96,9 @@ function monthDay(value?: string) {
 }
 .note-main p {
   margin: 0;
-  color: rgb(var(--paper-rgb) / 0.4);
-  font-size: 12px;
-  line-height: 1.6;
+  color: rgb(var(--paper-rgb) / 0.52);
+  font-size: 14px;
+  line-height: 1.65;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -106,8 +109,8 @@ function monthDay(value?: string) {
   align-items: center;
   gap: 12px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  color: rgb(var(--paper-rgb) / 0.32);
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .note-arrow {
   color: rgb(var(--paper-rgb) / 0.4);

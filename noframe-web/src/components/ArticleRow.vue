@@ -35,10 +35,10 @@ defineProps<{ article: ArticleVO; index: number }>()
 <style scoped>
 .article-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 140px;
+  grid-template-columns: 52px minmax(0, 1fr) 140px;
   gap: 24px;
   align-items: center;
-  padding: 28px 0;
+  padding: 30px 0;
   border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
   transition: background 0.25s, padding 0.25s;
 }
@@ -66,10 +66,10 @@ defineProps<{ article: ArticleVO; index: number }>()
   gap: 16px;
   row-gap: 6px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: 10px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.38);
+  color: rgb(var(--paper-rgb) / 0.44);
 }
 .row-meta .category {
   color: rgb(var(--acid-rgb));
@@ -84,9 +84,9 @@ defineProps<{ article: ArticleVO; index: number }>()
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: clamp(22px, 2.4vw, 32px);
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  color: rgb(var(--paper-rgb));
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  color: rgb(var(--paper-rgb) / 0.94);
   transition: color 0.2s;
 }
 .article-row:hover .row-title {
@@ -95,8 +95,8 @@ defineProps<{ article: ArticleVO; index: number }>()
 .row-summary {
   max-width: 640px;
   margin: 0;
-  color: rgb(var(--paper-rgb) / 0.45);
-  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.54);
+  font-size: 14px;
   line-height: 1.7;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -109,7 +109,7 @@ defineProps<{ article: ArticleVO; index: number }>()
   margin-top: 14px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
-  color: rgb(var(--paper-rgb) / 0.3);
+  color: rgb(var(--paper-rgb) / 0.38);
 }
 .row-side {
   position: relative;

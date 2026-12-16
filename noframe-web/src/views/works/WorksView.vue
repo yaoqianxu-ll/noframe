@@ -111,27 +111,27 @@ onMounted(async () => {
   margin: 0;
 }
 .hero-side {
-  max-width: 280px;
+  max-width: 300px;
   padding-bottom: 14px;
 }
 .hero-side p {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
-  color: rgb(var(--paper-rgb) / 0.45);
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .count {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.24em;
+  font-size: 10px;
+  letter-spacing: 0.2em;
   color: rgb(var(--acid-rgb));
 }
 .featured-wrap {
-  margin-bottom: 80px;
+  margin-bottom: 96px;
 }
 .featured-project {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: 1.35fr 0.9fr;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
   overflow: hidden;
   transition: border-color 0.3s;
@@ -188,18 +188,20 @@ onMounted(async () => {
 .meta {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: rgb(var(--paper-rgb) / 0.3);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgb(var(--paper-rgb) / 0.42);
 }
 .featured-content h2 {
   margin: 20px 0 14px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: clamp(28px, 3vw, 44px);
+  font-size: clamp(26px, 2.4vw, 34px);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: rgb(var(--paper-rgb) / 0.95);
   transition: color 0.2s;
 }
 .featured-project:hover h2 {
@@ -207,9 +209,9 @@ onMounted(async () => {
 }
 .featured-content p {
   margin: 0 0 22px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
-  color: rgb(var(--paper-rgb) / 0.45);
+  color: rgb(var(--paper-rgb) / 0.56);
 }
 .tech {
   display: flex;
@@ -221,19 +223,19 @@ onMounted(async () => {
   padding: 4px 9px;
   border: 1px solid rgb(var(--paper-rgb) / 0.12);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  color: rgb(var(--paper-rgb) / 0.5);
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .featured-links {
   display: flex;
   align-items: center;
   gap: 20px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: 10px;
+  letter-spacing: 0.16em;
 }
 .ext {
-  color: rgb(var(--paper-rgb) / 0.35);
+  color: rgb(var(--paper-rgb) / 0.42);
 }
 .view {
   display: inline-flex;

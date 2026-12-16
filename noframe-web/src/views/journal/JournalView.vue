@@ -279,14 +279,14 @@ onMounted(async () => {
 }
 .hero-side p {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
-  color: rgb(var(--paper-rgb) / 0.45);
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .count {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.24em;
+  font-size: 10px;
+  letter-spacing: 0.2em;
   color: rgb(var(--acid-rgb));
 }
 .filters {
