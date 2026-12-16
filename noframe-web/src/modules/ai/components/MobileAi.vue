@@ -46,7 +46,6 @@ import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
 import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
-import AiDigitalHuman from '@/modules/ai/components/AiDigitalHuman.vue';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -642,11 +641,7 @@ onMounted(() => {
       >
         <section v-if="!conversationStarted" class="mobile-welcome" aria-label="数字人助手介绍">
           <div class="mobile-welcome__visual">
-            <AiDigitalHuman
-              :name="payload.persona.name"
-              :portrait="payload.persona.portrait || humanGifSrc"
-              :description="payload.persona.description"
-            />
+            <img :src="payload.persona.portrait || humanGifSrc" alt="" />
           </div>
           <div class="mobile-welcome__copy">
             <span class="mobile-welcome__eyebrow">NOFRAME AI 助手 · 站内知识</span>
@@ -889,10 +884,7 @@ onMounted(() => {
 
       <main v-else class="mobile-voice-view" aria-label="语音对话">
         <div class="voice-avatar">
-          <AiDigitalHuman
-            :name="payload.persona.name"
-            :portrait="payload.persona.portrait || humanGifSrc"
-          />
+          <img :src="payload.persona.portrait || humanGifSrc" alt="NOFRAME AI 助手" />
         </div>
 
         <h1>正在交流...</h1>
@@ -1560,13 +1552,14 @@ onMounted(() => {
     linear-gradient(180deg, #ffffff, #eef4ff);
 }
 
-.voice-avatar video {
+.voice-avatar video,
+.voice-avatar img {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  object-fit: contain;
+  object-position: center bottom;
   mix-blend-mode: multiply;
 }
 

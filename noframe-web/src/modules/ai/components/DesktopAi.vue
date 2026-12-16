@@ -49,8 +49,6 @@ import { isAiInteractionDemoEnabled } from '@/shared/api/ai.api';
 import { getAiSkillShortcuts } from '@/shared/api/skill.api';
 import SkillManager from '@/modules/ai/components/SkillManager.vue';
 import AgentInteractionCard from '@/modules/ai/components/AgentInteractionCard.vue';
-import AiDigitalHuman from '@/modules/ai/components/AiDigitalHuman.vue';
-import AiPresenceBadge from '@/modules/ai/components/AiPresenceBadge.vue';
 import { buildContextualSuggestions } from '@/modules/ai/utils/contextual-recommendations';
 import AiMessageRenderer from '@/modules/ai/components/AiMessageRenderer.vue';
 import {
@@ -859,8 +857,6 @@ onMounted(() => {
             <PanelLeftClose v-else :size="27" :stroke-width="1.9" />
           </button>
 
-          <AiPresenceBadge class="workspace-presence" :name="payload.persona.name" />
-
           <nav class="agent-quick-nav" aria-label="快捷入口">
             <RouterLink
               v-for="item in agentQuickNavItems"
@@ -883,12 +879,8 @@ onMounted(() => {
               <p>检索站内文章与笔记，梳理知识要点，交流实践经验</p>
             </div>
 
-            <div class="empty-guide__visual">
-              <AiDigitalHuman
-                :name="payload.persona.name"
-                :portrait="payload.persona.portrait || humanGifSrc"
-                :description="payload.persona.description"
-              />
+            <div class="empty-guide__visual" aria-hidden="true">
+              <img :src="payload.persona.portrait || humanGifSrc" alt="" />
             </div>
           </section>
 
@@ -1597,13 +1589,6 @@ onMounted(() => {
 .workspace-menu-toggle:hover {
   background: #eeeeef;
   color: #111318;
-}
-
-.workspace-presence {
-  position: absolute;
-  z-index: 6;
-  top: 44px;
-  right: 46px;
 }
 
 .chat-scroll {

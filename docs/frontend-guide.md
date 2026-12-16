@@ -55,8 +55,7 @@ npm run build
 
 ### AI 数字分身工作台
 
-- `src/modules/ai/composables/useAiPresence.ts` 根据真实 SSE 流状态计算 `idle / thinking / speaking`，同步到悬浮入口、独立工作台状态胶囊和数字人形象。
-- `AiDigitalHuman.vue` 提供待机轨道、思考脉冲、说话声纹；`AiMascotButton.vue` 与桌面 / 移动端工作台共用同一状态源。
+- `src/modules/ai/composables/useAiPresence.ts` 根据真实 SSE 流状态计算 `idle / thinking / speaking`，用于悬浮入口的细微状态光晕与移动端标题状态文案，不额外遮挡原有工作台视觉。
 - `AiMemoryDrawer.vue` + `AiMemoryPanel.vue` 支持查看、新增、编辑、启停、删除跨会话长期记忆；在对话中说「请记住…」「以后请…」也会自动沉淀。
 - `AiDistillDialog.vue` 可把云端会话整理成文章草稿（跳转创作中心）或笔记草稿；引用溯源随消息持久化。
 - 登录用户通过 `/api/v1/ai/workspace` 恢复会话与消息；未配置 AI 服务时工作台仍可查看人设和记忆管理入口，发送对话会按后端状态提示。

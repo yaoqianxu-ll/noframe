@@ -11,8 +11,7 @@ test('AI 数字分身工作台可管理长期记忆', async ({ page }) => {
   ).toBeTruthy()
 
   await page.goto('/ask', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.ai-desktop-page .digital-human')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.workspace-presence')).toContainText('在线待机')
+  await expect(page.locator('.ai-desktop-page .empty-guide__visual img')).toBeVisible({ timeout: 20_000 })
 
   await page.getByRole('button', { name: '记忆', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '长期记忆管理' })
