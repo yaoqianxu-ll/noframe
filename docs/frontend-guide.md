@@ -45,6 +45,14 @@ npm run build
 
 全部组件均尊重 `prefers-reduced-motion`，并在移动端自动降低粒子数量 / 关闭动画。
 
+### 3D 内容星图首页
+
+- `src/views/home/HomeSpatialScene.vue`：按需加载的 Three.js 场景，把文章、作品与实验室渲染成可拾取的 3D 物件；包含粒子场、中心核心、轨道环与 DOM 标签避让。
+- `src/views/home/HomeSpatialFallback.vue`：静态内容星图，同样可以直接进入文章 / 作品 / 实验详情。
+- 鼠标移动驱动相机视差，射线拾取与标签均可点击，滚动首页时相机推进并带动场景旋转。
+- 自动降级条件：配置关闭、`prefers-reduced-motion`、视口宽度小于 960px、CPU 核心数 / 设备内存较低、省流量模式、WebGL 不可用，以及 WebGL 上下文丢失。
+- 文案、场景开关、物件数量、粒子数量与各区块标题均来自站点配置 `homepage` 分组，在管理后台「系统设置 → 站点配置 → 首页配置」维护；初始值由 Flyway 迁移 `V20261216100000__homepage_scene.sql` 写入。
+
 ### 明暗主题
 
 - 顶部导航栏、登录页、个人中心均有主题切换按钮。

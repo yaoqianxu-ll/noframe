@@ -15,6 +15,11 @@
             <div v-if="group.key === 'security'" class="storage-hint">
               登录有效期控制 Token 总时长（修改后新登录生效）；无操作超时填 0 表示不启用，填 30 表示 30 分钟无操作自动退出。修改后点击顶部「保存全部修改」生效。
             </div>
+            <div v-if="group.key === 'homepage'" class="storage-hint">
+              首页首屏文案、区块标题、按钮与合作区文案均在此维护。3D 内容星图默认只在高性能桌面设备且未开启「减少动态效果」时加载；
+              手机、低性能设备、WebGL 不可用或关闭开关时，会自动展示可点击的静态内容星图，文章、作品与实验室仍可直接进入。
+              物件数量建议 4-8，粒子数量建议 180-600。
+            </div>
             <div v-if="group.key === 'storage'" class="storage-hint">
               OSS 为默认存储方式：凭证完整时启用 OSS 前端直传，凭证不完整时自动回退本地存储。
               AccessKey Secret 不会回显，显示 ******** 时保持原值即可；填入新值才会覆盖。
@@ -205,6 +210,7 @@ const aiStatusText = computed(() => {
 
 const groupOrder = [
   { key: 'basic', label: '基本配置' },
+  { key: 'homepage', label: '首页配置' },
   { key: 'copyright', label: '版权配置' },
   { key: 'filing', label: '备案配置' },
   { key: 'seo', label: 'SEO 配置' },

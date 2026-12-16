@@ -28,7 +28,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SiteConfigService {
 
-    private static final List<String> GROUP_ORDER = List.of("basic", "copyright", "filing", "seo", "content", "map", "now", "other");
+    private static final List<String> GROUP_ORDER = List.of(
+            "basic", "homepage", "copyright", "filing", "seo", "content", "map", "now", "other");
     private static final String STORAGE_GROUP = "storage";
     private static final String MAIL_GROUP = "mail";
     private static final String SECURITY_GROUP = "security";
