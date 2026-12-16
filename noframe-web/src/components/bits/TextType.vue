@@ -68,7 +68,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .text-type {
   display: inline-flex;
+  min-height: 1.6em;
   align-items: baseline;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: baseline;
 }
 .caret {
   display: inline-block;
