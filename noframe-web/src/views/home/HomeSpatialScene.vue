@@ -97,11 +97,12 @@ const emit = defineEmits<{
 interface SceneItemNode {
   type: SpatialItemType
   group: THREE.Group
-  ring: THREE.Line
-  frameMaterial: THREE.LineBasicMaterial
-  tickMaterial: THREE.LineBasicMaterial
-  glyphMaterials: THREE.LineBasicMaterial[]
-  ringMaterial: THREE.LineDashedMaterial
+  halo: THREE.Mesh
+  glow: THREE.Sprite
+  fillMaterial: THREE.MeshStandardMaterial
+  edgeMaterial: THREE.LineBasicMaterial
+  haloMaterial: THREE.MeshBasicMaterial
+  glowMaterial: THREE.SpriteMaterial
   plumbGeometry: THREE.BufferGeometry
   plumbPositions: Float32Array
   plumbMaterial: THREE.LineBasicMaterial
@@ -111,6 +112,7 @@ interface SceneItemNode {
   baseRotY: number
   phase: number
   scale: number
+  spin: number
   tagMode: 'top' | 'side'
   tagSide: -1 | 1
 }
@@ -121,19 +123,21 @@ interface ScenePalette {
   teal: number
   particles: number
   grid: number
-  frameOpacity: number
-  glyphOpacity: number
-  ringOpacity: number
-  plumbOpacity: number
-  baseOpacity: number
+  ambient: number
+  keyLight: number
+  fillOpacity: number
+  edgeOpacity: number
+  haloOpacity: number
+  glowOpacity: number
+  coreOpacity: number
   surveyOpacity: number
   particleOpacity: number
   particleSize: number
 }
 
-const FLOOR_Y = -0.62
+const FLOOR_Y = -1
 /** 整组节点整体上移，给底部索引留出稳定的阅读区 */
-const FIELD_LIFT = 0.7
+const FIELD_LIFT = 0.65
 
 const rootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -156,9 +160,17 @@ let gridMaterial: THREE.LineBasicMaterial | null = null
 let surveyRing: THREE.Line | null = null
 let surveyRingMaterial: THREE.LineDashedMaterial | null = null
 let originMaterial: THREE.LineBasicMaterial | null = null
+let core: THREE.Group | null = null
+let glowTexture: THREE.Texture | null = null
 let contextLostHandler: ((event: Event) => void) | null = null
 
+let ambientLight: THREE.AmbientLight | null = null
+let keyLight: THREE.DirectionalLight | null = null
+let acidLight: THREE.PointLight | null = null
+let tealLight: THREE.PointLight | null = null
+
 const itemNodes: SceneItemNode[] = []
+const coreMaterials: Array<{ material: THREE.Material & { color?: THREE.Color }; tone: 'acid' | 'teal' }> = []
 const hitMeshes: THREE.Mesh[] = []
 
 let resizeObserver: ResizeObserver | null = null
@@ -175,6 +187,7 @@ let rayHoverIndex = -1
 let indexHoverIndex = -1
 let scrollCurrent = 0
 let scrollTarget = 0
+let cameraBaseZ = 8.7
 
 const pointerNdc = new THREE.Vector2()
 const pointer = new THREE.Vector2()
@@ -190,14 +203,16 @@ function palette(): ScenePalette {
       teal: 0x1fbf9a,
       particles: 0xc8ff2e,
       grid: 0x8d8d93,
-      frameOpacity: 0.74,
-      glyphOpacity: 0.92,
-      ringOpacity: 0.32,
-      plumbOpacity: 0.16,
-      baseOpacity: 0.26,
-      surveyOpacity: 0.18,
-      particleOpacity: 0.42,
-      particleSize: 0.026,
+      ambient: 0.85,
+      keyLight: 2.2,
+      fillOpacity: 0.24,
+      edgeOpacity: 0.86,
+      haloOpacity: 0.22,
+      glowOpacity: 0.34,
+      coreOpacity: 0.82,
+      surveyOpacity: 0.16,
+      particleOpacity: 0.5,
+      particleSize: 0.028,
     }
   }
   return {
@@ -206,14 +221,16 @@ function palette(): ScenePalette {
     teal: 0x14b299,
     particles: 0x516600,
     grid: 0x6c685f,
-    frameOpacity: 0.8,
-    glyphOpacity: 0.95,
-    ringOpacity: 0.28,
-    plumbOpacity: 0.14,
-    baseOpacity: 0.24,
-    surveyOpacity: 0.16,
-    particleOpacity: 0.3,
-    particleSize: 0.028,
+    ambient: 1.18,
+    keyLight: 2.6,
+    fillOpacity: 0.26,
+    edgeOpacity: 0.9,
+    haloOpacity: 0.19,
+    glowOpacity: 0.17,
+    coreOpacity: 0.7,
+    surveyOpacity: 0.14,
+    particleOpacity: 0.32,
+    particleSize: 0.03,
   }
 }
 
@@ -223,14 +240,10 @@ function colorForType(type: SpatialItemType, colors: ScenePalette) {
   return colors.acid
 }
 
-function createSquarePoints(size: number) {
-  const half = size / 2
-  return [
-    new THREE.Vector3(-half, -half, 0),
-    new THREE.Vector3(half, -half, 0),
-    new THREE.Vector3(half, half, 0),
-    new THREE.Vector3(-half, half, 0),
-  ]
+function geometryForType(type: SpatialItemType) {
+  if (type === 'work') return new THREE.BoxGeometry(0.72, 0.72, 0.72)
+  if (type === 'lab') return new THREE.TorusKnotGeometry(0.3, 0.095, 72, 8, 2, 3)
+  return new THREE.IcosahedronGeometry(0.5, 1)
 }
 
 function createCirclePoints(radius: number, segments: number, closed = false) {
@@ -243,92 +256,28 @@ function createCirclePoints(radius: number, segments: number, closed = false) {
   return points
 }
 
-/** 画框四角的定位角标，像制图里的裁切标记 */
-function createCornerTicks(size: number) {
-  const offset = size / 2 + 0.045
-  const tick = 0.085
-  return [
-    new THREE.Vector3(-offset, offset, 0),
-    new THREE.Vector3(-offset + tick, offset, 0),
-    new THREE.Vector3(-offset, offset, 0),
-    new THREE.Vector3(-offset, offset - tick, 0),
-    new THREE.Vector3(offset - tick, offset, 0),
-    new THREE.Vector3(offset, offset, 0),
-    new THREE.Vector3(offset, offset, 0),
-    new THREE.Vector3(offset, offset - tick, 0),
-    new THREE.Vector3(offset - tick, -offset, 0),
-    new THREE.Vector3(offset, -offset, 0),
-    new THREE.Vector3(offset, -offset, 0),
-    new THREE.Vector3(offset, -offset + tick, 0),
-    new THREE.Vector3(-offset, -offset, 0),
-    new THREE.Vector3(-offset + tick, -offset, 0),
-    new THREE.Vector3(-offset, -offset, 0),
-    new THREE.Vector3(-offset, -offset + tick, 0),
-  ]
-}
-
-/**
- * 内容类型用框内的小图形区分：文章是文字行，作品是偏移的画框，实验是轨道。
- * 这样 3D 里不再出现二十面体、环面结这类通用几何体。
- */
-function createGlyph(type: SpatialItemType, material: THREE.LineBasicMaterial) {
-  const group = new THREE.Group()
-  if (type === 'article') {
-    const geometry = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-0.17, 0.11, 0),
-      new THREE.Vector3(0.17, 0.11, 0),
-      new THREE.Vector3(-0.17, 0, 0),
-      new THREE.Vector3(0.1, 0, 0),
-      new THREE.Vector3(-0.17, -0.11, 0),
-      new THREE.Vector3(-0.02, -0.11, 0),
-    ])
-    group.add(new THREE.LineSegments(geometry, material))
-  } else if (type === 'work') {
-    const inner = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(createSquarePoints(0.28)),
-      material,
-    )
-    inner.position.set(0.045, 0.04, 0)
-    const brackets = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-0.18, -0.15, 0),
-        new THREE.Vector3(-0.07, -0.15, 0),
-        new THREE.Vector3(0.18, 0.15, 0),
-        new THREE.Vector3(0.07, 0.15, 0),
-      ]),
-      material,
-    )
-    group.add(inner, brackets)
-  } else {
-    const orbit = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.135, 32)),
-      material,
-    )
-    const dot = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.022, 10)),
-      material,
-    )
-    const axis = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-0.21, 0, 0),
-        new THREE.Vector3(-0.17, 0, 0),
-        new THREE.Vector3(0.17, 0, 0),
-        new THREE.Vector3(0.21, 0, 0),
-        new THREE.Vector3(0, -0.21, 0),
-        new THREE.Vector3(0, -0.17, 0),
-        new THREE.Vector3(0, 0.17, 0),
-        new THREE.Vector3(0, 0.21, 0),
-      ]),
-      material,
-    )
-    group.add(orbit, dot, axis)
-  }
-  return group
+function getGlowTexture() {
+  if (glowTexture) return glowTexture
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)')
+  gradient.addColorStop(0.28, 'rgba(255, 255, 255, 0.42)')
+  gradient.addColorStop(0.62, 'rgba(255, 255, 255, 0.1)')
+  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, size, size)
+  glowTexture = new THREE.CanvasTexture(canvas)
+  return glowTexture
 }
 
 /**
  * 上下两排的非对称布点：上排作为视觉重心，下排错开半个身位。
- * 这样六个节点在屏幕上有各自的落点，不会再在透视线里叠成一对。
+ * 每颗内容物在屏幕上都有稳定的落点，避免透视里叠成一团。
  */
 function nodeLayout(index: number, count: number) {
   const rows = count <= 3 ? 1 : 2
@@ -336,13 +285,13 @@ function nodeLayout(index: number, count: number) {
   const row = index < topCount ? 0 : 1
   const col = row === 0 ? index : index - topCount
   const rowSize = row === 0 ? topCount : count - topCount
-  const spread = rowSize <= 1 ? 0 : Math.min(2.05, 1.05 * (rowSize - 1))
+  const spread = rowSize <= 1 ? 0 : Math.min(1.95, 1.05 * (rowSize - 1))
   const rowOffset = rows === 2 ? (row === 0 ? 0.16 : -0.16) : 0
   const x =
     (rowSize <= 1 ? 0 : -spread + (col / (rowSize - 1)) * spread * 2) +
     rowOffset +
     Math.sin(index * 1.7 + 0.4) * 0.07
-  const y = (rows === 1 ? 0.66 : row === 0 ? 1.1 : 0.18) + Math.cos(index * 1.9) * 0.04
+  const y = (rows === 1 ? 0.72 : row === 0 ? 1.18 : 0.22) + Math.cos(index * 1.9) * 0.04
   const z = ((index % 3) - 1) * 0.46 + (rows === 1 ? 0 : row === 0 ? -0.12 : 0.12)
   const tagMode: 'top' | 'side' = rows === 1 || row === 0 ? 'top' : 'side'
   return { x, y, z, tagMode, tagSide: (x < -0.25 ? -1 : 1) as -1 | 1 }
@@ -352,70 +301,67 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
   if (!world) return
   const group = new THREE.Group()
   const color = colorForType(item.type, colors)
+  const geometry = geometryForType(item.type)
 
-  const frameMaterial = new THREE.LineBasicMaterial({
+  const fillMaterial = new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 0.52,
+    transparent: true,
+    opacity: colors.fillOpacity,
+    roughness: 0.24,
+    metalness: 0.58,
+    flatShading: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  })
+  const fill = new THREE.Mesh(geometry, fillMaterial)
+  fill.renderOrder = 2
+
+  const edgeMaterial = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.frameOpacity,
+    opacity: colors.edgeOpacity,
     depthWrite: false,
   })
-  const frame = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(createSquarePoints(0.72)),
-    frameMaterial,
-  )
-  frame.renderOrder = 3
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 18), edgeMaterial)
+  edges.renderOrder = 3
 
-  const tickMaterial = new THREE.LineBasicMaterial({
+  const haloMaterial = new THREE.MeshBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.frameOpacity * 0.5,
+    opacity: colors.haloOpacity,
     depthWrite: false,
   })
-  const ticks = new THREE.LineSegments(
-    new THREE.BufferGeometry().setFromPoints(createCornerTicks(0.72)),
-    tickMaterial,
-  )
-  ticks.renderOrder = 3
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.005, 4, 96), haloMaterial)
+  halo.rotation.set(Math.PI / 2 + (index % 2) * 0.45, index * 0.62, index * 0.31)
+  halo.renderOrder = 2
 
-  const glyphMaterials: THREE.LineBasicMaterial[] = []
-  const glyphMaterial = new THREE.LineBasicMaterial({
+  const glowMaterial = new THREE.SpriteMaterial({
+    map: getGlowTexture() ?? undefined,
     color,
     transparent: true,
-    opacity: colors.glyphOpacity,
+    opacity: colors.glowOpacity,
     depthWrite: false,
+    blending: props.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
   })
-  glyphMaterials.push(glyphMaterial)
-  const glyph = createGlyph(item.type, glyphMaterial)
-  glyph.children.forEach((child) => {
-    child.renderOrder = 4
-  })
-
-  const ringMaterial = new THREE.LineDashedMaterial({
-    color,
-    transparent: true,
-    opacity: colors.ringOpacity,
-    dashSize: 0.045,
-    gapSize: 0.085,
-    depthWrite: false,
-  })
-  const ring = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.56, 72, true)),
-    ringMaterial,
-  )
-  ring.computeLineDistances()
-  ring.renderOrder = 2
+  const glow = new THREE.Sprite(glowMaterial)
+  glow.scale.set(1.95, 1.95, 1)
+  glow.renderOrder = 1
 
   const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.74, 10, 8),
+    new THREE.SphereGeometry(0.78, 10, 8),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
   )
   hitMesh.userData.itemIndex = index
 
-  group.add(frame, ticks, glyph, ring, hitMesh)
+  group.add(glow, fill, halo, edges, hitMesh)
 
   const layout = nodeLayout(index, Math.max(1, props.items.length))
-  const baseRotX = -0.1 + (index % 3) * 0.05
-  const baseRotY = Math.sin(index * 1.7 + 0.6) * 0.34
+  const baseRotX = -0.08 + (index % 3) * 0.04
+  const baseRotY =
+    Math.sin(index * 1.7 + 0.6) * 0.3 +
+    (item.type === 'work' ? 0.44 : item.type === 'lab' ? 0.68 : 0)
   group.position.set(layout.x, layout.y, layout.z)
   group.rotation.set(baseRotX, baseRotY, Math.sin(index * 2.3) * 0.05)
 
@@ -427,7 +373,7 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
     FLOOR_Y,
     layout.z,
     layout.x,
-    layout.y - 0.36,
+    layout.y - 0.46,
     layout.z,
   ])
   const plumbGeometry = new THREE.BufferGeometry()
@@ -435,7 +381,7 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
   const plumbMaterial = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.plumbOpacity,
+    opacity: colors.haloOpacity * 0.6,
     depthWrite: false,
   })
   const plumb = new THREE.Line(plumbGeometry, plumbMaterial)
@@ -445,11 +391,11 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
   const baseMaterial = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: colors.baseOpacity,
+    opacity: colors.haloOpacity,
     depthWrite: false,
   })
   const baseMarker = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.07, 20)),
+    new THREE.BufferGeometry().setFromPoints(createCirclePoints(0.08, 20)),
     baseMaterial,
   )
   baseMarker.position.set(layout.x, FLOOR_Y + 0.002, layout.z)
@@ -460,11 +406,12 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
   itemNodes.push({
     type: item.type,
     group,
-    ring,
-    frameMaterial,
-    tickMaterial,
-    glyphMaterials,
-    ringMaterial,
+    halo,
+    glow,
+    fillMaterial,
+    edgeMaterial,
+    haloMaterial,
+    glowMaterial,
     plumbGeometry,
     plumbPositions,
     plumbMaterial,
@@ -474,6 +421,7 @@ function createItemNode(item: SpatialItem, index: number, colors: ScenePalette) 
     baseRotY,
     phase: index * 1.37,
     scale: 1,
+    spin: 0,
     tagMode: layout.tagMode,
     tagSide: layout.tagSide,
   })
@@ -488,12 +436,12 @@ function createParticles(count: number, colors: ScenePalette) {
     return seed / 4294967296
   }
   for (let index = 0; index < safeCount; index += 1) {
-    const radius = 2.4 + random() * 4.4
+    const radius = 2.3 + random() * 4.8
     const theta = random() * Math.PI * 2
     const phi = Math.acos(2 * random() - 1)
     positions[index * 3] = radius * Math.sin(phi) * Math.cos(theta)
-    positions[index * 3 + 1] = radius * Math.cos(phi) * 0.46 + 0.55
-    positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) * 0.7 - 0.4
+    positions[index * 3 + 1] = radius * Math.cos(phi) * 0.58 + 0.8
+    positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) * 0.72 - 0.5
   }
   particleGeometry = new THREE.BufferGeometry()
   particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
@@ -540,7 +488,7 @@ function createSurveyRing(colors: ScenePalette) {
     depthWrite: false,
   })
   surveyRing = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(createCirclePoints(2.86, 160, true)),
+    new THREE.BufferGeometry().setFromPoints(createCirclePoints(2.9, 160, true)),
     surveyRingMaterial,
   )
   surveyRing.computeLineDistances()
@@ -555,15 +503,15 @@ function createFloorOrigin(colors: ScenePalette) {
   originMaterial = new THREE.LineBasicMaterial({
     color: colors.acid,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.32,
     depthWrite: false,
   })
   const cross = new THREE.LineSegments(
     new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-0.2, 0, 0),
-      new THREE.Vector3(0.2, 0, 0),
-      new THREE.Vector3(0, 0, -0.2),
-      new THREE.Vector3(0, 0, 0.2),
+      new THREE.Vector3(-0.22, 0, 0),
+      new THREE.Vector3(0.22, 0, 0),
+      new THREE.Vector3(0, 0, -0.22),
+      new THREE.Vector3(0, 0, 0.22),
     ]),
     originMaterial,
   )
@@ -572,33 +520,82 @@ function createFloorOrigin(colors: ScenePalette) {
   world.add(cross)
 }
 
+function createCore(colors: ScenePalette) {
+  if (!world) return
+  core = new THREE.Group()
+  const geometry = new THREE.IcosahedronGeometry(0.15, 1)
+
+  const solidMaterial = new THREE.MeshStandardMaterial({
+    color: colors.acid,
+    emissive: colors.acid,
+    emissiveIntensity: 1.2,
+    roughness: 0.2,
+    metalness: 0.6,
+    transparent: true,
+    opacity: 0.92,
+  })
+  coreMaterials.push({ material: solidMaterial, tone: 'acid' })
+  core.add(new THREE.Mesh(geometry, solidMaterial))
+
+  const wireMaterial = new THREE.LineBasicMaterial({
+    color: colors.acid,
+    transparent: true,
+    opacity: colors.coreOpacity,
+    depthWrite: false,
+  })
+  coreMaterials.push({ material: wireMaterial, tone: 'acid' })
+  core.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), wireMaterial))
+
+  const rings = [
+    { radius: 0.36, rotation: [Math.PI / 2.2, 0.2, 0.4], tone: 'acid' as const },
+    { radius: 0.5, rotation: [0.2, Math.PI / 2.6, -0.35], tone: 'teal' as const },
+  ]
+  rings.forEach((ring) => {
+    const material = new THREE.MeshBasicMaterial({
+      color: ring.tone === 'acid' ? colors.acid : colors.teal,
+      transparent: true,
+      opacity: colors.haloOpacity + 0.06,
+      depthWrite: false,
+    })
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(ring.radius, 0.0045, 4, 80), material)
+    mesh.rotation.set(ring.rotation[0], ring.rotation[1], ring.rotation[2])
+    coreMaterials.push({ material, tone: ring.tone })
+    core?.add(mesh)
+  })
+
+  core.position.set(0, 1.55, -1.8)
+  world.add(core)
+}
+
 function applyTheme() {
   if (!renderer) return
   const colors = palette()
   itemNodes.forEach((node) => {
     const color = colorForType(node.type, colors)
-    node.frameMaterial.color.setHex(color)
-    node.tickMaterial.color.setHex(color)
-    node.glyphMaterials.forEach((material) => material.color.setHex(color))
-    node.ringMaterial.color.setHex(color)
+    node.fillMaterial.color.setHex(color)
+    node.fillMaterial.emissive.setHex(color)
+    node.fillMaterial.opacity = colors.fillOpacity
+    node.edgeMaterial.color.setHex(color)
+    node.edgeMaterial.opacity = colors.edgeOpacity
+    node.haloMaterial.color.setHex(color)
+    node.haloMaterial.opacity = colors.haloOpacity
+    node.glowMaterial.color.setHex(color)
+    node.glowMaterial.opacity = colors.glowOpacity
+    node.glowMaterial.blending = props.isDark ? THREE.AdditiveBlending : THREE.NormalBlending
+    node.glowMaterial.needsUpdate = true
     node.plumbMaterial.color.setHex(color)
+    node.plumbMaterial.opacity = colors.haloOpacity * 0.6
     node.baseMaterial.color.setHex(color)
-    node.frameMaterial.opacity = colors.frameOpacity
-    node.tickMaterial.opacity = colors.frameOpacity * 0.5
-    node.glyphMaterials.forEach((material) => {
-      material.opacity = colors.glyphOpacity
-    })
-    node.ringMaterial.opacity = colors.ringOpacity
-    node.plumbMaterial.opacity = colors.plumbOpacity
-    node.baseMaterial.opacity = colors.baseOpacity
+    node.baseMaterial.opacity = colors.haloOpacity
+  })
+  coreMaterials.forEach(({ material, tone }) => {
+    material.color?.setHex(tone === 'acid' ? colors.acid : colors.teal)
   })
   if (surveyRingMaterial) {
     surveyRingMaterial.color.setHex(colors.grid)
     surveyRingMaterial.opacity = colors.surveyOpacity
   }
-  if (originMaterial) {
-    originMaterial.color.setHex(colors.acid)
-  }
+  if (originMaterial) originMaterial.color.setHex(colors.acid)
   if (particleMaterial) {
     particleMaterial.color.setHex(colors.particles)
     particleMaterial.opacity = colors.particleOpacity
@@ -610,6 +607,11 @@ function applyTheme() {
     gridMaterial.color.setHex(colors.grid)
     gridMaterial.opacity = props.isDark ? 0.16 : 0.14
   }
+  if (ambientLight) ambientLight.intensity = colors.ambient
+  if (keyLight) keyLight.intensity = colors.keyLight
+  acidLight?.color.setHex(colors.acid)
+  tealLight?.color.setHex(colors.teal)
+  renderer.toneMappingExposure = props.isDark ? 1.12 : 1.2
 }
 
 function resizeScene() {
@@ -620,6 +622,8 @@ function resizeScene() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
   renderer.setSize(width, height, false)
   camera.aspect = width / height
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2)
+  cameraBaseZ = Math.max(8.7, 2.85 / (Math.tan(halfFov) * camera.aspect))
   camera.updateProjectionMatrix()
 }
 
@@ -740,12 +744,12 @@ function updateTags() {
     let anchorY = sy
     if (mode === 'top') {
       cx = sx
-      cy = sy - 50
-      anchorY = sy - 34
+      cy = sy - 62
+      anchorY = sy - 44
     } else {
-      cx = sx + side * 58
+      cx = sx + side * 70
       cy = sy - 2
-      anchorX = sx + side * 34
+      anchorX = sx + side * 46
     }
     cx = Math.min(width - halfWidth - 8, Math.max(halfWidth + 8, cx))
     cy = Math.min(height - halfHeight - 10, Math.max(halfHeight + 8, cy))
@@ -800,43 +804,55 @@ function renderFrame(now: number) {
   pointer.lerp(pointerTarget, easing)
   scrollCurrent += (scrollTarget - scrollCurrent) * (1 - Math.exp(-delta * 4))
 
-  world.rotation.y = pointer.x * 0.16 + scrollCurrent * 0.5
-  world.rotation.x = -pointer.y * 0.045 + scrollCurrent * 0.06
-  camera.position.x = pointer.x * 0.16
-  camera.position.y = 0.56 - pointer.y * 0.1 + scrollCurrent * 0.12
-  camera.position.z = 8.7 - scrollCurrent * 1.1
-  camera.lookAt(0, 0.56, 0)
+  world.rotation.y = pointer.x * 0.2 + scrollCurrent * 0.55
+  world.rotation.x = -pointer.y * 0.06 + scrollCurrent * 0.06
+  camera.position.x = pointer.x * 0.22
+  camera.position.y = 0.6 - pointer.y * 0.12 + scrollCurrent * 0.14
+  camera.position.z = cameraBaseZ - scrollCurrent * 1.15
+  camera.lookAt(0, 0.6, 0)
 
   const response = 1 - Math.exp(-delta * 8)
   itemNodes.forEach((node, index) => {
     const active = activeIndex.value === index
-    const targetScale = active ? 1.18 : 1
+    const targetScale = active ? 1.16 : 1
     node.scale += (targetScale - node.scale) * response
+    node.spin += delta * (active ? 0.85 : 0.2)
     node.group.scale.setScalar(node.scale)
-    node.group.rotation.y =
-      node.baseRotY + Math.sin(elapsed * 0.2 + node.phase) * 0.1 + (active ? Math.sin(elapsed * 0.7) * 0.05 : 0)
-    node.group.rotation.x = node.baseRotX + Math.sin(elapsed * 0.3 + node.phase) * 0.03
-    node.group.position.y = node.baseY + FIELD_LIFT + Math.sin(elapsed * 0.55 + node.phase) * 0.07
-    node.ring.rotation.z += delta * (active ? 0.9 : 0.22)
+    node.group.rotation.y = node.baseRotY + node.spin + Math.sin(elapsed * 0.25 + node.phase) * 0.06
+    node.group.rotation.x = node.baseRotX + Math.sin(elapsed * 0.32 + node.phase) * 0.03
+    node.group.position.y = node.baseY + FIELD_LIFT + Math.sin(elapsed * 0.55 + node.phase) * 0.08
+    node.halo.rotation.z += delta * (active ? 0.5 : 0.1)
 
-    node.frameMaterial.opacity +=
-      ((active ? 1 : colors.frameOpacity) - node.frameMaterial.opacity) * response
-    node.tickMaterial.opacity +=
-      ((active ? 0.82 : colors.frameOpacity * 0.5) - node.tickMaterial.opacity) * response
-    node.glyphMaterials.forEach((material) => {
-      material.opacity += ((active ? 1 : colors.glyphOpacity) - material.opacity) * response
-    })
-    node.ringMaterial.opacity +=
-      ((active ? 0.78 : colors.ringOpacity) - node.ringMaterial.opacity) * response
+    node.fillMaterial.opacity +=
+      ((active ? colors.fillOpacity + 0.16 : colors.fillOpacity) - node.fillMaterial.opacity) *
+      response
+    node.fillMaterial.emissiveIntensity +=
+      ((active ? 0.95 : 0.52) - node.fillMaterial.emissiveIntensity) * response
+    node.edgeMaterial.opacity +=
+      ((active ? 1 : colors.edgeOpacity) - node.edgeMaterial.opacity) * response
+    node.haloMaterial.opacity +=
+      ((active ? 0.62 : colors.haloOpacity) - node.haloMaterial.opacity) * response
+    const glowTarget = active ? colors.glowOpacity * 1.7 : colors.glowOpacity
+    node.glowMaterial.opacity += (glowTarget - node.glowMaterial.opacity) * response
+    const glowScale = active ? 2.35 : 1.95
+    const currentGlowScale = node.glow.scale.x + (glowScale - node.glow.scale.x) * response
+    node.glow.scale.set(currentGlowScale, currentGlowScale, 1)
     node.plumbMaterial.opacity +=
-      ((active ? 0.5 : colors.plumbOpacity) - node.plumbMaterial.opacity) * response
+      ((active ? colors.haloOpacity * 1.4 : colors.haloOpacity * 0.6) -
+        node.plumbMaterial.opacity) *
+      response
     node.baseMaterial.opacity +=
-      ((active ? 0.62 : colors.baseOpacity) - node.baseMaterial.opacity) * response
+      ((active ? colors.haloOpacity * 1.8 : colors.haloOpacity) - node.baseMaterial.opacity) *
+      response
 
-    node.plumbPositions[4] = node.group.position.y - 0.36
+    node.plumbPositions[4] = node.group.position.y - 0.46
     node.plumbGeometry.attributes.position.needsUpdate = true
   })
 
+  if (core) {
+    core.rotation.y += delta * 0.12
+    core.rotation.x = Math.sin(elapsed * 0.24) * 0.16
+  }
   if (surveyRing) surveyRing.rotation.z += delta * 0.01
   if (particleLayer) {
     particleLayer.rotation.y = elapsed * 0.012 + pointer.x * 0.03
@@ -867,14 +883,25 @@ function initScene() {
 
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = props.isDark ? 1.12 : 1.2
 
   const colors = palette()
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40)
-  camera.position.set(0, 0.56, 8.7)
-  camera.lookAt(0, 0.56, 0)
+  camera.position.set(0, 0.6, 8.7)
+  camera.lookAt(0, 0.6, 0)
   world = new THREE.Group()
   scene.add(world)
+
+  ambientLight = new THREE.AmbientLight(0xffffff, colors.ambient)
+  keyLight = new THREE.DirectionalLight(0xffffff, colors.keyLight)
+  keyLight.position.set(3, 4, 5)
+  acidLight = new THREE.PointLight(colors.acid, 16, 14, 1.8)
+  acidLight.position.set(-4, 2.2, 3)
+  tealLight = new THREE.PointLight(colors.teal, 10, 12, 1.8)
+  tealLight.position.set(4, -2, 1.5)
+  scene.add(ambientLight, keyLight, acidLight, tealLight)
 
   grid = new THREE.GridHelper(13, 26, 0xffffff, 0xffffff)
   gridMaterial = grid.material as THREE.LineBasicMaterial
@@ -888,6 +915,7 @@ function initScene() {
 
   createFloorOrigin(colors)
   createSurveyRing(colors)
+  createCore(colors)
 
   props.items.forEach((item, index) => createItemNode(item, index, colors))
   particleLayer = new THREE.Group()
@@ -948,6 +976,7 @@ function teardown() {
       materials.forEach((material) => material.dispose())
     })
   }
+  glowTexture?.dispose()
   renderer?.dispose()
   renderer?.forceContextLoss()
   renderer = null
@@ -963,8 +992,15 @@ function teardown() {
   surveyRing = null
   surveyRingMaterial = null
   originMaterial = null
+  core = null
+  glowTexture = null
+  ambientLight = null
+  keyLight = null
+  acidLight = null
+  tealLight = null
   itemNodes.length = 0
   hitMeshes.length = 0
+  coreMaterials.length = 0
 }
 
 watch(
@@ -998,12 +1034,12 @@ onBeforeUnmount(() => {
 .spatial-scene::before {
   content: '';
   position: absolute;
-  inset: 8% 4%;
+  inset: 6% 2%;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 44%, rgb(var(--fx-acid-rgb) / 0.08), transparent 36%),
-    radial-gradient(circle at 18% 24%, rgb(var(--fx-teal-rgb) / 0.05), transparent 32%);
-  filter: blur(16px);
+    radial-gradient(circle at 50% 44%, rgb(var(--fx-acid-rgb) / 0.1), transparent 38%),
+    radial-gradient(circle at 16% 28%, rgb(var(--fx-teal-rgb) / 0.06), transparent 34%);
+  filter: blur(18px);
 }
 .spatial-canvas {
   position: absolute;
@@ -1061,15 +1097,15 @@ onBeforeUnmount(() => {
   place-items: center;
   padding: 0 4px;
   border: 1px solid rgb(var(--tag-rgb) / 0.5);
-  background: rgb(var(--surface-rgb) / 0.55);
+  background: rgb(var(--surface-rgb) / 0.42);
   color: rgb(var(--tag-rgb));
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.06em;
   line-height: 1;
-  opacity: 0.86;
-  backdrop-filter: blur(6px);
+  opacity: 0.88;
+  backdrop-filter: blur(8px);
   transition:
     opacity 0.2s,
     border-color 0.2s,
@@ -1091,7 +1127,7 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
-/* 底部索引：编号、类型、标题都可读，替代原来的浮窗卡片 */
+/* 底部索引：只保留一层很轻的渐变，让内容浮在页面上 */
 .field-index {
   position: absolute;
   inset: auto 0 0;
@@ -1099,12 +1135,11 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 14px;
-  padding: 14px 14px 12px;
-  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  padding: 18px 14px 10px;
   background: linear-gradient(
     to top,
-    rgb(var(--surface-2-rgb) / 0.96) 0%,
-    rgb(var(--surface-2-rgb) / 0.88) 64%,
+    rgb(var(--surface-2-rgb) / 0.7) 0%,
+    rgb(var(--surface-2-rgb) / 0.32) 56%,
     rgb(var(--surface-2-rgb) / 0) 100%
   );
   pointer-events: none;
@@ -1112,8 +1147,8 @@ onBeforeUnmount(() => {
 [data-theme='light'] .field-index {
   background: linear-gradient(
     to top,
-    rgb(var(--surface-rgb) / 0.94) 0%,
-    rgb(var(--surface-rgb) / 0.82) 64%,
+    rgb(var(--surface-rgb) / 0.6) 0%,
+    rgb(var(--surface-rgb) / 0.24) 56%,
     rgb(var(--surface-rgb) / 0) 100%
   );
 }
@@ -1124,7 +1159,7 @@ onBeforeUnmount(() => {
   align-items: start;
   gap: 8px;
   padding: 7px 8px 8px;
-  border-top: 1px solid rgb(var(--paper-rgb) / 0.09);
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.07);
   background: transparent;
   color: rgb(var(--paper-rgb));
   text-align: left;

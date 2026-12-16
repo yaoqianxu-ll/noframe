@@ -126,15 +126,9 @@
 
         <div class="hero-visual">
           <div class="hero-stage">
-            <div class="stage-head">
-              <span class="stage-label">
-                <i class="stage-live-dot" aria-hidden="true" />
-                LIVE CONTENT FIELD
-              </span>
-              <span class="stage-hint">
-                {{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}
-              </span>
-            </div>
+            <span class="stage-float-hint">
+              {{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}
+            </span>
             <div class="stage-body">
               <component
                 :is="SpatialScene"
@@ -151,10 +145,6 @@
                 :loading="loading"
                 @select="openSceneItem"
               />
-            </div>
-            <div class="stage-foot" aria-hidden="true">
-              <span>FIG. 01 — CONTENT SURVEY</span>
-              <span>{{ sceneItems.length ? `${String(sceneItems.length).padStart(2, '0')} NODES / LIVE` : 'SYNCING' }}</span>
             </div>
           </div>
 
@@ -944,105 +934,27 @@ onBeforeUnmount(() => {
 .hero-stage {
   position: relative;
   display: flex;
-  height: clamp(480px, 57vh, 580px);
+  height: clamp(520px, 56vh, 600px);
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  background:
-    linear-gradient(135deg, rgb(var(--paper-rgb) / 0.035), transparent 42%),
-    rgb(var(--surface-2-rgb) / 0.62);
-  transition:
-    border-color 0.35s,
-    box-shadow 0.35s;
 }
-.hero-stage::before,
-.hero-stage::after {
-  content: '';
+.stage-float-hint {
   position: absolute;
+  top: 2px;
+  right: 4px;
   z-index: 4;
-  width: 28px;
-  height: 28px;
-  pointer-events: none;
-}
-.hero-stage::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1px solid rgb(var(--acid-rgb) / 0.75);
-  border-left: 1px solid rgb(var(--acid-rgb) / 0.75);
-}
-.hero-stage::after {
-  right: -1px;
-  bottom: -1px;
-  border-right: 1px solid rgb(var(--acid-rgb) / 0.75);
-  border-bottom: 1px solid rgb(var(--acid-rgb) / 0.75);
-}
-[data-theme='light'] .hero-stage {
-  border-color: rgb(var(--paper-rgb) / 0.12);
-  background:
-    linear-gradient(135deg, rgb(var(--fx-acid-rgb) / 0.08), transparent 44%),
-    rgb(var(--surface-rgb) / 0.9);
-  box-shadow: var(--fx-card-shadow);
-}
-.stage-head,
-.stage-foot {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 15px;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 9px;
-  line-height: 1.2;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / 0.4);
-}
-.stage-head {
-  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.08);
-}
-.stage-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  color: rgb(var(--paper-rgb) / 0.62);
-}
-.stage-live-dot {
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border-radius: 999px;
-  background: rgb(var(--acid-rgb));
-  box-shadow: 0 0 10px rgb(var(--acid-rgb) / 0.85);
-  animation: stage-live 2.4s ease-in-out infinite;
-}
-@keyframes stage-live {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.72);
-  }
-}
-.stage-hint {
-  min-width: 0;
-  overflow: hidden;
-  color: rgb(var(--paper-rgb) / 0.38);
   letter-spacing: 0.06em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: rgb(var(--paper-rgb) / 0.36);
+  pointer-events: none;
 }
 .stage-body {
   position: relative;
   z-index: 1;
   min-height: 0;
   flex: 1;
-}
-.stage-foot {
-  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
-  color: rgb(var(--paper-rgb) / 0.3);
-  font-size: 8px;
 }
 .hero-banner {
   display: flex;
@@ -1547,7 +1459,7 @@ onBeforeUnmount(() => {
   }
   .hero-stage {
     height: min(560px, 64vw);
-    min-height: 440px;
+    min-height: 460px;
   }
   .works-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1605,17 +1517,8 @@ onBeforeUnmount(() => {
     margin-top: 4px;
   }
   .hero-stage {
-    height: 420px;
-    min-height: 420px;
-  }
-  .stage-head {
-    padding: 10px 12px;
-  }
-  .stage-hint {
-    display: none;
-  }
-  .stage-foot {
-    padding: 9px 12px;
+    height: 440px;
+    min-height: 440px;
   }
   .hero-banner {
     min-height: 58px;
@@ -1652,13 +1555,8 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 520px) {
   .hero-stage {
-    height: 390px;
-    min-height: 390px;
-  }
-  .stage-foot span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    height: 400px;
+    min-height: 400px;
   }
   .hero-banner-thumb {
     width: 54px;
@@ -1673,9 +1571,6 @@ onBeforeUnmount(() => {
   .hero-actions,
   .hero-stats,
   .hero-visual {
-    animation: none;
-  }
-  .stage-live-dot {
     animation: none;
   }
   .hero-banner,
