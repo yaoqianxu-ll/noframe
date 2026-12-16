@@ -55,6 +55,7 @@ class AiSkillServiceTest {
 
         AiSkillService.SkillContext slash = service.contextForRequest(1L, "/refactor-helper 帮我看看", null);
         assertThat(slash.skillName()).isEqualTo("refactor-helper");
+        assertThat(slash.retrievalEnabled()).isFalse();
         assertThat(slash.effectiveQuestion()).isEqualTo("帮我看看");
         assertThat(slash.prompt()).contains("先确认行为边界");
 
@@ -137,6 +138,8 @@ class AiSkillServiceTest {
             assertThat(skill.isDeletable()).isFalse();
         });
         assertThat(service.promptFor(null)).contains("系统安全");
+        assertThat(service.contextForRequest(null, "/code-review", null).retrievalEnabled()).isFalse();
+        assertThat(service.contextForRequest(null, "/site-search 技术栈", null).retrievalEnabled()).isTrue();
 
         byte[] systemName = markdown("site-search", "尝试覆盖系统技能", List.of(), "内容");
         assertThatThrownBy(() -> install(service, 1L, "site.md", systemName))
@@ -164,6 +167,22 @@ class AiSkillServiceTest {
         assertThat(context.skillName()).isEqualTo("long-skill");
         assertThat(context.prompt()).contains("[技能内容已按上下文配额截断]");
         assertThat(context.prompt().length()).isLessThanOrEqualTo(24_000);
+    }
+
+    @Test
+    void allowsSkillToOptIntoKnowledgeRetrieval() throws Exception {
+        AiSkillService service = new AiSkillService(tempDir.resolve("retrieval-skills"), false);
+        byte[] markdown = """
+                ---
+                name: site-aware
+                description: 基于站内资料回答
+                retrieval: true
+                ---
+                先阅读站内资料，再给出带引用的回答。
+                """.getBytes(StandardCharsets.UTF_8);
+        install(service, 1L, "site-aware.md", markdown);
+
+        assertThat(service.contextForRequest(1L, "/site-aware 技术栈", null).retrievalEnabled()).isTrue();
     }
 
     private AiSkillVO install(AiSkillService service, Long userId, String filename, byte[] content)

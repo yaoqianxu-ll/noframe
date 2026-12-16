@@ -1,6 +1,7 @@
 ---
 name: site-search
 description: 结合 NOFRAME 站内文章、笔记和项目资料，给出有依据、带引用来源的回答。
+retrieval: true
 keywords:
   - 站内检索
   - 站内搜索

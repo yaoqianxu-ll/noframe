@@ -120,9 +120,13 @@ public class AiChatService {
                     ? memoryService.promptMemories(userId, settings.memoryMaxItems()) : List.of();
             send(emitter, "meta", meta(turn, settings, skillContext));
 
-            List<AiChunkHit> hits = retrieveWithFollowUp(effectiveQuestion, effectiveHistory, settings);
-            List<AiSearchResultVO> results = searchService.toResults(hits, effectiveQuestion);
-            send(emitter, "sources", sources(results));
+            List<AiChunkHit> hits = List.of();
+            List<AiSearchResultVO> results = List.of();
+            if (skillContext.retrievalEnabled()) {
+                hits = retrieveWithFollowUp(effectiveQuestion, effectiveHistory, settings);
+                results = searchService.toResults(hits, effectiveQuestion);
+                send(emitter, "sources", sources(results));
+            }
 
             String systemPrompt = buildSystemPrompt(settings, memories, skillContext.prompt());
             String userPrompt = buildUserPrompt(effectiveQuestion, hits);
@@ -208,6 +212,7 @@ public class AiChatService {
                 ? skillContext.skillName() : null);
         meta.put("selectedSkillScope", StringUtils.hasText(skillContext.scope())
                 ? skillContext.scope() : null);
+        meta.put("retrievalEnabled", skillContext.retrievalEnabled());
         return meta;
     }
 

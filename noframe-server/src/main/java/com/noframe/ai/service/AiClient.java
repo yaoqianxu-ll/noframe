@@ -82,7 +82,7 @@ public class AiClient {
         body.put("model", settings.chatModel());
         body.put("messages", messages);
         body.put("temperature", 0.2);
-        body.put("max_tokens", 1600);
+        body.put("max_tokens", 4096);
         body.put("stream", true);
 
         HttpRequest request = requestBuilder(join(settings.effectiveChatBaseUrl(), "/chat/completions"),
@@ -97,6 +97,9 @@ public class AiClient {
                     String detail = readError(stream);
                     throw new BusinessException("AI 服务调用失败（HTTP " + response.statusCode() + "）" + detail);
                 }
+                boolean[] emittedContent = {false};
+                String[] finishReason = {""};
+                int[] reasoningChunks = {0};
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                     String line;
                     while ((line = reader.readLine()) != null) {
@@ -111,11 +114,31 @@ public class AiClient {
                             break;
                         }
                         JsonNode node = objectMapper.readTree(payload);
-                        String token = node.path("choices").path(0).path("delta").path("content").asText("");
+                        JsonNode choice = node.path("choices").path(0);
+                        JsonNode delta = choice.path("delta");
+                        String token = delta.path("content").asText("");
                         if (!token.isEmpty()) {
+                            emittedContent[0] = true;
                             onToken.accept(token);
                         }
+                        if (!delta.path("reasoning_content").asText("").isEmpty()) {
+                            reasoningChunks[0]++;
+                        }
+                        String reason = choice.path("finish_reason").asText("");
+                        if (!reason.isEmpty()) {
+                            finishReason[0] = reason;
+                        }
                     }
+                }
+                if (!emittedContent[0]) {
+                    if ("length".equals(finishReason[0])) {
+                        log.warn("AI Chat returned no content because the token limit was exhausted, reasoningChunks={}",
+                                reasoningChunks[0]);
+                        throw new BusinessException("AI 思考过长，未生成最终回答，请重试或缩小问题范围");
+                    }
+                    log.warn("AI Chat returned an empty answer, finishReason={}, reasoningChunks={}",
+                            finishReason[0], reasoningChunks[0]);
+                    throw new BusinessException("AI 未返回有效回答，请重试");
                 }
             }
         } catch (InterruptedException e) {

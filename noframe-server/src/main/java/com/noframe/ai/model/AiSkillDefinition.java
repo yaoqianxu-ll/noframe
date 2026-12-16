@@ -12,6 +12,7 @@ public record AiSkillDefinition(
         String content,
         List<String> aliases,
         List<String> keywords,
+        boolean retrievalEnabled,
         String scope,
         Instant installedAt,
         int resourceCount

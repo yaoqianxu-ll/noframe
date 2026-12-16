@@ -64,7 +64,8 @@ public final class AiSkillPackageParser {
             String description,
             String content,
             List<String> aliases,
-            List<String> keywords
+            List<String> keywords,
+            boolean retrievalEnabled
     ) {
         public ParsedSkill {
             aliases = aliases == null ? List.of() : List.copyOf(aliases);
@@ -137,7 +138,9 @@ public final class AiSkillPackageParser {
         appendMetadataValues(keywords, metadata.get("keyword"), "keyword");
         appendMetadataValues(keywords, metadata.get("tags"), "tags");
         appendMetadataValues(keywords, metadata.get("tag"), "tag");
-        return new ParsedSkill(name, description, content, aliases, normalizeValues(keywords, "keywords"));
+        boolean retrievalEnabled = metadataBoolean(metadata, "retrieval", "useRag", "use_rag");
+        return new ParsedSkill(name, description, content, aliases,
+                normalizeValues(keywords, "keywords"), retrievalEnabled);
     }
 
     public static String validateSkillName(String skillName) {
@@ -393,6 +396,27 @@ public final class AiSkillPackageParser {
             }
         }
         return List.copyOf(unique);
+    }
+
+    private static boolean metadataBoolean(Map<?, ?> metadata, String... keys) {
+        for (String key : keys) {
+            Object value = metadata.get(key);
+            if (value == null) {
+                continue;
+            }
+            if (value instanceof Boolean bool) {
+                return bool;
+            }
+            String text = String.valueOf(value).trim().toLowerCase(Locale.ROOT);
+            if ("true".equals(text) || "1".equals(text) || "yes".equals(text) || "on".equals(text)) {
+                return true;
+            }
+            if ("false".equals(text) || "0".equals(text) || "no".equals(text) || "off".equals(text)) {
+                return false;
+            }
+            throw new BusinessException("技能 retrieval 元数据格式不正确");
+        }
+        return false;
     }
 
     private static void setOwnerOnlyDirectoryPermissions(Path directory) {

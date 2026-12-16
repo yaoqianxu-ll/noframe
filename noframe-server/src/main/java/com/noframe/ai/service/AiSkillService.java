@@ -225,6 +225,7 @@ public class AiSkillService {
         return new SkillContext(
                 selected == null ? "" : selected.name(),
                 selected == null ? "" : selected.scope(),
+                selected == null || selected.retrievalEnabled(),
                 prompt,
                 effectiveQuestion.isBlank() ? originalQuestion : effectiveQuestion
         );
@@ -431,6 +432,7 @@ public class AiSkillService {
                 parsed.content(),
                 parsed.aliases(),
                 parsed.keywords(),
+                parsed.retrievalEnabled(),
                 scope,
                 installedAt,
                 countResources(directory)
@@ -720,6 +722,7 @@ public class AiSkillService {
                                 parsed.content(),
                                 parsed.aliases(),
                                 parsed.keywords(),
+                                parsed.retrievalEnabled(),
                                 SYSTEM_SCOPE,
                                 null,
                                 0
@@ -970,6 +973,7 @@ public class AiSkillService {
     public record SkillContext(
             String skillName,
             String scope,
+            boolean retrievalEnabled,
             String prompt,
             String effectiveQuestion
     ) {
