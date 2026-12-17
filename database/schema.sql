@@ -415,6 +415,22 @@ CREATE TABLE `blog_comment` (
     KEY `idx_blog_comment_root_id` (`root_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '评论表';
 
+DROP TABLE IF EXISTS `blog_guestbook`;
+CREATE TABLE `blog_guestbook` (
+    `id`             BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`        BIGINT        NOT NULL COMMENT '留言用户 ID',
+    `content`        VARCHAR(1000) NOT NULL COMMENT '留言内容',
+    `status`         TINYINT       NOT NULL DEFAULT 0 COMMENT '状态：0待审核 1已通过 2已拒绝',
+    `reply_content`  VARCHAR(1000) DEFAULT NULL COMMENT '站长回复内容',
+    `reply_admin_id` BIGINT        DEFAULT NULL COMMENT '回复管理员 ID',
+    `reply_time`     DATETIME      DEFAULT NULL COMMENT '回复时间',
+    `create_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_guestbook_status_id` (`status`, `id`),
+    KEY `idx_blog_guestbook_user_id` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '留言板表';
+
 DROP TABLE IF EXISTS `blog_like`;
 CREATE TABLE `blog_like` (
     `id`          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',

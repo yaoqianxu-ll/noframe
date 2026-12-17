@@ -53,3 +53,22 @@ export function createComment(data: { articleId: number; content: string; parent
 export function getMyFavorites(page = 1, pageSize = 10) {
   return request<PageResult<ArticleVO>>({ url: '/users/me/favorites', params: { page, pageSize } })
 }
+
+export interface GuestbookVO {
+  id: number
+  userId: number
+  nickname: string
+  avatar: string
+  content: string
+  replyContent?: string | null
+  replyTime?: string | null
+  createTime: string
+}
+
+export function getGuestbookMessages(page = 1, pageSize = 10) {
+  return request<PageResult<GuestbookVO>>({ url: '/guestbook', params: { page, pageSize } })
+}
+
+export function createGuestbookMessage(data: { content: string }) {
+  return request<void>({ url: '/guestbook', method: 'POST', data })
+}

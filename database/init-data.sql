@@ -179,7 +179,8 @@ INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
     ('Lab', '/lab', 'carbon:chemistry', 3, 1),
     ('Notes', '/notes', 'carbon:notebook', 4, 1),
     ('Studio', '/studio', 'carbon:pen', 5, 1),
-    ('About', '/about', 'carbon:user', 6, 1);
+    ('About', '/about', 'carbon:user', 6, 1),
+    ('留言板', '/guestbook', 'carbon:message-queue', 7, 1);
 
 -- ------------------------------------------------------------
 -- 管理端（后台）菜单，与前台导航完全独立
@@ -207,7 +208,8 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (20, 7, '站点配置', 'site-config', 'carbon:settings-adjust', 3, 1),
     (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1),
     (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1),
-    (23, 7, 'Agent 审计', 'agent-audits', 'carbon:bot', 6, 1);
+    (23, 7, 'Agent 审计', 'agent-audits', 'carbon:bot', 6, 1),
+    (24, 3, '留言板', 'guestbook', 'carbon:forum', 4, 1);
 
 -- ------------------------------------------------------------
 -- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）

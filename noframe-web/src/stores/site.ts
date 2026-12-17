@@ -10,6 +10,7 @@ const DEFAULT_NAV_MENUS: NavMenuVO[] = [
   { id: 4, label: 'Notes', path: '/notes', icon: 'notebook', sort: 4, status: 1 },
   { id: 5, label: 'Studio', path: '/studio', icon: 'sparkles', sort: 5, status: 1 },
   { id: 6, label: 'About', path: '/about', icon: 'user', sort: 6, status: 1 },
+  { id: 7, label: '留言板', path: '/guestbook', icon: 'carbon:message-queue', sort: 7, status: 1 },
 ]
 
 export const useSiteStore = defineStore('site', () => {

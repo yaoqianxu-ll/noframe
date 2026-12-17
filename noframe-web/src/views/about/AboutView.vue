@@ -83,6 +83,10 @@
             进入创作中心
             <ArrowUpRight :size="16" />
           </RouterLink>
+          <RouterLink to="/guestbook" class="publish-btn">
+            去留言板留言
+            <ArrowUpRight :size="16" />
+          </RouterLink>
         </div>
       </div>
     </section>
