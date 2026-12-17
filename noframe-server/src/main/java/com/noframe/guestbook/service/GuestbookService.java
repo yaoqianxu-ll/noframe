@@ -9,6 +9,8 @@ import com.noframe.common.result.ResultCode;
 import com.noframe.guestbook.dto.CreateGuestbookRequest;
 import com.noframe.guestbook.entity.BlogGuestbook;
 import com.noframe.guestbook.mapper.BlogGuestbookMapper;
+import com.noframe.guestbook.mq.GuestbookMailEvent;
+import com.noframe.guestbook.mq.GuestbookMailEventPublisher;
 import com.noframe.guestbook.vo.AdminGuestbookVO;
 import com.noframe.guestbook.vo.GuestbookVO;
 import com.noframe.notification.service.AdminNotificationService;
@@ -18,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -38,6 +42,7 @@ public class GuestbookService {
     private final BlogGuestbookMapper guestbookMapper;
     private final SysUserMapper userMapper;
     private final AdminNotificationService adminNotificationService;
+    private final GuestbookMailEventPublisher mailEventPublisher;
 
     /**
      * 前台留言列表：仅返回审核通过的留言。
@@ -65,10 +70,30 @@ public class GuestbookService {
         guestbookMapper.insert(message);
 
         SysUser user = userMapper.selectById(userId);
+        String nickname = displayName(user);
         adminNotificationService.notifyAdmins("GUESTBOOK_REVIEW", "留言待审核",
-                "用户「" + displayName(user) + "」在留言板留言：" + content,
+                "用户「" + nickname + "」在留言板留言：" + content,
                 "GUESTBOOK", message.getId(), "/operations/guestbook?status=0");
+        // 事务提交后再经 MQ 给管理员绑定邮箱发送邮件通知，避免回滚产生误发
+        GuestbookMailEvent mailEvent = new GuestbookMailEvent(message.getId(), userId, nickname, content);
+        afterCommit(() -> mailEventPublisher.publish(mailEvent));
         return toVO(message);
+    }
+
+    /**
+     * 事务提交后再执行（无事务时立即执行）。
+     */
+    private void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     /**

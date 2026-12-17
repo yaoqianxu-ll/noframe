@@ -38,6 +38,11 @@ public class RabbitMqConfig {
     public static final String ADMIN_NOTIFY_DLQ = "noframe.admin.notify.dead.queue";
     public static final String ADMIN_NOTIFY_DEAD_ROUTING_KEY = "admin.notify.dead";
 
+    public static final String ADMIN_MAIL_QUEUE = "noframe.admin.mail.queue";
+    public static final String ADMIN_MAIL_ROUTING_KEY = "admin.notify.mail";
+    public static final String ADMIN_MAIL_DLQ = "noframe.admin.mail.dead.queue";
+    public static final String ADMIN_MAIL_DEAD_ROUTING_KEY = "admin.mail.dead";
+
     public static final String ARTICLE_EXCHANGE = "noframe.article.exchange";
     public static final String ARTICLE_QUEUE = "noframe.article.push.queue";
     public static final String ARTICLE_ROUTING_KEY = "article.push";
@@ -143,6 +148,31 @@ public class RabbitMqConfig {
     public Binding adminNotifyPushBinding(@Qualifier("adminNotifyPushQueue") Queue queue,
                                           @Qualifier("adminNotifyExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(ADMIN_NOTIFY_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue adminMailDeadQueue() {
+        return QueueBuilder.durable(ADMIN_MAIL_DLQ).build();
+    }
+
+    @Bean
+    public Binding adminMailDeadBinding(@Qualifier("adminMailDeadQueue") Queue queue,
+                                        DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(queue).to(deadLetterExchange).with(ADMIN_MAIL_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue adminMailQueue() {
+        return QueueBuilder.durable(ADMIN_MAIL_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(ADMIN_MAIL_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding adminMailBinding(@Qualifier("adminMailQueue") Queue queue,
+                                    @Qualifier("adminNotifyExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(ADMIN_MAIL_ROUTING_KEY);
     }
 
     @Bean

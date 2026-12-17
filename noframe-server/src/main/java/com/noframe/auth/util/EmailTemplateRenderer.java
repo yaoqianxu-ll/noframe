@@ -88,6 +88,49 @@ public final class EmailTemplateRenderer {
         return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
     }
 
+    /**
+     * 留言板新留言：通知管理员前往后台审核。
+     */
+    public static EmailContent guestbookNotice(String nickname, String content, String siteUrl, String adminUrl) {
+        String safeNickname = StringUtils.hasText(nickname) ? nickname.trim() : "匿名用户";
+        String safeContent = content == null ? "" : content.trim();
+        String excerpt = safeContent.length() > 200 ? safeContent.substring(0, 200) + "…" : safeContent;
+        String safeAdminUrl = StringUtils.hasText(adminUrl) ? adminUrl.trim().replaceAll("/$", "") : "";
+        String reviewUrl = safeAdminUrl + "/operations/guestbook?status=0";
+        String subject = "【NOFRAME】留言板有新留言待审核";
+        String text = """
+                NOFRAME · 留言板新留言
+
+                %s 刚刚在留言板留下了一条留言，等待审核：
+
+                %s
+
+                前往管理后台审核：%s
+                %s
+                """.formatted(safeNickname, safeContent, reviewUrl,
+                StringUtils.hasText(siteUrl) ? siteUrl : "NOFRAME");
+        String contentBlock = """
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%%" bgcolor="#151515" style="background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
+                  <tr>
+                    <td style="padding:18px 20px;">
+                      <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:#7c7c7c;text-transform:uppercase;">NEW MESSAGE</div>
+                      <div style="margin-top:8px;font-family:'Space Grotesk','PingFang SC','Microsoft YaHei UI',sans-serif;font-size:15px;line-height:1.4;font-weight:600;color:#f2efe9;">%s</div>
+                      <p style="margin:10px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.8;color:#b5b5b5;white-space:pre-wrap;word-break:break-word;">%s</p>
+                    </td>
+                  </tr>
+                </table>
+                <a href="%s" style="display:inline-block;margin-top:16px;padding:11px 22px;background-color:%s;color:%s;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;text-decoration:none;border-radius:8px;">前往后台审核 →</a>
+                """.formatted(escape(safeNickname), escape(safeContent), escape(reviewUrl), ACID, INK);
+        Map<String, String> values = baseValues(siteUrl, subject);
+        values.put("EYEBROW", "GUESTBOOK REVIEW");
+        values.put("TITLE", "留言板有新留言");
+        values.put("DESCRIPTION", escape(safeNickname + " 刚刚在留言板留下了一条留言，审核通过后才会公开展示。"));
+        values.put("PREHEADER", escape("留言板新留言：" + excerpt));
+        values.put("CONTENT", contentBlock);
+        values.put("NOTE", escape("前往管理后台「运营管理 → 留言板」审核该留言。此邮件由 NOFRAME 系统自动发送，请勿直接回复。"));
+        return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
+    }
+
     public static EmailContent newsletter(String subject, String siteUrl,
                                           List<DigestArticle> articles, String unsubscribeUrl) {
         String safeSubject = StringUtils.hasText(subject) ? subject.trim() : "NOFRAME 本周精选";

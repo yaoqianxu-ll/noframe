@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.noframe.guestbook.dto.CreateGuestbookRequest;
 import com.noframe.guestbook.entity.BlogGuestbook;
 import com.noframe.guestbook.mapper.BlogGuestbookMapper;
+import com.noframe.guestbook.mq.GuestbookMailEvent;
+import com.noframe.guestbook.mq.GuestbookMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
@@ -36,6 +38,8 @@ class GuestbookServiceTest {
     private SysUserMapper userMapper;
     @Mock
     private AdminNotificationService adminNotificationService;
+    @Mock
+    private GuestbookMailEventPublisher mailEventPublisher;
 
     private GuestbookService service;
 
@@ -47,7 +51,7 @@ class GuestbookServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GuestbookService(guestbookMapper, userMapper, adminNotificationService);
+        service = new GuestbookService(guestbookMapper, userMapper, adminNotificationService, mailEventPublisher);
     }
 
     @Test
@@ -69,6 +73,10 @@ class GuestbookServiceTest {
         assertEquals(0, saved.getStatus());
         verify(adminNotificationService).notifyAdmins(eq("GUESTBOOK_REVIEW"), eq("留言待审核"),
                 any(String.class), eq("GUESTBOOK"), any(), eq("/operations/guestbook?status=0"));
+        ArgumentCaptor<GuestbookMailEvent> mailCaptor = ArgumentCaptor.forClass(GuestbookMailEvent.class);
+        verify(mailEventPublisher).publish(mailCaptor.capture());
+        assertEquals("访客小明", mailCaptor.getValue().getNickname());
+        assertEquals("你好，留言板！", mailCaptor.getValue().getContent());
     }
 
     @Test
