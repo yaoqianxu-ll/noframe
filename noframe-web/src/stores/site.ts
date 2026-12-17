@@ -4,13 +4,17 @@ import { getFooter, getNavMenus, getSiteConfig, type FooterVO, type NavMenuVO } 
 
 // 后端未配置或加载失败时的兜底导航
 const DEFAULT_NAV_MENUS: NavMenuVO[] = [
-  { id: 1, label: '文章', path: '/journal', icon: 'book-open', sort: 1, status: 1 },
-  { id: 2, label: '作品', path: '/works', icon: 'briefcase', sort: 2, status: 1 },
-  { id: 3, label: '实验室', path: '/lab', icon: 'flask', sort: 3, status: 1 },
-  { id: 4, label: '笔记', path: '/notes', icon: 'notebook', sort: 4, status: 1 },
-  { id: 5, label: '创作中心', path: '/studio', icon: 'sparkles', sort: 5, status: 1 },
-  { id: 6, label: '关于', path: '/about', icon: 'user', sort: 6, status: 1 },
-  { id: 7, label: '留言板', path: '/guestbook', icon: 'carbon:message-queue', sort: 7, status: 1 },
+  { id: 1, label: '文章', path: '/journal', icon: 'book-open', groupName: 'main', sort: 1, status: 1 },
+  { id: 2, label: '作品', path: '/works', icon: 'briefcase', groupName: 'main', sort: 2, status: 1 },
+  { id: 3, label: '实验室', path: '/lab', icon: 'flask', groupName: 'main', sort: 3, status: 1 },
+  { id: 4, label: '笔记', path: '/notes', icon: 'notebook', groupName: 'main', sort: 4, status: 1 },
+  { id: 5, label: '创作中心', path: '/studio', icon: 'sparkles', groupName: 'main', sort: 5, status: 1 },
+  { id: 6, label: '关于', path: '/about', icon: 'user', groupName: 'main', sort: 6, status: 1 },
+  { id: 7, label: '专栏', path: '/series', icon: 'carbon:catalog', groupName: 'explore', sort: 7, status: 1 },
+  { id: 8, label: '相册', path: '/gallery', icon: 'carbon:image', groupName: 'explore', sort: 8, status: 1 },
+  { id: 9, label: '留言板', path: '/guestbook', icon: 'carbon:message-queue', groupName: 'explore', sort: 9, status: 1 },
+  { id: 10, label: '友链', path: '/links', icon: 'carbon:link', groupName: 'explore', sort: 10, status: 1 },
+  { id: 11, label: '归档', path: '/archive', icon: 'carbon:archive', groupName: 'explore', sort: 11, status: 1 },
 ]
 
 export const useSiteStore = defineStore('site', () => {

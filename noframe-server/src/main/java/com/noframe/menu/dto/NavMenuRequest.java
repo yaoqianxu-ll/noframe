@@ -27,6 +27,10 @@ public class NavMenuRequest {
     @Size(max = 64, message = "图标标识过长")
     private String icon;
 
+    /** 导航分组：main 主站 / explore 探索 */
+    @Pattern(regexp = "^(main|explore)$", message = "导航分组不正确")
+    private String groupName;
+
     @Min(value = 0, message = "排序值不能小于0")
     private Integer sort;
 

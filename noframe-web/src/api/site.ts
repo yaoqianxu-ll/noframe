@@ -31,11 +31,14 @@ export interface BannerVO {
   clickCount: number
 }
 
+export type NavGroup = 'main' | 'explore'
+
 export interface NavMenuVO {
   id: number
   label: string
   path: string
   icon: string
+  groupName?: NavGroup
   sort: number
   status: number
 }

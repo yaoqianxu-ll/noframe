@@ -11,7 +11,7 @@
           <p>{{ site.siteDescription || '按时间回望，所有写下的字句都沉淀成一条河。' }}</p>
           <div class="hero-stats">
             <span class="count">{{ totalArticles }} ARTICLES</span>
-            <span class="count">{{ years.length }} YEARS</span>
+            <span class="count">{{ filteredYears.length }} YEARS</span>
           </div>
         </div>
       </div>
@@ -20,30 +20,89 @@
     <section class="container-nf archive-body">
       <div v-if="loading" class="state-text">归档加载中…</div>
       <template v-else-if="years.length">
-        <div v-for="year in years" :key="year.year" v-reveal class="year-block">
-          <div class="year-head">
-            <span class="year-num">{{ year.year }}</span>
-            <span class="year-count">{{ year.count }} 篇</span>
-            <span class="year-rule" />
+        <div v-if="categories.length || tags.length" class="filter-bar">
+          <div class="filter-head">
+            <span class="filter-title">FILTER / 筛选</span>
+            <span class="filter-stat">筛选后 {{ totalArticles }} / 全部 {{ allArticles }} 篇</span>
+            <button v-if="hasActiveFilter" type="button" class="filter-reset" @click="resetFilters">
+              重置筛选
+            </button>
           </div>
-          <div class="month-list">
-            <div v-for="month in year.months" :key="month.month" class="month-block">
-              <div class="month-label">
-                <span class="month-num">{{ pad(month.month) }}</span>
-                <span class="month-cn">月</span>
-              </div>
-              <ul class="items">
-                <li v-for="item in month.articles" :key="item.id" class="archive-item">
-                  <RouterLink :to="`/journal/${item.slug}`" class="item-link">
-                    <span class="item-date">{{ dayLabel(item.publishTime) }}</span>
-                    <span class="item-title">{{ item.title }}</span>
-                    <span v-if="item.categoryName" class="item-cat">{{ item.categoryName }}</span>
-                  </RouterLink>
-                </li>
-              </ul>
+          <div v-if="categories.length" class="filter-row">
+            <span class="filter-label">分类</span>
+            <div class="chip-scroll">
+              <button
+                type="button"
+                class="chip"
+                :class="{ active: selectedCategory === null }"
+                @click="selectedCategory = null"
+              >
+                全部
+              </button>
+              <button
+                v-for="name in categories"
+                :key="name"
+                type="button"
+                class="chip"
+                :class="{ active: selectedCategory === name }"
+                @click="pickCategory(name)"
+              >
+                {{ name }}
+              </button>
+            </div>
+          </div>
+          <div v-if="tags.length" class="filter-row">
+            <span class="filter-label">标签</span>
+            <div class="chip-scroll">
+              <button
+                type="button"
+                class="chip"
+                :class="{ active: selectedTagId === null }"
+                @click="selectedTagId = null"
+              >
+                全部
+              </button>
+              <button
+                v-for="tag in tags"
+                :key="tag.id"
+                type="button"
+                class="chip"
+                :class="{ active: selectedTagId === tag.id }"
+                @click="pickTag(tag.id)"
+              >
+                {{ tag.name }}
+              </button>
             </div>
           </div>
         </div>
+
+        <template v-if="filteredYears.length">
+          <div v-for="year in filteredYears" :key="year.year" v-reveal class="year-block">
+            <div class="year-head">
+              <span class="year-num">{{ year.year }}</span>
+              <span class="year-count">{{ year.count }} 篇</span>
+              <span class="year-rule" />
+            </div>
+            <div class="month-list">
+              <div v-for="month in year.months" :key="month.month" class="month-block">
+                <div class="month-label">
+                  <span class="month-num">{{ pad(month.month) }}</span>
+                  <span class="month-cn">月</span>
+                </div>
+                <ul class="items">
+                  <li v-for="item in month.articles" :key="item.id" class="archive-item">
+                    <RouterLink :to="`/journal/${item.slug}`" class="item-link">
+                      <span class="item-date">{{ dayLabel(item.publishTime) }}</span>
+                      <span class="item-title">{{ item.title }}</span>
+                      <span v-if="item.categoryName" class="item-cat">{{ item.categoryName }}</span>
+                    </RouterLink>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </template>
+        <p v-else class="filter-empty">没有符合筛选条件的文章。</p>
       </template>
       <div v-else class="empty">
         <p class="eyebrow mb-4">NO ENTRIES YET</p>
@@ -59,7 +118,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import LightRays from '@/components/bits/LightRays.vue'
-import { getArticleArchive, type ArchiveYearVO } from '@/api/archive'
+import {
+  getArticleArchive,
+  type ArchiveItemVO,
+  type ArchiveMonthVO,
+  type ArchiveTagVO,
+  type ArchiveYearVO,
+} from '@/api/archive'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 
@@ -67,7 +132,92 @@ const site = useSiteStore()
 const years = ref<ArchiveYearVO[]>([])
 const loading = ref(false)
 
-const totalArticles = computed(() => years.value.reduce((sum, year) => sum + year.count, 0))
+// 筛选状态：分类按名称匹配，标签按 id 匹配；null 表示「全部」
+const selectedCategory = ref<string | null>(null)
+const selectedTagId = ref<number | null>(null)
+
+// 将所有文章的扁平平铺，供提取筛选项与统计使用
+const allItems = computed<ArchiveItemVO[]>(() =>
+  years.value.flatMap((year) => year.months.flatMap((month) => month.articles)),
+)
+
+const allArticles = computed(() => allItems.value.length)
+
+// 分类：按名称去重（忽略未分类的空名称），保持首次出现顺序
+const categories = computed<string[]>(() => {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const item of allItems.value) {
+    const name = (item.categoryName || '').trim()
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    result.push(name)
+  }
+  return result
+})
+
+// 标签：按 id 去重，保持首次出现顺序
+const tags = computed<ArchiveTagVO[]>(() => {
+  const seen = new Set<number>()
+  const result: ArchiveTagVO[] = []
+  for (const item of allItems.value) {
+    for (const tag of item.tags) {
+      if (seen.has(tag.id)) continue
+      seen.add(tag.id)
+      result.push(tag)
+    }
+  }
+  return result
+})
+
+const hasActiveFilter = computed(
+  () => selectedCategory.value !== null || selectedTagId.value !== null,
+)
+
+// 分类与标签同时生效（AND）
+function matchesFilter(item: ArchiveItemVO): boolean {
+  if (selectedCategory.value !== null && (item.categoryName || '').trim() !== selectedCategory.value) {
+    return false
+  }
+  if (selectedTagId.value !== null) {
+    if (!item.tags.some((tag) => tag.id === selectedTagId.value)) return false
+  }
+  return true
+}
+
+// 过滤后的时间线：隐藏空月份、空年份，并重算各层级计数
+const filteredYears = computed<ArchiveYearVO[]>(() => {
+  const result: ArchiveYearVO[] = []
+  for (const year of years.value) {
+    const months: ArchiveMonthVO[] = []
+    let yearCount = 0
+    for (const month of year.months) {
+      const articles = month.articles.filter(matchesFilter)
+      if (!articles.length) continue
+      months.push({ month: month.month, count: articles.length, articles })
+      yearCount += articles.length
+    }
+    if (!months.length) continue
+    result.push({ year: year.year, count: yearCount, months })
+  }
+  return result
+})
+
+// 顶部统计改为过滤后的文章数量
+const totalArticles = computed(() => filteredYears.value.reduce((sum, year) => sum + year.count, 0))
+
+function pickCategory(name: string) {
+  selectedCategory.value = selectedCategory.value === name ? null : name
+}
+
+function pickTag(id: number) {
+  selectedTagId.value = selectedTagId.value === id ? null : id
+}
+
+function resetFilters() {
+  selectedCategory.value = null
+  selectedTagId.value = null
+}
 
 useSeo(() => ({
   title: 'Archive · 归档',
@@ -281,6 +431,100 @@ onMounted(async () => {
   border-color: rgb(var(--acid-rgb));
   color: rgb(var(--acid-rgb));
 }
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding: 16px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.filter-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.filter-title {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.filter-stat {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--acid-rgb));
+}
+.filter-reset {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.18);
+  background: transparent;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.7);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.filter-reset:hover {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.filter-label {
+  flex: none;
+  width: 40px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  background: transparent;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--paper-rgb) / 0.6);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.chip:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  color: rgb(var(--paper-rgb) / 0.85);
+}
+.chip.active {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.08);
+}
+.filter-empty {
+  padding: 60px 0;
+  text-align: center;
+  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
 @media (max-width: 768px) {
   .page-hero {
     padding-top: 40px;
@@ -298,6 +542,18 @@ onMounted(async () => {
   }
   .item-cat {
     display: none;
+  }
+  .filter-bar {
+    padding: 14px;
+  }
+  .filter-head {
+    gap: 6px 10px;
+  }
+  .filter-label {
+    width: 32px;
+  }
+  .filter-row {
+    gap: 10px;
   }
 }
 </style>

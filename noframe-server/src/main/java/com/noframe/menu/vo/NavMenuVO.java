@@ -20,6 +20,9 @@ public class NavMenuVO {
 
     private String icon;
 
+    /** 导航分组：main 主站 / explore 探索 */
+    private String groupName;
+
     private Integer sort;
 
     private Integer status;

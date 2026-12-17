@@ -307,15 +307,121 @@
     <section v-reveal class="container-nf section">
       <SectionHeading
         index="04"
-        eyebrow="RECENT NOTES"
-        :title="home.notesTitle"
-        :description="home.notesDescription"
-        link-to="/notes"
+        eyebrow="RECENTLY"
+        title="最近发生"
+        description="站点各个角落刚刚发生的事。"
+        link-to="/archive"
       />
-      <div v-if="notes.length" class="notes-list">
-        <NoteRow v-for="note in notes" :key="note.id" :note="note" />
+
+      <div class="recent-tabs" role="tablist" aria-label="最近发生">
+        <button
+          v-for="(tab, i) in recentTabs"
+          :key="tab.key"
+          type="button"
+          role="tab"
+          class="recent-tab"
+          :class="{ 'is-active': activeTab === tab.key }"
+          :aria-selected="activeTab === tab.key"
+          @click="activeTab = tab.key"
+        >
+          <span class="recent-tab-index">{{ String(i + 1).padStart(2, '0') }}</span>
+          <span class="recent-tab-label">{{ tab.label }}</span>
+        </button>
       </div>
-      <div v-else class="empty-hint">笔记还在路上。</div>
+
+      <div class="recent-panel">
+        <div v-if="loading" class="recent-skeleton">
+          <div v-for="i in 4" :key="i" class="recent-skeleton-row" />
+        </div>
+
+        <template v-else>
+          <!-- 最新文章 -->
+          <div v-if="activeTab === 'articles'">
+            <div v-if="articles.length" class="recent-article-list">
+              <RouterLink
+                v-for="article in articles.slice(0, 4)"
+                :key="article.id"
+                :to="`/journal/${article.slug}`"
+                class="recent-article"
+              >
+                <div class="recent-article-body">
+                  <div class="recent-article-meta">
+                    <span class="recent-date">{{ formatDate(article.publishTime || article.createTime) }}</span>
+                    <span class="recent-cat">{{ article.categoryName || 'JOURNAL' }}</span>
+                  </div>
+                  <h3>{{ article.title }}</h3>
+                </div>
+                <ArrowUpRight :size="18" class="recent-arrow" />
+              </RouterLink>
+            </div>
+            <p v-else class="recent-empty">这里还很安静。</p>
+          </div>
+
+          <!-- 最新相册 -->
+          <div v-else-if="activeTab === 'albums'">
+            <div v-if="albums.length" class="recent-album-grid">
+              <RouterLink
+                v-for="album in albums"
+                :key="album.id"
+                :to="`/gallery/${album.slug}`"
+                class="recent-album"
+              >
+                <div class="recent-album-cover">
+                  <img v-if="album.cover" :src="album.cover" :alt="album.title" loading="lazy" />
+                  <span v-else class="recent-album-letter">{{ (album.title || 'A').slice(0, 1).toUpperCase() }}</span>
+                  <span class="recent-album-count">{{ album.photoCount }} 张</span>
+                </div>
+                <h3>{{ album.title }}</h3>
+              </RouterLink>
+            </div>
+            <p v-else class="recent-empty">这里还很安静。</p>
+          </div>
+
+          <!-- 最新留言 -->
+          <div v-else-if="activeTab === 'messages'">
+            <div v-if="guestbookMessages.length" class="recent-msg-list">
+              <RouterLink
+                v-for="message in guestbookMessages"
+                :key="message.id"
+                to="/guestbook"
+                class="recent-msg"
+              >
+                <div class="recent-msg-head">
+                  <span class="recent-msg-nick">{{ message.nickname || '匿名访客' }}</span>
+                  <span class="recent-msg-time">{{ formatDate(message.createTime) }}</span>
+                </div>
+                <p class="recent-msg-content">{{ message.content }}</p>
+              </RouterLink>
+            </div>
+            <p v-else class="recent-empty">这里还很安静。</p>
+          </div>
+
+          <!-- 专栏更新 -->
+          <div v-else>
+            <div v-if="seriesUpdates.length" class="recent-series-list">
+              <RouterLink
+                v-for="series in seriesUpdates"
+                :key="series.id"
+                :to="`/series/${series.slug}`"
+                class="recent-series"
+              >
+                <div class="recent-series-cover">
+                  <img v-if="series.cover" :src="series.cover" :alt="series.title" loading="lazy" />
+                  <span v-else class="recent-series-letter">{{ (series.title || 'S').slice(0, 1).toUpperCase() }}</span>
+                </div>
+                <div class="recent-series-body">
+                  <h3>{{ series.title }}</h3>
+                  <p v-if="series.description">{{ series.description }}</p>
+                  <p v-else class="muted">暂无简介</p>
+                  <span class="recent-series-count">{{ series.articleCount }} 篇文章</span>
+                </div>
+                <ArrowUpRight :size="18" class="recent-arrow" />
+              </RouterLink>
+            </div>
+            <p v-else class="recent-empty">这里还很安静。</p>
+          </div>
+        </template>
+      </div>
     </section>
 
     <section v-reveal class="container-nf section">
@@ -371,10 +477,12 @@ import { useThemeStore } from '@/stores/theme'
 import SectionHeading from '@/components/SectionHeading.vue'
 import ProjectCard from '@/components/ProjectCard.vue'
 import LabCard from '@/components/LabCard.vue'
-import NoteRow from '@/components/NoteRow.vue'
 import HomeSpatialFallback from './HomeSpatialFallback.vue'
 import { getBanners, trackBannerClick, type BannerVO } from '@/api/site'
-import { getFeaturedProjects, pageArticles, pageLabs, pageNotes, type ArticleVO, type LabVO, type NoteVO, type ProjectVO } from '@/api/content'
+import { getFeaturedProjects, pageArticles, pageLabs, type ArticleVO, type LabVO, type ProjectVO } from '@/api/content'
+import { getAlbums, type AlbumVO } from '@/api/gallery'
+import { getGuestbookMessages, type GuestbookVO } from '@/api/interaction'
+import { getSeriesList, type SeriesVO } from '@/api/series'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/lib/utils'
@@ -400,7 +508,17 @@ const articles = ref<ArticleVO[]>([])
 const articleTotal = ref(0)
 const projects = ref<ProjectVO[]>([])
 const labs = ref<LabVO[]>([])
-const notes = ref<NoteVO[]>([])
+const albums = ref<AlbumVO[]>([])
+const guestbookMessages = ref<GuestbookVO[]>([])
+const seriesUpdates = ref<SeriesVO[]>([])
+const recentTabs = [
+  { key: 'articles', label: '最新文章' },
+  { key: 'albums', label: '最新相册' },
+  { key: 'messages', label: '最新留言' },
+  { key: 'series', label: '专栏更新' },
+] as const
+type RecentTab = (typeof recentTabs)[number]['key']
+const activeTab = ref<RecentTab>('articles')
 const activeBanner = ref(0)
 let bannerTimer: ReturnType<typeof setInterval> | undefined
 const sceneCapable = ref(false)
@@ -527,6 +645,11 @@ function handleSceneUnavailable() {
   sceneFailed.value = true
 }
 
+function byCreateTimeDesc<T extends { createTime: string }>(a: T, b: T) {
+  const toTime = (value: string) => new Date(value.replace(' ', 'T')).getTime() || 0
+  return toTime(b.createTime) - toTime(a.createTime)
+}
+
 function detectWebGLSupport() {
   if (webglSupported !== null) return webglSupported
   try {
@@ -565,20 +688,25 @@ onMounted(async () => {
   window.addEventListener('resize', scheduleSceneCapabilityCheck, { passive: true })
   evaluateSceneCapability()
 
-  const [bannerData, articleData, projectData, labData, noteData] = await Promise.all([
-    getBanners('home').catch(() => [] as BannerVO[]),
-    pageArticles({ page: 1, pageSize: 4 }).catch(() => null),
-    getFeaturedProjects().catch(() => [] as ProjectVO[]),
-    pageLabs({ page: 1, pageSize: 3 }).catch(() => null),
-    pageNotes({ page: 1, pageSize: 4 }).catch(() => null),
-  ])
+  const [bannerData, articleData, projectData, labData, albumData, messageData, seriesData] =
+    await Promise.all([
+      getBanners('home').catch(() => [] as BannerVO[]),
+      pageArticles({ page: 1, pageSize: 4 }).catch(() => null),
+      getFeaturedProjects().catch(() => [] as ProjectVO[]),
+      pageLabs({ page: 1, pageSize: 3 }).catch(() => null),
+      getAlbums().catch(() => [] as AlbumVO[]),
+      getGuestbookMessages(1, 4).catch(() => null),
+      getSeriesList().catch(() => [] as SeriesVO[]),
+    ])
   if (unmounted) return
   banners.value = bannerData
   articles.value = articleData?.records ?? []
   articleTotal.value = articleData?.total ?? 0
   projects.value = projectData.slice(0, 3)
   labs.value = labData?.records ?? []
-  notes.value = noteData?.records ?? []
+  albums.value = [...albumData].sort(byCreateTimeDesc).slice(0, 4)
+  guestbookMessages.value = messageData?.records ?? []
+  seriesUpdates.value = [...seriesData].sort(byCreateTimeDesc).slice(0, 4)
   loading.value = false
   startCarousel()
 })
@@ -1304,8 +1432,323 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
-.notes-list {
-  margin-top: 4px;
+/* ===== 最近发生：聚合 tab 区 ===== */
+.recent-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: clamp(24px, 3vw, 36px);
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.12);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.recent-tabs::-webkit-scrollbar {
+  display: none;
+}
+.recent-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  padding: 9px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  background: transparent;
+  color: rgb(var(--paper-rgb) / 0.55);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.recent-tab:hover {
+  color: rgb(var(--paper-rgb) / 0.85);
+  border-color: rgb(var(--paper-rgb) / 0.3);
+}
+.recent-tab.is-active {
+  color: rgb(var(--on-acid-rgb));
+  background: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb));
+}
+.recent-tab-index {
+  font-size: 9px;
+  opacity: 0.7;
+}
+.recent-panel {
+  min-height: 120px;
+}
+.recent-article-list,
+.recent-msg-list,
+.recent-series-list {
+  display: flex;
+  flex-direction: column;
+}
+.recent-article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.recent-article:last-child {
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.recent-article-body {
+  min-width: 0;
+}
+.recent-article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.44);
+}
+.recent-cat {
+  color: rgb(var(--acid-rgb));
+}
+.recent-article h3 {
+  margin: 9px 0 0;
+  overflow: hidden;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--paper-rgb) / 0.94);
+  transition: color 0.2s;
+}
+.recent-article:hover h3 {
+  color: rgb(var(--acid-rgb));
+}
+.recent-arrow {
+  flex: none;
+  color: rgb(var(--paper-rgb) / 0.4);
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+.recent-article:hover .recent-arrow,
+.recent-series:hover .recent-arrow {
+  color: rgb(var(--acid-rgb));
+  transform: rotate(45deg);
+}
+.recent-album-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.recent-album {
+  display: block;
+  overflow: hidden;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--paper-rgb) / 0.02);
+  transition:
+    border-color 0.25s,
+    transform 0.25s;
+}
+.recent-album:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  transform: translateY(-3px);
+}
+.recent-album-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: rgb(var(--paper-rgb) / 0.05);
+}
+.recent-album-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.recent-album:hover .recent-album-cover img {
+  transform: scale(1.05);
+}
+.recent-album-letter {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  color: rgb(var(--acid-rgb) / 0.5);
+}
+.recent-album-count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  background: rgb(var(--ink-rgb) / 0.7);
+  backdrop-filter: blur(4px);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.8);
+}
+.recent-album h3 {
+  margin: 0;
+  padding: 13px 14px 15px;
+  overflow: hidden;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(var(--paper-rgb) / 0.9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-msg {
+  display: block;
+  padding: 22px 0;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.recent-msg:last-child {
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.recent-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.recent-msg-nick {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--acid-rgb));
+}
+.recent-msg-time {
+  flex: none;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.recent-msg-content {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.7;
+  color: rgb(var(--paper-rgb) / 0.6);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.recent-series {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 24px;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.recent-series:last-child {
+  border-bottom: 1px solid rgb(var(--paper-rgb) / 0.1);
+}
+.recent-series-cover {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--paper-rgb) / 0.05);
+}
+.recent-series-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.recent-series-letter {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: rgb(var(--acid-rgb) / 0.5);
+}
+.recent-series-body {
+  min-width: 0;
+}
+.recent-series-body h3 {
+  margin: 0 0 6px;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgb(var(--paper-rgb) / 0.94);
+  transition: color 0.2s;
+}
+.recent-series:hover .recent-series-body h3 {
+  color: rgb(var(--acid-rgb));
+}
+.recent-series-body p {
+  margin: 0 0 8px;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgb(var(--paper-rgb) / 0.5);
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.recent-series-body p.muted {
+  color: rgb(var(--paper-rgb) / 0.3);
+}
+.recent-series-count {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.recent-empty {
+  margin: 0;
+  padding: 56px 0;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.1);
+  color: rgb(var(--paper-rgb) / 0.35);
+  font-size: 13px;
+}
+.recent-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.recent-skeleton-row {
+  height: 64px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--paper-rgb) / 0.04),
+    rgb(var(--paper-rgb) / 0.08),
+    rgb(var(--paper-rgb) / 0.04)
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+[data-theme='light'] .recent-article:hover,
+[data-theme='light'] .recent-msg:hover {
+  background: rgb(var(--fx-acid-rgb) / 0.07);
+  box-shadow: inset 3px 0 0 rgb(var(--acid-rgb) / 0.55);
+}
+[data-theme='light'] .recent-msg-content {
+  color: rgb(var(--paper-rgb) / 0.66);
+}
+[data-theme='light'] .recent-album {
+  background: rgb(var(--surface-rgb) / 0.6);
+  box-shadow: var(--fx-card-shadow);
 }
 .cta-panel {
   position: relative;
@@ -1470,6 +1913,9 @@ onBeforeUnmount(() => {
   .lab-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .recent-album-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .journal-grid {
     grid-template-columns: 1fr;
   }
@@ -1539,6 +1985,20 @@ onBeforeUnmount(() => {
   .works-side,
   .lab-grid {
     grid-template-columns: 1fr;
+  }
+  .recent-tab {
+    padding: 8px 13px;
+    font-size: 11px;
+  }
+  .recent-series {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .recent-series-cover {
+    width: 64px;
+  }
+  .recent-series .recent-arrow {
+    display: none;
   }
   .section {
     margin-top: 72px;

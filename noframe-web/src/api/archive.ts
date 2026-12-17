@@ -1,11 +1,19 @@
 import { request } from './http'
 
+export interface ArchiveTagVO {
+  id: number
+  name: string
+  slug: string
+}
+
 export interface ArchiveItemVO {
   id: number
   title: string
   slug: string
   publishTime: string
   categoryName: string
+  categoryId?: number
+  tags: ArchiveTagVO[]
 }
 
 export interface ArchiveMonthVO {

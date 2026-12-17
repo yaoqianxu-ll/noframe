@@ -11,7 +11,7 @@
       </RouterLink>
 
       <nav class="desktop-nav" aria-label="主导航">
-        <template v-for="(item, index) in navItems" :key="item.path">
+        <template v-for="(item, index) in mainNavItems" :key="item.path">
           <a
             v-if="isExternal(item.path)"
             :href="item.path"
@@ -34,6 +34,45 @@
             {{ item.label }}
           </RouterLink>
         </template>
+
+        <div
+          v-if="exploreItems.length"
+          ref="exploreWrap"
+          class="nav-explore"
+          @mouseenter="onExploreEnter"
+          @mouseleave="onExploreLeave"
+        >
+          <button
+            type="button"
+            class="nav-link explore-trigger"
+            :class="{ active: exploreActive }"
+            aria-haspopup="menu"
+            :aria-expanded="exploreOpen"
+            @click.stop="onExploreClick"
+          >
+            <span class="nav-index">{{ formatIndex(mainNavItems.length + 1) }}</span>
+            探索
+            <ChevronDown :size="12" class="explore-chevron" :class="{ open: exploreOpen }" />
+          </button>
+          <Transition name="explore-menu">
+            <div v-if="exploreOpen" class="explore-menu" role="menu">
+              <RouterLink
+                v-for="(item, index) in exploreItems"
+                :key="item.path"
+                :to="item.path"
+                class="explore-item"
+                role="menuitem"
+                @click="exploreOpen = false"
+              >
+                <span class="explore-item-main">
+                  <NavIcon v-if="item.icon" :name="item.icon" :size="15" class="explore-icon" />
+                  {{ item.label }}
+                </span>
+                <span class="explore-item-index">{{ formatIndex(index + 1) }}</span>
+              </RouterLink>
+            </div>
+          </Transition>
+        </div>
       </nav>
 
       <div class="header-actions">
@@ -153,12 +192,8 @@
               <span>{{ formatIndex(navItems.length + 1) }}</span>
               搜索
             </RouterLink>
-            <RouterLink v-if="auth.isLoggedIn" to="/studio" class="mobile-link" @click="menuOpen = false">
-              <span>{{ formatIndex(navItems.length + 2) }}</span>
-              创作中心
-            </RouterLink>
             <RouterLink v-if="auth.isLoggedIn" to="/chat" class="mobile-link" @click="menuOpen = false">
-              <span>{{ formatIndex(navItems.length + 3) }}</span>
+              <span>{{ formatIndex(navItems.length + 2) }}</span>
               消息
               <span v-if="chat.unreadTotal > 0" class="mobile-unread">
                 {{ chat.unreadTotal > 99 ? '99+' : chat.unreadTotal }}
@@ -181,7 +216,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowUpRight, FileText, Menu, MessageSquare, Search, Settings, UserRound, Users, X } from 'lucide-vue-next'
+import { ArrowUpRight, ChevronDown, FileText, Menu, MessageSquare, Search, Settings, UserRound, Users, X } from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import NavIcon from '@/components/layout/NavIcon.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
@@ -201,7 +236,9 @@ const router = useRouter()
 const scrolled = ref(false)
 const menuOpen = ref(false)
 const avatarMenuOpen = ref(false)
+const exploreOpen = ref(false)
 const avatarWrap = ref<HTMLElement>()
+const exploreWrap = ref<HTMLElement>()
 const headerEl = ref<HTMLElement>()
 const mobileMenuTop = ref(76)
 
@@ -261,6 +298,7 @@ watch(
   () => route.path,
   () => {
     avatarMenuOpen.value = false
+    exploreOpen.value = false
     menuOpen.value = false
   },
 )
@@ -294,13 +332,41 @@ function onAvatarLeave() {
   if (supportsHover()) avatarMenuOpen.value = false
 }
 
+function onExploreEnter() {
+  if (supportsHover()) exploreOpen.value = true
+}
+
+function onExploreLeave() {
+  if (supportsHover()) exploreOpen.value = false
+}
+
+function onExploreClick() {
+  if (supportsHover()) {
+    exploreOpen.value = true
+  } else {
+    exploreOpen.value = !exploreOpen.value
+  }
+}
+
 function onDocumentClick(event: MouseEvent) {
   if (!avatarWrap.value?.contains(event.target as Node)) {
     avatarMenuOpen.value = false
   }
+  if (!exploreWrap.value?.contains(event.target as Node)) {
+    exploreOpen.value = false
+  }
 }
 
 const navItems = computed(() => site.navItems)
+const mainNavItems = computed(() =>
+  navItems.value.filter((item) => (item.groupName || 'main') === 'main'),
+)
+const exploreItems = computed(() =>
+  navItems.value.filter((item) => item.groupName === 'explore'),
+)
+const exploreActive = computed(() =>
+  exploreItems.value.some((item) => isActive(item.path)),
+)
 const profileLink = computed(() => (auth.user ? `/u/${auth.user.id}` : '/profile'))
 
 function isExternal(path: string) {
@@ -460,6 +526,88 @@ onBeforeUnmount(() => {
 .nav-icon {
   flex: none;
   color: rgb(var(--acid-rgb) / 0.75);
+}
+.nav-explore {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.explore-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+.explore-chevron {
+  margin-left: 2px;
+  color: rgb(var(--paper-rgb) / 0.4);
+  transition: transform 0.2s, color 0.2s;
+}
+.explore-chevron.open {
+  transform: rotate(180deg);
+  color: rgb(var(--acid-rgb));
+}
+.explore-menu {
+  position: absolute;
+  top: calc(100% + 20px);
+  left: 50%;
+  z-index: 70;
+  width: 208px;
+  padding: 8px;
+  transform: translateX(-50%);
+  background: rgb(var(--ink-rgb) / 0.98);
+  border: 1px solid rgb(var(--paper-rgb) / 0.16);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(16px);
+}
+.explore-menu::before {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: 0;
+  right: 0;
+  height: 22px;
+}
+.explore-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--paper-rgb) / 0.66);
+  transition: color 0.2s, background 0.2s;
+}
+.explore-item:hover {
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.explore-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.explore-icon {
+  color: rgb(var(--acid-rgb) / 0.7);
+}
+.explore-item-index {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  color: rgb(var(--paper-rgb) / 0.26);
+}
+.explore-menu-enter-active,
+.explore-menu-leave-active {
+  transition: opacity 0.16s, transform 0.16s;
+}
+.explore-menu-enter-from,
+.explore-menu-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -4px);
 }
 .header-actions {
   display: flex;

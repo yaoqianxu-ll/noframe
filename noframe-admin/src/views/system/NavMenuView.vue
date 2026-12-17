@@ -41,6 +41,15 @@
         <n-form-item label="导航图标">
           <IconPicker v-model="form.icon" />
         </n-form-item>
+        <n-form-item label="导航分组">
+          <n-select
+            v-model:value="form.groupName"
+            :options="[
+              { label: '主站导航', value: 'main' },
+              { label: '探索下拉', value: 'explore' },
+            ]"
+          />
+        </n-form-item>
         <div class="form-row">
           <n-form-item label="排序值">
             <n-input-number v-model:value="form.sort" :min="1" style="width: 100%" />
@@ -74,6 +83,7 @@ import {
   NInputNumber,
   NModal,
   NPopconfirm,
+  NSelect,
   NSpin,
   NSwitch,
   NTag,
@@ -99,7 +109,14 @@ const menus = ref<NavMenuVO[]>([])
 const modalVisible = ref(false)
 const editingId = ref<number | null>(null)
 
-const form = reactive({ label: '', path: '', icon: '', sort: 1, status: 1 })
+const form = reactive<{ label: string; path: string; icon: string; groupName: 'main' | 'explore'; sort: number; status: number }>({
+  label: '',
+  path: '',
+  icon: '',
+  groupName: 'main',
+  sort: 1,
+  status: 1,
+})
 
 const columns = computed<DataTableColumns<NavMenuVO>>(() => [
   {
@@ -137,6 +154,17 @@ const columns = computed<DataTableColumns<NavMenuVO>>(() => [
     key: 'label',
     width: 180,
     render: (row) => h('span', { class: 'menu-label' }, row.label),
+  },
+  {
+    title: '分组',
+    key: 'groupName',
+    width: 110,
+    render: (row) =>
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: row.groupName === 'explore' ? 'info' : 'success' },
+        { default: () => (row.groupName === 'explore' ? '探索' : '主站') },
+      ),
   },
   {
     title: '图标',
@@ -205,6 +233,7 @@ function openCreate() {
   form.label = ''
   form.path = ''
   form.icon = ''
+  form.groupName = 'main'
   form.sort = menus.value.length + 1
   form.status = 1
   modalVisible.value = true
@@ -215,6 +244,7 @@ function openEdit(row: NavMenuVO) {
   form.label = row.label
   form.path = row.path
   form.icon = row.icon || ''
+  form.groupName = row.groupName || 'main'
   form.sort = row.sort
   form.status = row.status
   modalVisible.value = true
@@ -233,7 +263,7 @@ async function save() {
   }
   saving.value = true
   try {
-    const payload = { label, path, icon: form.icon, sort: form.sort, status: form.status }
+    const payload = { label, path, icon: form.icon, groupName: form.groupName, sort: form.sort, status: form.status }
     if (editingId.value) {
       await updateNavMenu(editingId.value, payload)
     } else {

@@ -173,17 +173,18 @@ INSERT INTO `sys_banner` (`id`, `title`, `subtitle`, `image_url`, `mobile_image_
 -- ------------------------------------------------------------
 -- 前台导航菜单
 -- ------------------------------------------------------------
-INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
-    ('文章', '/journal', 'carbon:book', 1, 1),
-    ('作品', '/works', 'carbon:portfolio', 2, 1),
-    ('实验室', '/lab', 'carbon:chemistry', 3, 1),
-    ('笔记', '/notes', 'carbon:notebook', 4, 1),
-    ('创作中心', '/studio', 'carbon:pen', 5, 1),
-    ('关于', '/about', 'carbon:user', 6, 1),
-    ('留言板', '/guestbook', 'carbon:message-queue', 7, 1),
-    ('专栏', '/series', 'carbon:catalog', 8, 1),
-    ('相册', '/gallery', 'carbon:image', 9, 1),
-    ('友链', '/links', 'carbon:link', 10, 1);
+INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `group_name`, `sort`, `status`) VALUES
+    ('文章', '/journal', 'carbon:book', 'main', 1, 1),
+    ('作品', '/works', 'carbon:portfolio', 'main', 2, 1),
+    ('实验室', '/lab', 'carbon:chemistry', 'main', 3, 1),
+    ('笔记', '/notes', 'carbon:notebook', 'main', 4, 1),
+    ('创作中心', '/studio', 'carbon:pen', 'main', 5, 1),
+    ('关于', '/about', 'carbon:user', 'main', 6, 1),
+    ('专栏', '/series', 'carbon:catalog', 'explore', 7, 1),
+    ('相册', '/gallery', 'carbon:image', 'explore', 8, 1),
+    ('留言板', '/guestbook', 'carbon:message-queue', 'explore', 9, 1),
+    ('友链', '/links', 'carbon:link', 'explore', 10, 1),
+    ('归档', '/archive', 'carbon:archive', 'explore', 11, 1);
 
 -- ------------------------------------------------------------
 -- 管理端（后台）菜单，与前台导航完全独立

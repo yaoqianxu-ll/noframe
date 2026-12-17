@@ -98,6 +98,8 @@ public class NavMenuService {
         menu.setLabel(request.getLabel().trim());
         menu.setPath(request.getPath().trim());
         menu.setIcon(request.getIcon() == null ? "" : request.getIcon().trim());
+        menu.setGroupName(request.getGroupName() == null || request.getGroupName().isBlank()
+                ? "main" : request.getGroupName().trim());
         if (request.getSort() != null) {
             menu.setSort(request.getSort());
         }
@@ -112,6 +114,7 @@ public class NavMenuService {
         vo.setLabel(menu.getLabel());
         vo.setPath(menu.getPath());
         vo.setIcon(menu.getIcon());
+        vo.setGroupName(menu.getGroupName());
         vo.setSort(menu.getSort());
         vo.setStatus(menu.getStatus());
         vo.setCreateTime(menu.getCreateTime());

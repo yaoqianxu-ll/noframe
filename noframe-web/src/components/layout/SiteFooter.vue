@@ -89,9 +89,8 @@ import { useSiteStore } from '@/stores/site'
 const site = useSiteStore()
 const navItems = computed(() => site.navItems)
 
-// 页脚只保留顶部导航没有的次级入口，避免 Sitemap 重复且过长
+// 页脚承载「探索」次级入口与工具页，避免顶部导航过载
 const secondaryLinks = [
-  { label: 'Archive · 归档', path: '/archive', external: false },
   { label: 'Search', path: '/search', external: false },
   { label: 'Ask AI', path: '/ask', external: false },
   { label: 'Stats', path: '/stats', external: false },
@@ -101,8 +100,12 @@ const secondaryLinks = [
 ]
 
 const footerLinks = computed(() => {
-  const navPaths = new Set(navItems.value.map((item) => item.path))
-  return secondaryLinks.filter((item) => !navPaths.has(item.path))
+  const exploreLinks = navItems.value
+    .filter((item) => item.groupName === 'explore')
+    .map((item) => ({ label: item.label, path: item.path, external: !item.path.startsWith('/') }))
+  const seen = new Set(exploreLinks.map((item) => item.path))
+  const extras = secondaryLinks.filter((item) => !seen.has(item.path))
+  return [...exploreLinks, ...extras]
 })
 </script>
 

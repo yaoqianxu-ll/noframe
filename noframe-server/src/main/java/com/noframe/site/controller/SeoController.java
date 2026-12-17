@@ -4,12 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.config.NoframeProperties;
+import com.noframe.gallery.entity.BlogAlbum;
+import com.noframe.gallery.mapper.BlogAlbumMapper;
 import com.noframe.laboratory.entity.BlogLab;
 import com.noframe.laboratory.mapper.BlogLabMapper;
 import com.noframe.note.entity.BlogNote;
 import com.noframe.note.mapper.BlogNoteMapper;
 import com.noframe.project.entity.BlogProject;
 import com.noframe.project.mapper.BlogProjectMapper;
+import com.noframe.series.entity.BlogSeries;
+import com.noframe.series.mapper.BlogSeriesMapper;
 import com.noframe.site.service.SiteConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -37,6 +41,8 @@ public class SeoController {
     private final BlogProjectMapper projectMapper;
     private final BlogLabMapper labMapper;
     private final BlogNoteMapper noteMapper;
+    private final BlogSeriesMapper seriesMapper;
+    private final BlogAlbumMapper albumMapper;
 
     @GetMapping(value = "/robots.txt", produces = "text/plain;charset=UTF-8")
     public String robots() {
@@ -65,6 +71,11 @@ public class SeoController {
         appendUrl(xml, domain + "/works", null, "0.8", "weekly");
         appendUrl(xml, domain + "/lab", null, "0.8", "weekly");
         appendUrl(xml, domain + "/notes", null, "0.8", "weekly");
+        appendUrl(xml, domain + "/series", null, "0.7", "weekly");
+        appendUrl(xml, domain + "/gallery", null, "0.7", "weekly");
+        appendUrl(xml, domain + "/archive", null, "0.5", "monthly");
+        appendUrl(xml, domain + "/guestbook", null, "0.4", "monthly");
+        appendUrl(xml, domain + "/links", null, "0.5", "monthly");
         appendUrl(xml, domain + "/about", null, "0.6", "monthly");
         appendUrl(xml, domain + "/stats", null, "0.6", "weekly");
         appendUrl(xml, domain + "/now", null, "0.6", "weekly");
@@ -100,6 +111,22 @@ public class SeoController {
         for (BlogNote note : notes) {
             appendUrl(xml, domain + "/notes/" + escape(note.getSlug()),
                     note.getUpdateTime(), "0.6", "monthly");
+        }
+
+        List<BlogSeries> seriesList = seriesMapper.selectList(new LambdaQueryWrapper<BlogSeries>()
+                .eq(BlogSeries::getStatus, 1)
+                .select(BlogSeries::getSlug, BlogSeries::getUpdateTime));
+        for (BlogSeries series : seriesList) {
+            appendUrl(xml, domain + "/series/" + escape(series.getSlug()),
+                    series.getUpdateTime(), "0.6", "monthly");
+        }
+
+        List<BlogAlbum> albums = albumMapper.selectList(new LambdaQueryWrapper<BlogAlbum>()
+                .eq(BlogAlbum::getStatus, 1)
+                .select(BlogAlbum::getSlug, BlogAlbum::getUpdateTime));
+        for (BlogAlbum album : albums) {
+            appendUrl(xml, domain + "/gallery/" + escape(album.getSlug()),
+                    album.getUpdateTime(), "0.6", "monthly");
         }
 
         xml.append("</urlset>\n");

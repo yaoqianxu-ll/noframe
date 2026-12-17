@@ -15,6 +15,9 @@
  *   dist/journal/index.html
  *   dist/journal/<slug>/index.html
  *   ...作品 / 实验室 / 笔记详情
+ *   dist/series/index.html、dist/series/<slug>/index.html（专栏列表与详情）
+ *   dist/gallery/index.html、dist/gallery/<slug>/index.html（相册列表与相册详情）
+ *   dist/archive/index.html、dist/guestbook/index.html、dist/links/index.html（归档 / 留言板 / 友链）
  */
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
@@ -109,18 +112,38 @@ async function apiData(pathname) {
 }
 
 async function collectRoutes() {
-  const staticRoutes = ['/', '/journal', '/works', '/lab', '/notes', '/tools', '/about', '/stats', '/now']
-  const [articles, projects, labs, notes] = await Promise.all([
+  const staticRoutes = [
+    '/',
+    '/journal',
+    '/works',
+    '/lab',
+    '/notes',
+    '/series',
+    '/gallery',
+    '/archive',
+    '/guestbook',
+    '/links',
+    '/tools',
+    '/about',
+    '/stats',
+    '/now',
+  ]
+  const [articles, projects, labs, notes, series, albums] = await Promise.all([
     apiData('/articles?page=1&pageSize=100'),
     apiData('/projects?page=1&pageSize=100'),
     apiData('/labs?page=1&pageSize=100'),
     apiData('/notes?page=1&pageSize=100'),
+    // 专栏 / 相册接口返回 Result<List>，data 直接是数组（非分页结构）
+    apiData('/series?page=1&pageSize=100'),
+    apiData('/gallery?page=1&pageSize=100'),
   ])
   const routes = [...staticRoutes]
   articles.records.forEach((item) => routes.push(`/journal/${item.slug}`))
   projects.records.forEach((item) => routes.push(`/works/${item.slug}`))
   labs.records.forEach((item) => routes.push(`/lab/${item.slug}`))
   notes.records.forEach((item) => routes.push(`/notes/${item.slug}`))
+  series.forEach((item) => routes.push(`/series/${item.slug}`))
+  albums.forEach((item) => routes.push(`/gallery/${item.slug}`))
   return Array.from(new Set(routes))
 }
 
