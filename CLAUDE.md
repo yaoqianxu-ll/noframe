@@ -58,6 +58,7 @@ cd deploy && cp .env.example .env && docker compose --env-file .env up -d --buil
 - `docs/search-plan.md`：全站全文检索（Easy-Es）
 - `docs/ai-rag-plan.md`：语义检索与站内 RAG
 - `docs/ai-agent-plan.md`：写作 / 整理 Agent（预览确认、工具调用、审计）
+- `docs/lab-playground-plan.md`：实验室可玩化（沙箱运行、参数/日志、文章嵌入、访客工具集）
 - `docs/seo-plan.md`：SEO / 预渲染
 - `docs/deployment-guide.md`：部署
 - `docs/security-checklist.md`：上线检查

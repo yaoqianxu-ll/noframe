@@ -8,6 +8,7 @@
         <div class="hero-side">
           <p>这里是实验场。动画、交互、图形与那些没有名字的想法。</p>
           <span class="count">{{ labs.length }} EXPERIMENTS</span>
+          <RouterLink to="/tools" class="tools-entry">TOOLKIT / 访客小工具 →</RouterLink>
         </div>
       </div>
     </section>
@@ -127,6 +128,17 @@ onMounted(async () => {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 10px;
   letter-spacing: 0.2em;
+  color: rgb(var(--acid-rgb));
+}
+.tools-entry {
+  display: inline-block;
+  margin-top: 14px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: rgb(var(--paper-rgb) / 0.5);
+}
+.tools-entry:hover {
   color: rgb(var(--acid-rgb));
 }
 .lab-toolbar {

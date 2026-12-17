@@ -81,6 +81,41 @@ export interface ProjectVO {
   updateTime: string
 }
 
+export type LabRuntime = 'EXTERNAL' | 'HTML' | 'WASM'
+
+export interface LabDemoParam {
+  key: string
+  label: string
+  type: 'range' | 'number' | 'text' | 'select' | 'checkbox' | 'color'
+  defaultValue?: unknown
+  min?: number | null
+  max?: number | null
+  step?: number | null
+  options?: string[] | null
+}
+
+export interface LabDemoConfig {
+  execution?: 'worker' | 'main'
+  html?: string
+  css?: string
+  js?: string
+  wasmUrl?: string
+  dependencies?: string[]
+  params?: LabDemoParam[]
+  height?: number
+  timeoutMs?: number
+}
+
+export interface LabDemoVO {
+  id: number
+  slug: string
+  title: string
+  summary: string
+  runtime: LabRuntime
+  demo: LabDemoConfig | null
+  updateTime?: string
+}
+
 export interface LabVO {
   id: number
   title: string
@@ -91,6 +126,8 @@ export interface LabVO {
   category: string
   techStack: string[]
   demoUrl: string
+  runtime: LabRuntime
+  demo?: LabDemoConfig | null
   status: number
   sort: number
   viewCount: number
@@ -267,6 +304,10 @@ export function pageLabs(params: { page?: number; pageSize?: number; category?: 
 
 export function getLabBySlug(slug: string) {
   return request<LabVO>({ url: `/labs/slug/${slug}` })
+}
+
+export function getLabDemo(slug: string) {
+  return request<LabDemoVO>({ url: `/labs/slug/${slug}/demo` })
 }
 
 export function pageNotes(params: { page?: number; pageSize?: number; categoryId?: number; keyword?: string } = {}) {

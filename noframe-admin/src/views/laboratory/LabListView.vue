@@ -71,6 +71,58 @@
           <n-form-item label="状态">
             <n-switch :value="form.status === 1" @update:value="(v: boolean) => (form.status = v ? 1 : 0)" />
           </n-form-item>
+          <n-form-item label="运行方式" class="span-2">
+            <n-select v-model:value="form.runtime" :options="runtimeOptions" />
+          </n-form-item>
+          <template v-if="form.runtime !== 'EXTERNAL'">
+            <n-form-item label="执行方式" class="span-2">
+              <n-select v-model:value="demoForm.execution" :options="executionOptions" />
+            </n-form-item>
+            <n-form-item label="CDN 依赖（白名单）" class="span-2">
+              <n-select
+                v-model:value="demoForm.dependencies"
+                multiple
+                :options="dependencyOptions"
+                placeholder="可多选；实验代码运行在 sandbox iframe 中"
+              />
+            </n-form-item>
+            <n-form-item label="预览高度（px）">
+              <n-input-number v-model:value="demoForm.height" :min="220" :max="760" style="width: 100%" />
+            </n-form-item>
+            <n-form-item label="超时（毫秒）">
+              <n-input-number v-model:value="demoForm.timeoutMs" :min="1000" :max="15000" :step="500" style="width: 100%" />
+            </n-form-item>
+            <template v-if="form.runtime === 'HTML'">
+              <n-form-item label="HTML" class="span-2">
+                <n-input v-model:value="demoForm.html" type="textarea" :autosize="{ minRows: 5, maxRows: 12 }" placeholder="div#root" />
+              </n-form-item>
+              <n-form-item label="CSS" class="span-2">
+                <n-input v-model:value="demoForm.css" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" />
+              </n-form-item>
+              <n-form-item label="JavaScript" class="span-2">
+                <n-input v-model:value="demoForm.js" type="textarea" :autosize="{ minRows: 6, maxRows: 14 }" placeholder="console.log(window.__LAB_PARAMS__)" />
+              </n-form-item>
+            </template>
+            <template v-else>
+              <n-form-item label="WASM 文件地址" class="span-2">
+                <n-input v-model:value="demoForm.wasmUrl" placeholder="https://.../demo.wasm" />
+              </n-form-item>
+              <n-form-item label="JavaScript 胶水代码" class="span-2">
+                <n-input v-model:value="demoForm.js" type="textarea" :autosize="{ minRows: 6, maxRows: 14 }" placeholder="const instance = await window.__LAB_WASM_READY__" />
+              </n-form-item>
+            </template>
+            <n-form-item label="参数面板 JSON（可选）" class="span-2">
+              <n-input
+                v-model:value="demoForm.paramsJson"
+                type="textarea"
+                :autosize="{ minRows: 4, maxRows: 10 }"
+                placeholder='[{"key":"size","label":"尺寸","type":"range","defaultValue":120,"min":40,"max":240,"step":10}]'
+              />
+            </n-form-item>
+            <div class="demo-hint span-2">
+              代码在浏览器 sandbox iframe 中执行，不接触站点 Cookie / localStorage；依赖仅允许上表 CDN，实验超时或心跳丢失会被强制卸载。
+            </div>
+          </template>
           <n-form-item label="技术说明（Markdown）" class="span-2">
             <n-input v-model:value="form.content" type="textarea" :autosize="{ minRows: 8, maxRows: 16 }" />
           </n-form-item>
@@ -100,6 +152,7 @@ import {
   NInputNumber,
   NModal,
   NPopconfirm,
+  NSelect,
   NSwitch,
   NTag,
   useMessage,
@@ -114,7 +167,9 @@ import {
   pageLabs,
   updateLab,
   updateLabStatus,
+  type LabDemoConfig,
   type LabPayload,
+  type LabRuntime,
   type LabVO,
 } from '@/api/content'
 
@@ -171,9 +226,41 @@ const form = reactive<LabPayload>({
   category: '',
   techStack: [],
   demoUrl: '',
+  runtime: 'EXTERNAL' as LabRuntime,
   status: 0,
   sort: 0,
 })
+
+const demoForm = reactive({
+  execution: 'worker' as 'worker' | 'main',
+  html: '',
+  css: '',
+  js: '',
+  wasmUrl: '',
+  dependencies: [] as string[],
+  paramsJson: '[]',
+  height: 360,
+  timeoutMs: 5000,
+})
+
+const executionOptions = [
+  { label: 'Worker 独立线程（推荐，支持 Canvas / WASM，不会卡住页面）', value: 'worker' },
+  { label: 'iframe 主线程（可操作 DOM，仅用于可信代码）', value: 'main' },
+]
+
+const runtimeOptions = [
+  { label: '外部链接（仅跳转）', value: 'EXTERNAL' },
+  { label: 'HTML / JS 沙箱（iframe）', value: 'HTML' },
+  { label: 'WebAssembly + JS 胶水', value: 'WASM' },
+]
+
+const dependencyOptions = [
+  { label: 'p5.js', value: 'p5' },
+  { label: 'three.js', value: 'three' },
+  { label: 'D3.js', value: 'd3' },
+  { label: 'Chart.js', value: 'chartjs' },
+  { label: 'Matter.js', value: 'matter' },
+]
 
 function resetForm() {
   Object.assign(form, {
@@ -185,8 +272,20 @@ function resetForm() {
     category: '',
     techStack: [],
     demoUrl: '',
+    runtime: 'EXTERNAL' as LabRuntime,
     status: 0,
     sort: 0,
+  })
+  Object.assign(demoForm, {
+    execution: 'worker' as 'worker' | 'main',
+    html: '',
+    css: '',
+    js: '',
+    wasmUrl: '',
+    dependencies: [],
+    paramsJson: '[]',
+    height: 360,
+    timeoutMs: 5000,
   })
 }
 
@@ -208,16 +307,61 @@ async function openEdit(row: LabVO) {
     category: row.category,
     techStack: row.techStack || [],
     demoUrl: row.demoUrl,
+    runtime: (row.runtime || 'EXTERNAL') as LabRuntime,
     status: row.status,
     sort: row.sort,
   })
   try {
     const detail = await getLab(row.id)
     form.content = detail.content || ''
+    form.runtime = (detail.runtime || 'EXTERNAL') as LabRuntime
+    applyDemo(detail.demo)
   } catch {
     // 保持列表数据
   }
   modalVisible.value = true
+}
+
+function applyDemo(demo?: LabDemoConfig | null) {
+  Object.assign(demoForm, {
+    execution: (demo?.execution === 'main' ? 'main' : 'worker') as 'worker' | 'main',
+    html: demo?.html || '',
+    css: demo?.css || '',
+    js: demo?.js || '',
+    wasmUrl: demo?.wasmUrl || '',
+    dependencies: demo?.dependencies || [],
+    paramsJson: JSON.stringify(demo?.params || [], null, 2),
+    height: demo?.height || 360,
+    timeoutMs: demo?.timeoutMs || 5000,
+  })
+}
+
+function buildDemo(): LabDemoConfig | null {
+  if (form.runtime === 'EXTERNAL') {
+    return null
+  }
+  let params: unknown = []
+  if (demoForm.paramsJson.trim()) {
+    try {
+      params = JSON.parse(demoForm.paramsJson)
+    } catch {
+      throw new Error('参数面板 JSON 格式不正确')
+    }
+    if (!Array.isArray(params)) {
+      throw new Error('参数面板必须是 JSON 数组')
+    }
+  }
+  return {
+    execution: demoForm.execution,
+    html: demoForm.html,
+    css: demoForm.css,
+    js: demoForm.js,
+    wasmUrl: demoForm.wasmUrl,
+    dependencies: [...demoForm.dependencies],
+    params: params as LabDemoConfig['params'],
+    height: demoForm.height,
+    timeoutMs: demoForm.timeoutMs,
+  }
 }
 
 async function save() {
@@ -225,12 +369,20 @@ async function save() {
     message.error('请填写实验名称')
     return
   }
+  let demo: LabDemoConfig | null = null
+  try {
+    demo = buildDemo()
+  } catch (e) {
+    message.error((e as Error).message)
+    return
+  }
   saving.value = true
   try {
+    const payload = { ...form, demo }
     if (editingId.value) {
-      await updateLab(editingId.value, { ...form })
+      await updateLab(editingId.value, payload)
     } else {
-      await createLab({ ...form })
+      await createLab(payload)
     }
     message.success('实验已保存')
     modalVisible.value = false
@@ -259,6 +411,16 @@ async function remove(row: LabVO) {
     await load()
   } catch (e) {
     message.error((e as Error).message)
+  }
+}
+
+async function copyEmbedCode(row: LabVO) {
+  const code = `@lab(${row.slug})`
+  try {
+    await navigator.clipboard.writeText(code)
+    message.success(`嵌入代码已复制：${code}`)
+  } catch {
+    message.error(`复制失败，请手动复制：${code}`)
   }
 }
 
@@ -298,6 +460,17 @@ const columns: DataTableColumns<LabVO> = [
       (row.techStack || []).map((tech) => h(NTag, { size: 'tiny', bordered: false }, { default: () => tech }))),
   },
   {
+    title: '运行',
+    key: 'runtime',
+    width: 100,
+    render: (row) =>
+      h(NTag, {
+        size: 'small',
+        bordered: false,
+        type: row.runtime === 'EXTERNAL' ? 'default' : 'success',
+      }, { default: () => row.runtime === 'HTML' ? 'HTML 沙箱' : row.runtime === 'WASM' ? 'WASM' : '外链' }),
+  },
+  {
     title: '发布',
     key: 'status',
     width: 80,
@@ -310,10 +483,11 @@ const columns: DataTableColumns<LabVO> = [
   {
     title: '操作',
     key: 'actions',
-    width: 140,
+    width: 210,
     render: (row) =>
       h('div', { style: 'display:flex;gap:4px' }, [
         h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openEdit(row) }, { default: () => '编辑' }),
+        h(NButton, { size: 'tiny', quaternary: true, onClick: () => copyEmbedCode(row) }, { default: () => '嵌入码' }),
         h(NPopconfirm, { onPositiveClick: () => remove(row) }, {
           trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, { default: () => '删除' }),
           default: () => '确定删除该实验？',
@@ -343,6 +517,15 @@ onMounted(() => load())
 }
 .span-2 {
   grid-column: span 2;
+}
+.demo-hint {
+  margin: -6px 0 14px;
+  padding: 10px 12px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--a-muted-2);
+  border-left: 2px solid var(--a-primary);
+  background: var(--a-fill-soft);
 }
 .modal-footer {
   display: flex;

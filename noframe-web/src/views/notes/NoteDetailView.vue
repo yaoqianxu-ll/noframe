@@ -53,7 +53,7 @@
 
       <div class="container-nf note-layout">
         <div class="note-main">
-          <div class="note-content prose-noframe" v-html="html" @click="onContentClick" />
+          <div ref="contentEl" class="note-content prose-noframe" v-html="html" @click="onContentClick" />
           <section v-if="backlinks.length" class="note-backlinks">
             <p class="backlinks-title">BACKLINKS · 被引用</p>
             <RouterLink
@@ -94,6 +94,7 @@ import {
   type NoteVO,
 } from '@/api/content'
 import { useMarkdown } from '@/composables/useMarkdown'
+import { useLabEmbeds } from '@/composables/useLabEmbeds'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/lib/utils'
 import { getOfflineItem } from '@/utils/offline'
@@ -110,6 +111,8 @@ const contentRef = computed(() => note.value?.content)
 const wikiLinks = computed<NoteLinkVO[] | undefined>(() => links.value?.outgoing ?? note.value?.wikiLinks)
 const backlinks = computed(() => links.value?.backlinks ?? [])
 const { html, toc } = useMarkdown(contentRef, { wikiLinks })
+const contentEl = ref<HTMLElement | null>(null)
+useLabEmbeds(contentEl, html)
 
 useSeo(() => {
   const data = note.value

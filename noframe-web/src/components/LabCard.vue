@@ -9,6 +9,7 @@
     <div class="lab-body">
       <div class="lab-meta">
         <span>{{ lab.category || 'EXPERIMENT' }}</span>
+        <span v-if="lab.runtime && lab.runtime !== 'EXTERNAL'" class="lab-live">INTERACTIVE</span>
         <span>{{ lab.viewCount }} views</span>
       </div>
       <h3>{{ lab.title }}</h3>
@@ -124,6 +125,12 @@ defineProps<{ lab: LabVO; index: number }>()
 }
 .lab-meta span:first-child {
   color: rgb(var(--acid-rgb) / 0.85);
+}
+.lab-meta .lab-live {
+  color: rgb(var(--ember-rgb));
+}
+.lab-meta span:last-child {
+  margin-left: auto;
 }
 .lab-body h3 {
   margin: 12px 0 8px;

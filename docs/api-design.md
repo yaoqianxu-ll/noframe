@@ -70,6 +70,7 @@
 | GET | `/api/v1/projects/slug/{slug}` | 作品详情 |
 | GET | `/api/v1/labs` | 实验室分页 |
 | GET | `/api/v1/labs/slug/{slug}` | 实验室详情 |
+| GET | `/api/v1/labs/slug/{slug}/demo` | 已发布实验的可玩化配置（sandbox 运行用） |
 | GET | `/api/v1/notes` | 笔记分页；`categoryId/keyword` |
 | GET | `/api/v1/notes/slug/{slug}` | 笔记详情（含 `wikiLinks` 双向链接渲染映射） |
 | GET | `/api/v1/notes/slug/{slug}/links` | 笔记出链、反链与未解析链接 |

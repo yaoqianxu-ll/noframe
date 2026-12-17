@@ -34,10 +34,10 @@
               <span v-for="tech in lab.techStack" :key="tech">{{ tech }}</span>
             </div>
             <a v-if="lab.demoUrl" :href="lab.demoUrl" target="_blank" rel="noopener noreferrer" class="demo-link">
-              打开在线演示
+              打开外部演示
               <ArrowUpRight :size="16" />
             </a>
-            <p v-else class="no-demo">该实验暂未开放在线演示</p>
+            <p v-else-if="lab.runtime === 'EXTERNAL'" class="no-demo">该实验暂未开放在线演示</p>
           </div>
           <div class="hero-cover">
             <img v-if="lab.cover" :src="lab.cover" :alt="lab.title" />
@@ -46,6 +46,16 @@
           </div>
         </div>
       </header>
+
+      <section v-if="lab.runtime !== 'EXTERNAL' && lab.demo" class="container-nf playground-section">
+        <LabPlayground
+          :slug="lab.slug"
+          :title="lab.title"
+          :summary="lab.summary"
+          :runtime="lab.runtime"
+          :demo="lab.demo"
+        />
+      </section>
 
       <div class="container-nf content-layout">
         <div class="lab-content prose-noframe" v-html="html" />
@@ -69,6 +79,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, ArrowUpRight } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import { getLabBySlug, type LabVO } from '@/api/content'
+import LabPlayground from '@/components/lab/LabPlayground.vue'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/lib/utils'
@@ -116,6 +127,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.playground-section {
+  padding-bottom: 40px;
+}
 .loading {
   padding-top: 80px;
 }

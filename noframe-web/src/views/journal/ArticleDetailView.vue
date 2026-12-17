@@ -230,6 +230,7 @@ import {
 } from '@/api/interaction'
 import { useAuthStore } from '@/stores/auth'
 import { useMarkdown } from '@/composables/useMarkdown'
+import { useLabEmbeds } from '@/composables/useLabEmbeds'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
@@ -260,6 +261,7 @@ const editorCollaborators = computed(() => collaborators.value.filter((person) =
 const contentRef = computed(() => article.value?.content)
 const contentEl = ref<HTMLElement | null>(null)
 const { html, toc } = useMarkdown(contentRef)
+useLabEmbeds(contentEl, html)
 
 watch(html, async () => {
   await nextTick()

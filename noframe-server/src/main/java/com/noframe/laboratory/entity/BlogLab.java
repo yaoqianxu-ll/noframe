@@ -29,6 +29,12 @@ public class BlogLab extends BaseEntity {
 
     private String demoUrl;
 
+    /** EXTERNAL / HTML / WASM */
+    private String runtime;
+
+    /** 可玩化配置 JSON：代码、依赖、参数、超时等 */
+    private String demoConfig;
+
     /** 0 草稿，1 已发布 */
     private Integer status;
 

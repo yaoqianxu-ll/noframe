@@ -54,7 +54,7 @@
 | `blog_article_tag` | 文章-标签 | `uk(article_id, tag_id)` |
 | `blog_project` | 作品 | `uk_slug`、`idx_status_sort` |
 | `blog_project_tag` | 作品-标签 | `uk(project_id, tag_id)` |
-| `blog_lab` | 实验室项目 | `uk_slug`、`idx_status_sort` |
+| `blog_lab` | 实验室项目（`runtime`：EXTERNAL / HTML / WASM；`demo_config` 存沙箱代码、依赖、参数与超时） | `uk_slug`、`idx_status_sort` |
 | `blog_note` | 笔记 | `uk_slug`、`idx_status_publish_time`、`idx_category_id` |
 | `blog_note_tag` | 笔记-标签 | `uk(note_id, tag_id)` |
 | `blog_note_link` | 笔记双向链接（`[[目标]]` 引用） | `idx_source`、`idx_target`、`idx_raw_target` |

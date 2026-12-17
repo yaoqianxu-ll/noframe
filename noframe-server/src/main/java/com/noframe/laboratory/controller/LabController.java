@@ -3,6 +3,7 @@ package com.noframe.laboratory.controller;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.Result;
 import com.noframe.laboratory.service.LabService;
+import com.noframe.laboratory.vo.LabDemoVO;
 import com.noframe.laboratory.vo.LabVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,5 +42,11 @@ public class LabController {
     @Operation(summary = "按 Slug 获取实验室项目详情")
     public Result<LabVO> detail(@PathVariable String slug) {
         return Result.ok(labService.publicDetailBySlug(slug));
+    }
+
+    @GetMapping("/slug/{slug}/demo")
+    @Operation(summary = "按 Slug 获取可玩化演示配置（仅已发布）")
+    public Result<LabDemoVO> demo(@PathVariable String slug) {
+        return Result.ok(labService.publicDemoBySlug(slug));
     }
 }

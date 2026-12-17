@@ -1,5 +1,6 @@
 package com.noframe.laboratory.vo;
 
+import com.noframe.laboratory.dto.LabDemoConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -30,6 +31,12 @@ public class LabVO {
     private List<String> techStack;
 
     private String demoUrl;
+
+    /** EXTERNAL / HTML / WASM */
+    private String runtime;
+
+    /** 仅在详情 / 后台编辑时返回 */
+    private LabDemoConfig demo;
 
     private Integer status;
 

@@ -109,7 +109,7 @@ async function apiData(pathname) {
 }
 
 async function collectRoutes() {
-  const staticRoutes = ['/', '/journal', '/works', '/lab', '/notes', '/about', '/stats', '/now']
+  const staticRoutes = ['/', '/journal', '/works', '/lab', '/notes', '/tools', '/about', '/stats', '/now']
   const [articles, projects, labs, notes] = await Promise.all([
     apiData('/articles?page=1&pageSize=100'),
     apiData('/projects?page=1&pageSize=100'),

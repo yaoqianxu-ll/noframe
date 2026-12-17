@@ -82,6 +82,7 @@ function createMarked(feature: MarkdownFeatures, wikiLinks?: Map<string, NoteLin
   if (wikiLinks) {
     instance.use({ extensions: [createWikiLinkExtension(wikiLinks)] })
   }
+  instance.use({ extensions: [createLabEmbedExtension()] })
   if (feature.katex) {
     instance.use(markedKatex({
       throwOnError: false,
@@ -182,6 +183,44 @@ function slugifyHeading(text: string): string {
     .replace(/[^\w一-龥\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
+}
+
+interface LabEmbedToken extends Tokens.Generic {
+  slug: string
+}
+
+/**
+ * 交互实验嵌入：@lab(slug)
+ * 渲染为占位槽，页面挂载后由 useLabEmbeds 替换为 sandbox iframe 组件。
+ */
+function createLabEmbedExtension(): TokenizerAndRendererExtension {
+  return {
+    name: 'labEmbed',
+    level: 'inline',
+    start(src: string) {
+      const index = src.indexOf('@lab(')
+      return index < 0 ? undefined : index
+    },
+    tokenizer(src: string) {
+      const match = /^@lab\(([a-z0-9][a-z0-9-]{0,199})\)/.exec(src)
+      if (!match) {
+        return undefined
+      }
+      const token: LabEmbedToken = {
+        type: 'labEmbed',
+        raw: match[0],
+        slug: match[1],
+      }
+      return token
+    },
+    renderer(token: Tokens.Generic) {
+      const lab = token as LabEmbedToken
+      const slug = escapeHtml(lab.slug)
+      return `<div class="lab-embed-slot" data-lab-slug="${slug}">`
+        + `<a class="lab-embed-fallback" href="/lab/${encodeURIComponent(lab.slug)}">打开交互实验：${slug} →</a>`
+        + '</div>'
+    },
+  }
 }
 
 const PURIFY_CONFIG = {

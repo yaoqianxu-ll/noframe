@@ -41,6 +41,13 @@ public class LabRequest {
     @Size(max = 500, message = "演示地址过长")
     private String demoUrl;
 
+    /** EXTERNAL / HTML / WASM */
+    @Size(max = 20, message = "运行方式不正确")
+    private String runtime;
+
+    /** HTML / WASM 模式的可玩化配置 */
+    private LabDemoConfig demo;
+
     @Min(value = 0, message = "状态值不正确")
     @Max(value = 1, message = "状态值不正确")
     private Integer status = 0;
