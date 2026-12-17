@@ -25,6 +25,8 @@ import com.noframe.auth.vo.TwoFactorRecoverySendVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.mq.AdminReviewMailEvent;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.user.entity.SysRole;
 import com.noframe.user.entity.SysUser;
@@ -57,6 +59,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TwoFactorService twoFactorService;
     private final AdminNotificationService adminNotificationService;
+    private final AdminReviewMailEventPublisher adminReviewMailEventPublisher;
 
     @Transactional
     public LoginVO register(RegisterRequest request, String ip, String userAgent) {
@@ -346,9 +349,11 @@ public class AuthService {
         }
         String displayName = user.getNickname() == null || user.getNickname().isBlank()
                 ? user.getUsername() : user.getNickname();
-        adminNotificationService.notifyAdmins("AVATAR_REVIEW", "头像待审核",
-                "用户「" + displayName + "」提交了新头像，等待审核",
+        String noticeContent = "用户「" + displayName + "」提交了新头像，等待审核";
+        adminNotificationService.notifyAdmins("AVATAR_REVIEW", "头像待审核", noticeContent,
                 "AVATAR", userId, "/users/avatar-reviews");
+        adminReviewMailEventPublisher.publish(new AdminReviewMailEvent("AVATAR_REVIEW", "头像待审核",
+                noticeContent, "/users/avatar-reviews"));
         return buildUserVO(user);
     }
 

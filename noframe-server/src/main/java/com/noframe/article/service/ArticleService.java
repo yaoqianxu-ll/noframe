@@ -15,6 +15,7 @@ import com.noframe.article.mapper.BlogArticleCollaboratorMapper;
 import com.noframe.article.mapper.BlogArticleInviteMapper;
 import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.article.mapper.BlogArticleTagMapper;
+import com.noframe.article.vo.AdjacentArticlesVO;
 import com.noframe.article.vo.ArticleVO;
 import com.noframe.category.entity.BlogCategory;
 import com.noframe.category.mapper.BlogCategoryMapper;
@@ -22,10 +23,14 @@ import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
 import com.noframe.common.util.SlugUtils;
+import com.noframe.notification.mq.AdminReviewMailEvent;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.search.enums.SearchContentType;
 import com.noframe.search.service.SearchIndexService;
+import com.noframe.series.entity.BlogSeries;
+import com.noframe.series.mapper.BlogSeriesMapper;
 import com.noframe.tag.entity.BlogTag;
 import com.noframe.tag.mapper.BlogTagMapper;
 import com.noframe.tag.vo.TagVO;
@@ -36,6 +41,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -64,6 +71,8 @@ public class ArticleService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserLocationService userLocationService;
     private final ArticleVersionService versionService;
+    private final BlogSeriesMapper seriesMapper;
+    private final AdminReviewMailEventPublisher adminReviewMailEventPublisher;
 
     public PageResult<ArticleVO> pagePublic(long page, long pageSize, Long categoryId, Long tagId,
                                             String keyword, Boolean recommend) {
@@ -674,9 +683,22 @@ public class ArticleService {
             submitterName = StringUtils.hasText(submitter.getNickname())
                     ? submitter.getNickname() : submitter.getUsername();
         }
-        adminNotificationService.notifyAdmins("ARTICLE_REVIEW", "文章待审核",
-                "用户「" + submitterName + "」提交了文章《" + article.getTitle() + "》，等待审核",
+        String noticeContent = "用户「" + submitterName + "」提交了文章《" + article.getTitle() + "》，等待审核";
+        adminNotificationService.notifyAdmins("ARTICLE_REVIEW", "文章待审核", noticeContent,
                 "ARTICLE", article.getId(), "/content/reviews");
+        // 站内通知之后再异步发送一封管理员审核邮件，事务提交后投递避免通知到未落库的数据
+        AdminReviewMailEvent mailEvent = new AdminReviewMailEvent("ARTICLE_REVIEW", "文章待审核",
+                noticeContent, "/content/reviews");
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    adminReviewMailEventPublisher.publish(mailEvent);
+                }
+            });
+        } else {
+            adminReviewMailEventPublisher.publish(mailEvent);
+        }
     }
 
     private String articleRemark(BlogArticle article) {
@@ -799,6 +821,44 @@ public class ArticleService {
     }
 
     /**
+     * 文章上一篇 / 下一篇导航：在已发布文章中按 (publishTime, id) 排序取相邻两篇。
+     * prev 为更早发布的一篇，next 为更晚发布的一篇，不存在时为 null。
+     */
+    public AdjacentArticlesVO adjacentArticles(Long id) {
+        BlogArticle current = getOrThrow(id);
+        AdjacentArticlesVO vo = new AdjacentArticlesVO();
+        LocalDateTime publishTime = current.getPublishTime();
+        if (publishTime == null) {
+            // 未发布（无发布时间）的文章没有可比较的基准，直接返回空导航
+            return vo;
+        }
+        Long currentId = current.getId();
+        BlogArticle prev = articleMapper.selectOne(new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2)
+                .ne(BlogArticle::getId, currentId)
+                .and(w -> w.lt(BlogArticle::getPublishTime, publishTime)
+                        .or(n -> n.eq(BlogArticle::getPublishTime, publishTime)
+                                .lt(BlogArticle::getId, currentId)))
+                .orderByDesc(BlogArticle::getPublishTime)
+                .orderByDesc(BlogArticle::getId)
+                .last("LIMIT 1"));
+        BlogArticle next = articleMapper.selectOne(new LambdaQueryWrapper<BlogArticle>()
+                .eq(BlogArticle::getStatus, 1)
+                .eq(BlogArticle::getReviewStatus, 2)
+                .ne(BlogArticle::getId, currentId)
+                .and(w -> w.gt(BlogArticle::getPublishTime, publishTime)
+                        .or(n -> n.eq(BlogArticle::getPublishTime, publishTime)
+                                .gt(BlogArticle::getId, currentId)))
+                .orderByAsc(BlogArticle::getPublishTime)
+                .orderByAsc(BlogArticle::getId)
+                .last("LIMIT 1"));
+        vo.setPrev(prev == null ? null : toVO(prev, false));
+        vo.setNext(next == null ? null : toVO(next, false));
+        return vo;
+    }
+
+    /**
      * 热门文章排行：综合阅读、点赞、收藏、评论与阅读时长。
      */
     public List<ArticleVO> hotArticles(int limit) {
@@ -830,6 +890,9 @@ public class ArticleService {
         article.setSummary(request.getSummary() == null ? "" : request.getSummary());
         article.setContent(request.getContent() == null ? "" : request.getContent());
         article.setCategoryId(request.getCategoryId());
+        // 专栏可为空（不属于任何专栏），专栏内排序默认 0
+        article.setSeriesId(request.getSeriesId());
+        article.setSeriesSort(request.getSeriesSort() == null ? 0 : request.getSeriesSort());
         article.setIsTop(request.getIsTop() == null ? 0 : request.getIsTop());
         article.setIsRecommend(request.getIsRecommend() == null ? 0 : request.getIsRecommend());
         article.setSeoTitle(request.getSeoTitle() == null ? "" : request.getSeoTitle());
@@ -911,6 +974,16 @@ public class ArticleService {
             if (category != null) {
                 vo.setCategoryName(category.getName());
                 vo.setCategorySlug(category.getSlug());
+            }
+        }
+        vo.setSeriesId(article.getSeriesId());
+        vo.setSeriesSort(article.getSeriesSort());
+        if (article.getSeriesId() != null) {
+            BlogSeries series = seriesMapper.selectById(article.getSeriesId());
+            if (series != null) {
+                // 专栏已被删除时忽略即可，仅返回文章本身的专栏 ID
+                vo.setSeriesTitle(series.getTitle());
+                vo.setSeriesSlug(series.getSlug());
             }
         }
         vo.setTags(articleTagMapper.selectTagsByArticleId(article.getId()).stream().map(this::toTagVO).toList());

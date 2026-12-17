@@ -39,6 +39,12 @@ public class ArticleRequest {
 
     private Long categoryId;
 
+    /** 所属专栏 ID，为空表示不属于任何专栏 */
+    private Long seriesId;
+
+    /** 专栏内排序（升序），为空按 0 处理 */
+    private Integer seriesSort;
+
     private List<Long> tagIds;
 
     @Min(value = 0, message = "状态值不正确")

@@ -10,6 +10,8 @@ import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.entity.BlogComment;
 import com.noframe.comment.mapper.BlogCommentMapper;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
+import com.noframe.notification.mq.UserMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.user.mapper.SysUserMapper;
@@ -49,6 +51,10 @@ class CommentServiceTest {
     private NotificationService notificationService;
     @Mock
     private AdminNotificationService adminNotificationService;
+    @Mock
+    private AdminReviewMailEventPublisher adminReviewMailEventPublisher;
+    @Mock
+    private UserMailEventPublisher userMailEventPublisher;
 
     private CommentService service;
     private BlogArticle article;
@@ -62,7 +68,8 @@ class CommentServiceTest {
     @BeforeEach
     void setUp() {
         service = new CommentService(commentMapper, articleMapper, collaboratorMapper, userMapper,
-                notificationService, adminNotificationService);
+                notificationService, adminNotificationService, adminReviewMailEventPublisher,
+                userMailEventPublisher);
         lenient().when(collaboratorMapper.selectUserIdsByArticleId(any())).thenReturn(List.of());
         article = new BlogArticle();
         article.setId(1L);

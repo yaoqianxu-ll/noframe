@@ -27,6 +27,12 @@ export interface ArticleVO {
   categoryId?: number
   categoryName?: string
   categorySlug?: string
+  /** 所属专栏 ID */
+  seriesId?: number | null
+  /** 专栏内排序（升序） */
+  seriesSort?: number
+  seriesTitle?: string | null
+  seriesSlug?: string | null
   tags: TagVO[]
   authorId?: number
   authorNickname?: string
@@ -265,6 +271,17 @@ export function getArticleCollaborators(id: number) {
 
 export function getRelatedArticles(id: number, limit = 4) {
   return request<ArticleVO[]>({ url: `/articles/${id}/related`, params: { limit } })
+}
+
+export interface AdjacentArticlesVO {
+  /** 上一篇（更早发布） */
+  prev: ArticleVO | null
+  /** 下一篇（更晚发布） */
+  next: ArticleVO | null
+}
+
+export function getAdjacentArticles(id: number) {
+  return request<AdjacentArticlesVO>({ url: `/articles/${id}/adjacent` })
 }
 
 export function getHotArticles(limit = 10) {

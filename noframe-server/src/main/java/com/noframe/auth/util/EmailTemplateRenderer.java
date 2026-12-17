@@ -89,45 +89,161 @@ public final class EmailTemplateRenderer {
     }
 
     /**
-     * 留言板新留言：通知管理员前往后台审核。
+     * 管理端审核类邮件通知（文章 / 头像 / 评论 / 留言 / 友链等）。
      */
-    public static EmailContent guestbookNotice(String nickname, String content, String siteUrl, String adminUrl) {
-        String safeNickname = StringUtils.hasText(nickname) ? nickname.trim() : "匿名用户";
+    public static EmailContent adminReviewNotice(String title, String content, String linkPath,
+                                                 String siteUrl, String adminUrl) {
+        String safeTitle = StringUtils.hasText(title) ? title.trim() : "有新的审核待处理";
         String safeContent = content == null ? "" : content.trim();
         String excerpt = safeContent.length() > 200 ? safeContent.substring(0, 200) + "…" : safeContent;
         String safeAdminUrl = StringUtils.hasText(adminUrl) ? adminUrl.trim().replaceAll("/$", "") : "";
-        String reviewUrl = safeAdminUrl + "/operations/guestbook?status=0";
-        String subject = "【NOFRAME】留言板有新留言待审核";
+        String path = linkPath == null || linkPath.isBlank() ? "/" : linkPath.trim();
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        String reviewUrl = safeAdminUrl + path;
+        String subject = "【NOFRAME】" + safeTitle;
         String text = """
-                NOFRAME · 留言板新留言
-
-                %s 刚刚在留言板留下了一条留言，等待审核：
+                NOFRAME · %s
 
                 %s
 
-                前往管理后台审核：%s
+                前往管理后台处理：%s
                 %s
-                """.formatted(safeNickname, safeContent, reviewUrl,
+                """.formatted(safeTitle, safeContent, reviewUrl,
                 StringUtils.hasText(siteUrl) ? siteUrl : "NOFRAME");
         String contentBlock = """
                 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%%" bgcolor="#151515" style="background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
                   <tr>
                     <td style="padding:18px 20px;">
-                      <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:#7c7c7c;text-transform:uppercase;">NEW MESSAGE</div>
-                      <div style="margin-top:8px;font-family:'Space Grotesk','PingFang SC','Microsoft YaHei UI',sans-serif;font-size:15px;line-height:1.4;font-weight:600;color:#f2efe9;">%s</div>
+                      <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:#7c7c7c;text-transform:uppercase;">ADMIN REVIEW</div>
                       <p style="margin:10px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.8;color:#b5b5b5;white-space:pre-wrap;word-break:break-word;">%s</p>
                     </td>
                   </tr>
                 </table>
-                <a href="%s" style="display:inline-block;margin-top:16px;padding:11px 22px;background-color:%s;color:%s;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;text-decoration:none;border-radius:8px;">前往后台审核 →</a>
-                """.formatted(escape(safeNickname), escape(safeContent), escape(reviewUrl), ACID, INK);
+                <a href="%s" style="display:inline-block;margin-top:16px;padding:11px 22px;background-color:%s;color:%s;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;text-decoration:none;border-radius:8px;">前往后台处理 →</a>
+                """.formatted(escape(safeContent), escape(reviewUrl), ACID, INK);
         Map<String, String> values = baseValues(siteUrl, subject);
-        values.put("EYEBROW", "GUESTBOOK REVIEW");
-        values.put("TITLE", "留言板有新留言");
-        values.put("DESCRIPTION", escape(safeNickname + " 刚刚在留言板留下了一条留言，审核通过后才会公开展示。"));
-        values.put("PREHEADER", escape("留言板新留言：" + excerpt));
+        values.put("EYEBROW", "ADMIN REVIEW");
+        values.put("TITLE", escape(safeTitle));
+        values.put("DESCRIPTION", escape("管理后台有一条新的审核 / 申请记录，请及时处理。"));
+        values.put("PREHEADER", escape(safeTitle + "：" + excerpt));
         values.put("CONTENT", contentBlock);
-        values.put("NOTE", escape("前往管理后台「运营管理 → 留言板」审核该留言。此邮件由 NOFRAME 系统自动发送，请勿直接回复。"));
+        values.put("NOTE", escape("请前往管理后台完成审核。此邮件由 NOFRAME 系统自动发送，请勿直接回复。"));
+        return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
+    }
+
+    /**
+     * 用户侧审核结果通知（评论 / 留言通过或拒绝）。
+     */
+    public static EmailContent reviewResultNotice(String kind, String nickname, String targetTitle,
+                                                  String excerpt, boolean passed, String remark,
+                                                  String siteUrl, String linkPath) {
+        String safeKind = StringUtils.hasText(kind) ? kind.trim() : "内容";
+        String safeNickname = StringUtils.hasText(nickname) ? nickname.trim() : "你好";
+        String safeTarget = targetTitle == null ? "" : targetTitle.trim();
+        String safeExcerpt = excerpt == null ? "" : excerpt.trim();
+        if (safeExcerpt.length() > 120) {
+            safeExcerpt = safeExcerpt.substring(0, 120) + "…";
+        }
+        String safeRemark = remark == null ? "" : remark.trim();
+        String resultLabel = passed ? "已通过审核" : "未通过审核";
+        String subject = "【NOFRAME】你的" + safeKind + resultLabel;
+        String site = StringUtils.hasText(siteUrl) ? siteUrl.trim().replaceAll("/$", "") : "";
+        String path = linkPath == null || linkPath.isBlank() ? "" : linkPath.trim();
+        if (!path.isEmpty() && !path.startsWith("/")) {
+            path = "/" + path;
+        }
+        String link = path.isEmpty() ? site : site + path;
+        String where = safeTarget.isEmpty() ? "" : "（" + safeTarget + "）";
+        String text = """
+                NOFRAME · %s%s
+
+                %s，你的%s%s%s。
+
+                %s
+
+                %s
+                %s
+                """.formatted(safeKind, resultLabel, safeNickname, safeKind, where, resultLabel,
+                safeRemark.isEmpty() ? "备注：无" : "审核备注：" + safeRemark,
+                passed && !link.isEmpty() ? "前往查看：" + link : "感谢你的参与。",
+                site.isEmpty() ? "NOFRAME" : site);
+        String accent = passed ? ACID : "#ff5c28";
+        String contentBlock = """
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%%" bgcolor="#151515" style="background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
+                  <tr>
+                    <td style="padding:18px 20px;">
+                      <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:%s;text-transform:uppercase;">%s</div>
+                      <p style="margin:10px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.8;color:#b5b5b5;white-space:pre-wrap;word-break:break-word;">%s</p>
+                      %s
+                    </td>
+                  </tr>
+                </table>
+                %s
+                """.formatted(accent, passed ? "APPROVED" : "REJECTED", escape(safeExcerpt),
+                safeRemark.isEmpty() ? "" : "<p style=\"margin:10px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:1.7;color:#8d8d93;\">审核备注：" + escape(safeRemark) + "</p>",
+                passed && !link.isEmpty()
+                        ? "<a href=\"" + escape(link) + "\" style=\"display:inline-block;margin-top:16px;padding:11px 22px;background-color:" + ACID + ";color:" + INK + ";font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;text-decoration:none;border-radius:8px;\">前往查看 →</a>"
+                        : "");
+        Map<String, String> values = baseValues(siteUrl, subject);
+        values.put("EYEBROW", "REVIEW RESULT");
+        values.put("TITLE", escape("你的" + safeKind + resultLabel));
+        values.put("DESCRIPTION", escape(safeNickname + "，你的" + safeKind + where + resultLabel + "。"));
+        values.put("PREHEADER", escape("你的" + safeKind + resultLabel));
+        values.put("CONTENT", contentBlock);
+        values.put("NOTE", escape("此邮件由 NOFRAME 系统自动发送，请勿直接回复。"));
+        return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
+    }
+
+    /**
+     * 留言收到站长回复通知。
+     */
+    public static EmailContent guestbookReplyNotice(String nickname, String originalContent,
+                                                    String replyContent, String siteUrl, String linkPath) {
+        String safeNickname = StringUtils.hasText(nickname) ? nickname.trim() : "你好";
+        String safeOriginal = originalContent == null ? "" : originalContent.trim();
+        if (safeOriginal.length() > 120) {
+            safeOriginal = safeOriginal.substring(0, 120) + "…";
+        }
+        String safeReply = replyContent == null ? "" : replyContent.trim();
+        String site = StringUtils.hasText(siteUrl) ? siteUrl.trim().replaceAll("/$", "") : "";
+        String path = linkPath == null || linkPath.isBlank() ? "/guestbook" : linkPath.trim();
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        String link = site + path;
+        String subject = "【NOFRAME】站长回复了你的留言";
+        String text = """
+                NOFRAME · 站长回复了你的留言
+
+                %s，你在留言板留下的留言收到了站长回复：
+
+                你的留言：%s
+                站长回复：%s
+
+                前往留言板查看：%s
+                """.formatted(safeNickname, safeOriginal, safeReply, link);
+        String contentBlock = """
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%%" bgcolor="#151515" style="background-color:#151515;border:1px solid #2e2e2e;border-radius:12px;">
+                  <tr>
+                    <td style="padding:18px 20px;">
+                      <div style="font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:#7c7c7c;text-transform:uppercase;">YOUR MESSAGE</div>
+                      <p style="margin:8px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:1.7;color:#8d8d93;white-space:pre-wrap;word-break:break-word;">%s</p>
+                      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #2e2e2e;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:10px;letter-spacing:2px;color:%s;text-transform:uppercase;">站长回复</div>
+                      <p style="margin:8px 0 0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.8;color:#e6e3dc;white-space:pre-wrap;word-break:break-word;">%s</p>
+                    </td>
+                  </tr>
+                </table>
+                <a href="%s" style="display:inline-block;margin-top:16px;padding:11px 22px;background-color:%s;color:%s;font-family:'JetBrains Mono','SFMono-Regular',Consolas,monospace;font-size:11px;letter-spacing:1px;text-decoration:none;border-radius:8px;">前往留言板查看 →</a>
+                """.formatted(escape(safeOriginal), ACID, escape(safeReply), escape(link), ACID, INK);
+        Map<String, String> values = baseValues(siteUrl, subject);
+        values.put("EYEBROW", "GUESTBOOK REPLY");
+        values.put("TITLE", "站长回复了你的留言");
+        values.put("DESCRIPTION", escape(safeNickname + "，你在留言板留下的留言收到了站长回复。"));
+        values.put("PREHEADER", escape("站长回复：" + safeReply));
+        values.put("CONTENT", contentBlock);
+        values.put("NOTE", escape("此邮件由 NOFRAME 系统自动发送，请勿直接回复。"));
         return new EmailContent(subject, text.strip(), render(TEMPLATE, values));
     }
 

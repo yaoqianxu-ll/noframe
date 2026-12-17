@@ -329,6 +329,8 @@ CREATE TABLE `blog_article` (
     `summary`         VARCHAR(500) NOT NULL DEFAULT '' COMMENT '摘要',
     `content`         LONGTEXT COMMENT 'Markdown 正文',
     `category_id`     BIGINT       DEFAULT NULL COMMENT '分类 ID',
+    `series_id`       BIGINT       DEFAULT NULL COMMENT '所属专栏 ID',
+    `series_sort`     INT          NOT NULL DEFAULT 0 COMMENT '专栏内排序（升序）',
     `author_id`       BIGINT       DEFAULT NULL COMMENT '作者 ID',
     `status`          TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布 2已下线',
     `review_status`   TINYINT      NOT NULL DEFAULT 2 COMMENT '审核状态：0未提交 1待审核 2已通过 3已拒绝',
@@ -352,6 +354,7 @@ CREATE TABLE `blog_article` (
     UNIQUE KEY `uk_blog_article_slug` (`slug`),
     KEY `idx_blog_article_status_publish_time` (`status`, `publish_time`),
     KEY `idx_blog_article_category_id` (`category_id`),
+    KEY `idx_blog_article_series` (`series_id`, `series_sort`),
     KEY `idx_blog_article_author_id` (`author_id`),
     KEY `idx_blog_article_review_status` (`review_status`, `status`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章表';
@@ -430,6 +433,68 @@ CREATE TABLE `blog_guestbook` (
     KEY `idx_blog_guestbook_status_id` (`status`, `id`),
     KEY `idx_blog_guestbook_user_id` (`user_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '留言板表';
+
+DROP TABLE IF EXISTS `blog_friend_link`;
+CREATE TABLE `blog_friend_link` (
+    `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `name`         VARCHAR(64)  NOT NULL COMMENT '站点名称',
+    `url`          VARCHAR(500) NOT NULL COMMENT '站点地址',
+    `avatar`       VARCHAR(500) NOT NULL DEFAULT '' COMMENT '头像 / Logo 地址',
+    `description`  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '站点简介',
+    `applicant_id` BIGINT       NOT NULL COMMENT '申请人用户 ID',
+    `status`       TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0待审核 1已通过 2已拒绝',
+    `sort`         INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `create_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_friend_link_status_sort` (`status`, `sort`, `id`),
+    KEY `idx_blog_friend_link_user` (`applicant_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '友情链接表';
+
+DROP TABLE IF EXISTS `blog_series`;
+CREATE TABLE `blog_series` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`       VARCHAR(128) NOT NULL COMMENT '专栏名称',
+    `slug`        VARCHAR(128) NOT NULL COMMENT 'URL Slug',
+    `description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '专栏简介',
+    `cover`       VARCHAR(500) NOT NULL DEFAULT '' COMMENT '封面图',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1展示 0隐藏',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_series_slug` (`slug`),
+    KEY `idx_blog_series_status_sort` (`status`, `sort`, `id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章专栏表';
+
+DROP TABLE IF EXISTS `blog_album`;
+CREATE TABLE `blog_album` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`       VARCHAR(128) NOT NULL COMMENT '相册名称',
+    `slug`        VARCHAR(128) NOT NULL COMMENT 'URL Slug',
+    `description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '相册简介',
+    `cover`       VARCHAR(500) NOT NULL DEFAULT '' COMMENT '封面图',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1展示 0隐藏',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_album_slug` (`slug`),
+    KEY `idx_blog_album_status_sort` (`status`, `sort`, `id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '相册表';
+
+DROP TABLE IF EXISTS `blog_photo`;
+CREATE TABLE `blog_photo` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `album_id`    BIGINT       NOT NULL COMMENT '所属相册 ID',
+    `url`         VARCHAR(500) NOT NULL COMMENT '照片地址',
+    `caption`     VARCHAR(255) NOT NULL DEFAULT '' COMMENT '照片说明',
+    `sort`        INT          NOT NULL DEFAULT 0 COMMENT '排序值（升序）',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_photo_album_sort` (`album_id`, `sort`, `id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '相册照片表';
 
 DROP TABLE IF EXISTS `blog_like`;
 CREATE TABLE `blog_like` (

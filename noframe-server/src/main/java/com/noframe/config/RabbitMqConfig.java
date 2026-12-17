@@ -43,6 +43,11 @@ public class RabbitMqConfig {
     public static final String ADMIN_MAIL_DLQ = "noframe.admin.mail.dead.queue";
     public static final String ADMIN_MAIL_DEAD_ROUTING_KEY = "admin.mail.dead";
 
+    public static final String USER_MAIL_QUEUE = "noframe.user.mail.queue";
+    public static final String USER_MAIL_ROUTING_KEY = "user.notify.mail";
+    public static final String USER_MAIL_DLQ = "noframe.user.mail.dead.queue";
+    public static final String USER_MAIL_DEAD_ROUTING_KEY = "user.mail.dead";
+
     public static final String ARTICLE_EXCHANGE = "noframe.article.exchange";
     public static final String ARTICLE_QUEUE = "noframe.article.push.queue";
     public static final String ARTICLE_ROUTING_KEY = "article.push";
@@ -173,6 +178,31 @@ public class RabbitMqConfig {
     public Binding adminMailBinding(@Qualifier("adminMailQueue") Queue queue,
                                     @Qualifier("adminNotifyExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(ADMIN_MAIL_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue userMailDeadQueue() {
+        return QueueBuilder.durable(USER_MAIL_DLQ).build();
+    }
+
+    @Bean
+    public Binding userMailDeadBinding(@Qualifier("userMailDeadQueue") Queue queue,
+                                       DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(queue).to(deadLetterExchange).with(USER_MAIL_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue userMailQueue() {
+        return QueueBuilder.durable(USER_MAIL_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(USER_MAIL_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding userMailBinding(@Qualifier("userMailQueue") Queue queue,
+                                   @Qualifier("adminNotifyExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(USER_MAIL_ROUTING_KEY);
     }
 
     @Bean

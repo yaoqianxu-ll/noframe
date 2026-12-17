@@ -9,10 +9,12 @@ import com.noframe.common.result.ResultCode;
 import com.noframe.guestbook.dto.CreateGuestbookRequest;
 import com.noframe.guestbook.entity.BlogGuestbook;
 import com.noframe.guestbook.mapper.BlogGuestbookMapper;
-import com.noframe.guestbook.mq.GuestbookMailEvent;
-import com.noframe.guestbook.mq.GuestbookMailEventPublisher;
 import com.noframe.guestbook.vo.AdminGuestbookVO;
 import com.noframe.guestbook.vo.GuestbookVO;
+import com.noframe.notification.mq.AdminReviewMailEvent;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
+import com.noframe.notification.mq.UserMailEvent;
+import com.noframe.notification.mq.UserMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
@@ -42,7 +44,8 @@ public class GuestbookService {
     private final BlogGuestbookMapper guestbookMapper;
     private final SysUserMapper userMapper;
     private final AdminNotificationService adminNotificationService;
-    private final GuestbookMailEventPublisher mailEventPublisher;
+    private final AdminReviewMailEventPublisher adminReviewMailEventPublisher;
+    private final UserMailEventPublisher userMailEventPublisher;
 
     /**
      * 前台留言列表：仅返回审核通过的留言。
@@ -71,12 +74,13 @@ public class GuestbookService {
 
         SysUser user = userMapper.selectById(userId);
         String nickname = displayName(user);
-        adminNotificationService.notifyAdmins("GUESTBOOK_REVIEW", "留言待审核",
-                "用户「" + nickname + "」在留言板留言：" + content,
+        String noticeContent = "用户「" + nickname + "」在留言板留言：" + content;
+        adminNotificationService.notifyAdmins("GUESTBOOK_REVIEW", "留言待审核", noticeContent,
                 "GUESTBOOK", message.getId(), "/operations/guestbook?status=0");
         // 事务提交后再经 MQ 给管理员绑定邮箱发送邮件通知，避免回滚产生误发
-        GuestbookMailEvent mailEvent = new GuestbookMailEvent(message.getId(), userId, nickname, content);
-        afterCommit(() -> mailEventPublisher.publish(mailEvent));
+        AdminReviewMailEvent mailEvent = new AdminReviewMailEvent("GUESTBOOK_REVIEW", "留言待审核",
+                noticeContent, "/operations/guestbook?status=0");
+        afterCommit(() -> adminReviewMailEventPublisher.publish(mailEvent));
         return toVO(message);
     }
 
@@ -125,19 +129,46 @@ public class GuestbookService {
         guestbookMapper.update(null, new LambdaUpdateWrapper<BlogGuestbook>()
                 .eq(BlogGuestbook::getId, id)
                 .set(BlogGuestbook::getStatus, status));
+        if (status == STATUS_APPROVED || status == 2) {
+            notifyReviewResult(message, status == STATUS_APPROVED);
+        }
     }
 
     /**
-     * 站长回复：保存或更新回复内容，直接公开（管理员回复无需审核）。
+     * 审核结果邮件通知留言作者（用户已绑定邮箱时）。
+     */
+    private void notifyReviewResult(BlogGuestbook message, boolean passed) {
+        SysUser author = message.getUserId() == null ? null : userMapper.selectById(message.getUserId());
+        if (author == null || !StringUtils.hasText(author.getEmail())) {
+            return;
+        }
+        UserMailEvent mail = new UserMailEvent(author.getEmail(), "REVIEW_RESULT", displayName(author),
+                "留言", "留言板", message.getContent(), passed, "", null, "/guestbook");
+        afterCommit(() -> userMailEventPublisher.publish(mail));
+    }
+
+    /**
+     * 站长回复：保存或更新回复内容，直接公开（管理员回复无需审核），并邮件通知留言作者。
      */
     @Transactional
     public void reply(Long id, Long adminId, String content) {
-        getOrThrow(id);
+        BlogGuestbook message = getOrThrow(id);
+        String replyContent = content.trim();
+        boolean changed = !replyContent.equals(message.getReplyContent());
         guestbookMapper.update(null, new LambdaUpdateWrapper<BlogGuestbook>()
                 .eq(BlogGuestbook::getId, id)
-                .set(BlogGuestbook::getReplyContent, content.trim())
+                .set(BlogGuestbook::getReplyContent, replyContent)
                 .set(BlogGuestbook::getReplyAdminId, adminId)
                 .set(BlogGuestbook::getReplyTime, LocalDateTime.now()));
+        if (changed) {
+            SysUser author = message.getUserId() == null ? null : userMapper.selectById(message.getUserId());
+            if (author != null && StringUtils.hasText(author.getEmail())) {
+                UserMailEvent mail = new UserMailEvent(author.getEmail(), "GUESTBOOK_REPLY",
+                        displayName(author), "留言", "留言板", message.getContent(), null, "",
+                        replyContent, "/guestbook");
+                afterCommit(() -> userMailEventPublisher.publish(mail));
+            }
+        }
     }
 
     /**

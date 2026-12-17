@@ -180,7 +180,10 @@ INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
     ('Notes', '/notes', 'carbon:notebook', 4, 1),
     ('Studio', '/studio', 'carbon:pen', 5, 1),
     ('About', '/about', 'carbon:user', 6, 1),
-    ('留言板', '/guestbook', 'carbon:message-queue', 7, 1);
+    ('留言板', '/guestbook', 'carbon:message-queue', 7, 1),
+    ('专栏', '/series', 'carbon:catalog', 8, 1),
+    ('相册', '/gallery', 'carbon:image', 9, 1),
+    ('友链', '/links', 'carbon:link', 10, 1);
 
 -- ------------------------------------------------------------
 -- 管理端（后台）菜单，与前台导航完全独立
@@ -209,7 +212,10 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1),
     (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1),
     (23, 7, 'Agent 审计', 'agent-audits', 'carbon:bot', 6, 1),
-    (24, 3, '留言板', 'guestbook', 'carbon:forum', 4, 1);
+    (24, 3, '留言板', 'guestbook', 'carbon:forum', 4, 1),
+    (25, 2, '专栏管理', 'series', 'carbon:catalog', 8, 1),
+    (26, 2, '相册管理', 'albums', 'carbon:image', 9, 1),
+    (27, 3, '友链管理', 'friend-links', 'carbon:link', 5, 1);
 
 -- ------------------------------------------------------------
 -- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）

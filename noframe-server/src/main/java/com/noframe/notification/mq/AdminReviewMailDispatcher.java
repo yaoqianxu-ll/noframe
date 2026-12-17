@@ -1,4 +1,4 @@
-package com.noframe.guestbook.mq;
+package com.noframe.notification.mq;
 
 import com.noframe.auth.service.EmailSender;
 import com.noframe.auth.service.MailConfigService;
@@ -17,12 +17,12 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 
 /**
- * 将留言板新留言通知发送到管理员绑定的邮箱（Rabbit 消费者与本地降级共用）。
+ * 将审核类通知发送到管理员绑定的邮箱（Rabbit 消费者与本地降级共用）。
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class GuestbookMailDispatcher {
+public class AdminReviewMailDispatcher {
 
     private final SysUserMapper userMapper;
     private final EmailSender emailSender;
@@ -30,13 +30,13 @@ public class GuestbookMailDispatcher {
     private final SiteUrlProvider siteUrlProvider;
     private final NoframeProperties properties;
 
-    public void dispatch(GuestbookMailEvent event) {
+    public void dispatch(AdminReviewMailEvent event) {
         if (event == null) {
             return;
         }
         MailSettings settings = mailConfigService.settings();
         if (!settings.enabled() || !settings.configured()) {
-            log.info("邮件服务未启用或未配置，跳过留言板邮件通知: guestbookId={}", event.getGuestbookId());
+            log.info("邮件服务未启用或未配置，跳过审核邮件通知: type={}", event.getType());
             return;
         }
         List<SysUser> admins = userMapper.selectActiveAdminsWithEmail();
@@ -45,14 +45,14 @@ public class GuestbookMailDispatcher {
         }
         String siteUrl = siteUrlProvider.domain();
         String adminUrl = resolveAdminUrl();
-        EmailContent content = EmailTemplateRenderer.guestbookNotice(
-                event.getNickname(), event.getContent(), siteUrl, adminUrl);
+        EmailContent content = EmailTemplateRenderer.adminReviewNotice(
+                event.getTitle(), event.getContent(), event.getLink(), siteUrl, adminUrl);
         for (SysUser admin : admins) {
             try {
                 emailSender.sendHtml(admin.getEmail(), content);
             } catch (RuntimeException e) {
-                log.warn("留言板邮件通知发送失败: guestbookId={}, adminId={}, error={}",
-                        event.getGuestbookId(), admin.getId(), e.getMessage());
+                log.warn("审核邮件通知发送失败: type={}, adminId={}, error={}",
+                        event.getType(), admin.getId(), e.getMessage());
             }
         }
     }

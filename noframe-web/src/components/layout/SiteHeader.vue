@@ -404,7 +404,27 @@ onBeforeUnmount(() => {
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 22px;
+}
+@media (max-width: 1440px) {
+  .desktop-nav {
+    gap: 16px;
+  }
+  .nav-link {
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 1320px) {
+  .desktop-nav {
+    gap: 12px;
+  }
+  .desktop-nav .nav-icon {
+    display: none;
+  }
+  .nav-link {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
 }
 .nav-link {
   position: relative;

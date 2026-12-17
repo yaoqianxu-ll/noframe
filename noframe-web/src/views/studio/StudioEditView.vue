@@ -91,6 +91,17 @@
             </select>
           </div>
           <div class="field">
+            <label>专栏</label>
+            <select v-model="form.seriesId" class="select">
+              <option :value="null">不加入专栏</option>
+              <option v-for="series in seriesList" :key="series.id" :value="series.id">{{ series.title }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>专栏内排序</label>
+            <input v-model.number="form.seriesSort" type="number" min="0" class="select" placeholder="数字越小越靠前" />
+          </div>
+          <div class="field">
             <label>标签</label>
             <div class="tag-picker">
               <button
@@ -271,6 +282,7 @@ import {
   type TagVO,
 } from '@/api/studio'
 import type { ArticleVO } from '@/api/content'
+import { getSeriesList, type SeriesVO } from '@/api/series'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime, fromDateTimeLocalInput, toDateTimeLocalInput } from '@/lib/utils'
 import { diffLines } from '@/utils/diff'
@@ -293,6 +305,7 @@ const inviting = ref(false)
 const removingId = ref<number | null>(null)
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
+const seriesList = ref<SeriesVO[]>([])
 const collaborators = ref<ArticleCollaboratorVO[]>([])
 const invite = ref<ArticleInviteVO | null>(null)
 const myRole = ref<'OWNER' | 'EDITOR' | null>(null)
@@ -315,7 +328,13 @@ let messageTimer: number | undefined
 let autoSaveTimer: number | undefined
 let lastSavedSnapshot = ''
 
-const form = reactive<StudioArticlePayload>({
+/** 创作表单：在原有字段基础上补充专栏信息 */
+type StudioFormPayload = StudioArticlePayload & {
+  seriesId: number | null
+  seriesSort: number
+}
+
+const form = reactive<StudioFormPayload>({
   title: '',
   subtitle: '',
   slug: '',
@@ -323,6 +342,8 @@ const form = reactive<StudioArticlePayload>({
   summary: '',
   content: '',
   categoryId: null,
+  seriesId: null,
+  seriesSort: 0,
   tagIds: [],
   isTop: 0,
   isRecommend: 0,
@@ -382,10 +403,13 @@ function currentSnapshot() {
   })
 }
 
-function buildPayload(targetStatus: number): StudioArticlePayload {
+function buildPayload(targetStatus: number): StudioFormPayload {
   return {
     ...form,
     categoryId: form.categoryId ?? null,
+    // 专栏信息随文章一起提交（seriesId 为空表示不加入专栏）
+    seriesId: form.seriesId ?? null,
+    seriesSort: form.seriesSort ?? 0,
     tagIds: form.tagIds ?? [],
     status: targetStatus,
     scheduledPublishTime: targetStatus === 1 ? fromDateTimeLocalInput(scheduleInput.value) : null,
@@ -401,6 +425,8 @@ function applyArticleToForm(article: ArticleVO & { reviewStatus?: number; review
     summary: article.summary || '',
     content: article.content || '',
     categoryId: article.categoryId ?? null,
+    seriesId: article.seriesId ?? null,
+    seriesSort: article.seriesSort ?? 0,
     tagIds: (article.tags || []).map((tag) => tag.id),
     isTop: article.isTop || 0,
     isRecommend: article.isRecommend || 0,
@@ -515,6 +541,11 @@ async function loadOptions() {
     tags.value = tagList
   } catch {
     // 分类/标签失败不阻塞写作
+  }
+  try {
+    seriesList.value = await getSeriesList()
+  } catch {
+    // 专栏加载失败不阻塞写作
   }
 }
 

@@ -5,6 +5,7 @@ import com.noframe.article.dto.ArticleReadRequest;
 import com.noframe.article.service.ArticleCollabService;
 import com.noframe.article.service.ArticleReadingService;
 import com.noframe.article.service.ArticleService;
+import com.noframe.article.vo.AdjacentArticlesVO;
 import com.noframe.article.vo.ArticleCollaboratorVO;
 import com.noframe.article.vo.ArticleVO;
 import com.noframe.common.ratelimit.RateLimit;
@@ -95,6 +96,12 @@ public class ArticleController {
     public Result<List<ArticleVO>> related(@PathVariable Long id,
                                            @RequestParam(defaultValue = "4") @Min(1) @Max(12) int limit) {
         return Result.ok(articleService.relatedArticles(id, limit));
+    }
+
+    @GetMapping("/{id}/adjacent")
+    @Operation(summary = "文章上一篇 / 下一篇导航")
+    public Result<AdjacentArticlesVO> adjacent(@PathVariable Long id) {
+        return Result.ok(articleService.adjacentArticles(id));
     }
 
     @GetMapping("/hot")

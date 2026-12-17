@@ -30,6 +30,9 @@
             show-count
             class="summary-input"
           />
+          <div class="ai-assist-row">
+            <ArticleAiAssist :title="form.title" :content="form.content" @apply="handleAiApply" />
+          </div>
           <MarkdownEditor v-model="form.content" :height="600" />
         </n-card>
 
@@ -55,6 +58,17 @@
               </n-form-item>
               <n-form-item label="标签">
                 <n-select v-model:value="form.tagIds" :options="tagOptions" multiple filterable placeholder="选择标签" />
+              </n-form-item>
+              <n-form-item label="所属专栏">
+                <n-select
+                  v-model:value="form.seriesId"
+                  :options="seriesOptions"
+                  placeholder="不加入专栏"
+                  clearable
+                />
+              </n-form-item>
+              <n-form-item label="专栏内排序">
+                <n-input-number v-model:value="form.seriesSort" :min="0" style="width: 100%" placeholder="数字越小越靠前" />
               </n-form-item>
               <n-form-item label="Slug">
                 <div class="slug-field">
@@ -161,6 +175,7 @@ import {
   NForm,
   NFormItem,
   NInput,
+  NInputNumber,
   NRadioButton,
   NRadioGroup,
   NSelect,
@@ -170,6 +185,7 @@ import {
 } from 'naive-ui'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
+import ArticleAiAssist from '@/components/ArticleAiAssist.vue'
 import {
   createArticle,
   getArticle,
@@ -185,6 +201,7 @@ import {
   type CategoryVO,
   type TagVO,
 } from '@/api/content'
+import { listAdminSeries, type AdminSeriesVO } from '@/api/series'
 import { diffLines } from '@/utils/diff'
 
 const route = useRoute()
@@ -202,6 +219,7 @@ const loading = ref(false)
 const saving = ref(false)
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
+const seriesList = ref<AdminSeriesVO[]>([])
 const autoSavedAt = ref('')
 const autoSaving = ref(false)
 const versionsOpen = ref(false)
@@ -239,10 +257,49 @@ function currentSnapshot() {
   return JSON.stringify({ ...form, tagIds: form.tagIds ?? [] })
 }
 
+/** 应用 AI 摘要 / SEO / 标签建议（标签按名称匹配已有标签库） */
+function handleAiApply(payload: {
+  summary: string
+  seoDescription: string
+  seoKeywords: string
+  tags: string[]
+}) {
+  if (payload.summary) form.summary = payload.summary
+  if (payload.seoDescription) form.seoDescription = payload.seoDescription
+  if (payload.seoKeywords) form.seoKeywords = payload.seoKeywords
+  if (payload.tags?.length) {
+    const normalized = payload.tags.map((name) => name.trim()).filter(Boolean)
+    const matched = normalized
+      .map((name) => tags.value.find((tag) => tag.name.toLowerCase() === name.toLowerCase()))
+      .filter((tag): tag is TagVO => !!tag)
+      .map((tag) => tag.id)
+    if (matched.length) {
+      form.tagIds = Array.from(new Set([...(form.tagIds ?? []), ...matched]))
+    }
+    const missing = normalized.filter(
+      (name) => !tags.value.some((tag) => tag.name.toLowerCase() === name.toLowerCase()),
+    )
+    if (missing.length) {
+      message.info(`以下建议标签尚未创建：${missing.join('、')}`)
+    }
+  }
+  message.success('AI 建议已应用，可继续调整后保存')
+}
+
 const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
 const tagOptions = computed(() => tags.value.map((t) => ({ label: t.name, value: t.id })))
+const seriesOptions = computed(() => seriesList.value.map((s) => ({ label: s.title, value: s.id })))
 
-const form = reactive<ArticlePayload>({
+/** 文章表单：在原有文章字段基础上补充专栏信息 */
+type ArticleFormPayload = ArticlePayload & {
+  seriesId: number | null
+  seriesSort: number
+}
+
+/** 后台文章详情可能携带专栏字段，这里用本地类型读取，避免改动公共 API 类型 */
+type ArticleWithSeries = ArticleVO & { seriesId?: number | null; seriesSort?: number | null }
+
+const form = reactive<ArticleFormPayload>({
   title: '',
   subtitle: '',
   slug: '',
@@ -250,6 +307,8 @@ const form = reactive<ArticlePayload>({
   summary: '',
   content: '',
   categoryId: null,
+  seriesId: null,
+  seriesSort: 0,
   tagIds: [],
   status: 0,
   isTop: 0,
@@ -267,9 +326,15 @@ async function loadOptions() {
   } catch (e) {
     message.error((e as Error).message)
   }
+  try {
+    seriesList.value = await listAdminSeries()
+  } catch {
+    // 专栏加载失败不影响文章编辑
+  }
 }
 
 function applyArticleToForm(article: ArticleVO) {
+  const withSeries = article as ArticleWithSeries
   Object.assign(form, {
     title: article.title,
     subtitle: article.subtitle,
@@ -278,6 +343,8 @@ function applyArticleToForm(article: ArticleVO) {
     summary: article.summary,
     content: article.content || '',
     categoryId: article.categoryId ?? null,
+    seriesId: withSeries.seriesId ?? null,
+    seriesSort: withSeries.seriesSort ?? 0,
     tagIds: (article.tags || []).map((tag) => tag.id),
     status: article.status,
     isTop: article.isTop,
@@ -332,10 +399,13 @@ async function save(status: number) {
   }
   saving.value = true
   try {
-    const payload: ArticlePayload = {
+    // 带上专栏信息，create 与 update 都保持一致（seriesId 为空表示不属于任何专栏）
+    const payload: ArticleFormPayload = {
       ...form,
       status,
       categoryId: form.categoryId ?? null,
+      seriesId: form.seriesId ?? null,
+      seriesSort: form.seriesSort ?? 0,
       tagIds: form.tagIds ?? [],
       scheduledPublishTime: status === 3 ? form.scheduledPublishTime : null,
     }
@@ -359,13 +429,16 @@ async function autoSaveDraft() {
   if (currentSnapshot() === lastSavedSnapshot) return
   autoSaving.value = true
   try {
-    const article = await updateArticle(articleId.value, {
+    const payload: ArticleFormPayload = {
       ...form,
       status: 0,
       categoryId: form.categoryId ?? null,
+      seriesId: form.seriesId ?? null,
+      seriesSort: form.seriesSort ?? 0,
       tagIds: form.tagIds ?? [],
       scheduledPublishTime: null,
-    })
+    }
+    const article = await updateArticle(articleId.value, payload)
     if (!form.slug && article.slug) form.slug = article.slug
     lastSavedSnapshot = currentSnapshot()
     const now = new Date()
@@ -625,6 +698,9 @@ onBeforeUnmount(() => {
   padding: 30px 10px;
   font-size: 12px;
   color: var(--a-muted);
+}
+.ai-assist-row {
+  margin-top: 10px;
 }
 @media (max-width: 1200px) {
   .edit-grid {

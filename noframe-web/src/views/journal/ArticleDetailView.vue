@@ -94,6 +94,36 @@
         <img :src="article.cover" :alt="article.title" />
       </div>
 
+      <section v-if="article.seriesId && article.seriesTitle" class="series-block container-nf">
+        <div class="series-block-head">
+          <span class="eyebrow">SERIES</span>
+          <RouterLink :to="`/series/${article.seriesSlug}`" class="series-name">
+            本文属于专栏《{{ article.seriesTitle }}》
+            <ArrowUpRight :size="14" />
+          </RouterLink>
+          <p v-if="seriesDetail?.series.description" class="series-block-desc">
+            {{ seriesDetail.series.description }}
+          </p>
+        </div>
+        <ol v-if="seriesDetail?.articles?.length" class="series-nav">
+          <li v-for="(item, index) in seriesDetail.articles" :key="item.id">
+            <RouterLink
+              v-if="item.id !== article.id"
+              :to="`/journal/${item.slug}`"
+              class="series-nav-link"
+            >
+              <span class="series-nav-index">{{ String(index + 1).padStart(2, '0') }}</span>
+              <span class="series-nav-title">{{ item.title }}</span>
+            </RouterLink>
+            <span v-else class="series-nav-link current">
+              <span class="series-nav-index">{{ String(index + 1).padStart(2, '0') }}</span>
+              <span class="series-nav-title">{{ item.title }}</span>
+              <span class="series-current">阅读中</span>
+            </span>
+          </li>
+        </ol>
+      </section>
+
       <div class="article-layout container-nf">
         <div ref="contentEl" class="article-content prose-noframe" v-html="html" @click="handleContentClick" />
 
@@ -167,6 +197,27 @@
 
       <CommentSection :article-id="article.id" :initial-count="article.commentCount" class="container-nf" />
 
+      <nav v-if="adjacent && (adjacent.prev || adjacent.next)" class="adjacent container-nf">
+        <RouterLink
+          v-if="adjacent.prev"
+          :to="`/journal/${adjacent.prev.slug}`"
+          class="adjacent-card prev"
+        >
+          <span class="adjacent-label">← 上一篇</span>
+          <strong>{{ adjacent.prev.title }}</strong>
+        </RouterLink>
+        <span v-else class="adjacent-placeholder" />
+        <RouterLink
+          v-if="adjacent.next"
+          :to="`/journal/${adjacent.next.slug}`"
+          class="adjacent-card next"
+        >
+          <span class="adjacent-label">下一篇 →</span>
+          <strong>{{ adjacent.next.title }}</strong>
+        </RouterLink>
+        <span v-else class="adjacent-placeholder" />
+      </nav>
+
       <ShareArticleDialog
         :open="shareOpen"
         :article="article"
@@ -214,12 +265,15 @@ import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import ArticleCollaboratorsDialog from '@/components/journal/ArticleCollaboratorsDialog.vue'
 import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
 import {
+  getAdjacentArticles,
   getArticleBySlug,
   getArticleCollaborators,
   getRelatedArticles,
+  type AdjacentArticlesVO,
   type ArticleCollaboratorVO,
   type ArticleVO,
 } from '@/api/content'
+import { getSeriesDetail, type SeriesDetailVO } from '@/api/series'
 import {
   favoriteArticle,
   getInteraction,
@@ -241,6 +295,8 @@ const router = useRouter()
 const auth = useAuthStore()
 const article = ref<ArticleVO | null>(null)
 const related = ref<ArticleVO[]>([])
+const adjacent = ref<AdjacentArticlesVO | null>(null)
+const seriesDetail = ref<SeriesDetailVO | null>(null)
 const loading = ref(true)
 const error = ref('')
 const offlineMode = ref(false)
@@ -403,6 +459,8 @@ async function load() {
   loading.value = true
   error.value = ''
   offlineMode.value = false
+  adjacent.value = null
+  seriesDetail.value = null
   const slug = String(route.params.slug)
   try {
     const data = await getArticleBySlug(slug)
@@ -412,6 +470,12 @@ async function load() {
       collaborators.value = await getArticleCollaborators(data.id).catch(() => [])
     }
     related.value = await getRelatedArticles(data.id, 4).catch(() => [])
+    // 上一篇 / 下一篇导航，失败时静默隐藏
+    adjacent.value = await getAdjacentArticles(data.id).catch(() => null)
+    // 所属专栏信息与本专栏文章列表，失败时静默
+    if (data.seriesId && data.seriesSlug) {
+      seriesDetail.value = await getSeriesDetail(data.seriesSlug).catch(() => null)
+    }
     startReadingTracking(data.id)
   } catch (e) {
     const cached = await getOfflineItem('ARTICLE', slug).catch(() => null)
@@ -830,6 +894,142 @@ onBeforeUnmount(() => {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+.series-block {
+  margin-bottom: 56px;
+  padding: 28px 32px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  background: rgb(var(--paper-rgb) / 0.015);
+}
+.series-block-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.series-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper-rgb) / 0.85);
+  transition: color 0.2s;
+}
+.series-name:hover {
+  color: rgb(var(--acid-rgb));
+}
+.series-block-desc {
+  margin: 0;
+  max-width: 720px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgb(var(--paper-rgb) / 0.4);
+}
+.series-nav {
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  list-style: none;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.series-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.5);
+  transition: color 0.2s, background 0.2s;
+}
+a.series-nav-link:hover {
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.05);
+}
+.series-nav-link.current {
+  color: rgb(var(--paper-rgb) / 0.85);
+  background: rgb(var(--acid-rgb) / 0.06);
+  border-left: 2px solid rgb(var(--acid-rgb));
+}
+.series-nav-index {
+  flex: none;
+  width: 26px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.3);
+}
+.series-nav-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.series-current {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgb(var(--acid-rgb));
+  border: 1px solid rgb(var(--acid-rgb) / 0.35);
+}
+.adjacent {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 56px;
+}
+.adjacent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  transition: border-color 0.25s, background 0.25s;
+}
+.adjacent-card:hover {
+  border-color: rgb(var(--acid-rgb) / 0.42);
+  background: rgb(var(--paper-rgb) / 0.02);
+}
+.adjacent-card.next {
+  text-align: right;
+  align-items: flex-end;
+}
+.adjacent-label {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.adjacent-card strong {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper-rgb) / 0.85);
+  transition: color 0.2s;
+}
+.adjacent-card:hover strong {
+  color: rgb(var(--acid-rgb));
+}
+.adjacent-placeholder {
+  display: block;
+}
+@media (max-width: 640px) {
+  .adjacent {
+    grid-template-columns: 1fr;
+  }
+  .adjacent-card.next {
+    text-align: left;
+    align-items: flex-start;
   }
 }
 .related {

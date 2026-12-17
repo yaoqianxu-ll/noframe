@@ -34,6 +34,16 @@ public class ArticleVO {
 
     private String categorySlug;
 
+    /** 所属专栏 ID */
+    private Long seriesId;
+
+    /** 专栏内排序（升序） */
+    private Integer seriesSort;
+
+    private String seriesTitle;
+
+    private String seriesSlug;
+
     private List<TagVO> tags;
 
     private Long authorId;

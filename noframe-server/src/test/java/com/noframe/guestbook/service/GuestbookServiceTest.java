@@ -5,8 +5,9 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.noframe.guestbook.dto.CreateGuestbookRequest;
 import com.noframe.guestbook.entity.BlogGuestbook;
 import com.noframe.guestbook.mapper.BlogGuestbookMapper;
-import com.noframe.guestbook.mq.GuestbookMailEvent;
-import com.noframe.guestbook.mq.GuestbookMailEventPublisher;
+import com.noframe.notification.mq.AdminReviewMailEvent;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
+import com.noframe.notification.mq.UserMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
@@ -39,7 +40,9 @@ class GuestbookServiceTest {
     @Mock
     private AdminNotificationService adminNotificationService;
     @Mock
-    private GuestbookMailEventPublisher mailEventPublisher;
+    private AdminReviewMailEventPublisher adminReviewMailEventPublisher;
+    @Mock
+    private UserMailEventPublisher userMailEventPublisher;
 
     private GuestbookService service;
 
@@ -51,7 +54,8 @@ class GuestbookServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GuestbookService(guestbookMapper, userMapper, adminNotificationService, mailEventPublisher);
+        service = new GuestbookService(guestbookMapper, userMapper, adminNotificationService,
+                adminReviewMailEventPublisher, userMailEventPublisher);
     }
 
     @Test
@@ -73,10 +77,10 @@ class GuestbookServiceTest {
         assertEquals(0, saved.getStatus());
         verify(adminNotificationService).notifyAdmins(eq("GUESTBOOK_REVIEW"), eq("留言待审核"),
                 any(String.class), eq("GUESTBOOK"), any(), eq("/operations/guestbook?status=0"));
-        ArgumentCaptor<GuestbookMailEvent> mailCaptor = ArgumentCaptor.forClass(GuestbookMailEvent.class);
-        verify(mailEventPublisher).publish(mailCaptor.capture());
-        assertEquals("访客小明", mailCaptor.getValue().getNickname());
-        assertEquals("你好，留言板！", mailCaptor.getValue().getContent());
+        ArgumentCaptor<AdminReviewMailEvent> mailCaptor = ArgumentCaptor.forClass(AdminReviewMailEvent.class);
+        verify(adminReviewMailEventPublisher).publish(mailCaptor.capture());
+        assertEquals("GUESTBOOK_REVIEW", mailCaptor.getValue().getType());
+        assertEquals("/operations/guestbook?status=0", mailCaptor.getValue().getLink());
     }
 
     @Test

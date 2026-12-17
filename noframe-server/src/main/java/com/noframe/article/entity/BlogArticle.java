@@ -29,6 +29,12 @@ public class BlogArticle extends BaseEntity {
 
     private Long categoryId;
 
+    /** 所属专栏 ID，为空表示不属于任何专栏 */
+    private Long seriesId;
+
+    /** 专栏内排序（升序） */
+    private Integer seriesSort;
+
     private Long authorId;
 
     /** 0 草稿，1 已发布，2 已下线，3 预约发布 */

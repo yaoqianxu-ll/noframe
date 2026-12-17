@@ -14,6 +14,10 @@ import com.noframe.comment.vo.CommentVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.mq.AdminReviewMailEvent;
+import com.noframe.notification.mq.AdminReviewMailEventPublisher;
+import com.noframe.notification.mq.UserMailEvent;
+import com.noframe.notification.mq.UserMailEventPublisher;
 import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.user.entity.SysUser;
@@ -21,6 +25,8 @@ import com.noframe.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
@@ -45,6 +51,8 @@ public class CommentService {
     private final SysUserMapper userMapper;
     private final NotificationService notificationService;
     private final AdminNotificationService adminNotificationService;
+    private final AdminReviewMailEventPublisher adminReviewMailEventPublisher;
+    private final UserMailEventPublisher userMailEventPublisher;
 
     @Transactional
     public void create(Long userId, CreateCommentRequest request) {
@@ -79,10 +87,13 @@ public class CommentService {
             commenterName = StringUtils.hasText(commenter.getNickname())
                     ? commenter.getNickname() : commenter.getUsername();
         }
-        adminNotificationService.notifyAdmins("COMMENT_REVIEW", "评论待审核",
-                "用户「" + commenterName + "」在《" + article.getTitle() + "》下发表了评论："
-                        + comment.getContent(),
+        String noticeContent = "用户「" + commenterName + "」在《" + article.getTitle() + "》下发表了评论："
+                + comment.getContent();
+        adminNotificationService.notifyAdmins("COMMENT_REVIEW", "评论待审核", noticeContent,
                 "COMMENT", comment.getId(), "/operations/comments?status=0");
+        AdminReviewMailEvent mailEvent = new AdminReviewMailEvent("COMMENT_REVIEW", "评论待审核",
+                noticeContent, "/operations/comments?status=0");
+        afterCommit(() -> adminReviewMailEventPublisher.publish(mailEvent));
     }
 
     /**
@@ -158,6 +169,42 @@ public class CommentService {
             }
         } else if (oldStatus == 1 && status != 1) {
             articleMapper.changeCommentCount(comment.getArticleId(), -1);
+        }
+        if (status == 1 || status == 2) {
+            notifyCommentReviewResult(comment, status == 1);
+        }
+    }
+
+    /**
+     * 审核结果邮件通知评论作者（用户已绑定邮箱时）。
+     */
+    private void notifyCommentReviewResult(BlogComment comment, boolean passed) {
+        SysUser author = comment.getUserId() == null ? null : userMapper.selectById(comment.getUserId());
+        if (author == null || !StringUtils.hasText(author.getEmail())) {
+            return;
+        }
+        BlogArticle article = articleMapper.selectById(comment.getArticleId());
+        String targetTitle = article == null ? "" : article.getTitle();
+        String link = article == null || !StringUtils.hasText(article.getSlug())
+                ? "/journal" : "/journal/" + article.getSlug() + "#comments";
+        UserMailEvent mail = new UserMailEvent(author.getEmail(), "REVIEW_RESULT", displayName(author),
+                "评论", targetTitle, comment.getContent(), passed, "", null, link);
+        afterCommit(() -> userMailEventPublisher.publish(mail));
+    }
+
+    /**
+     * 事务提交后再执行（无事务时立即执行）。
+     */
+    private void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
         }
     }
 
