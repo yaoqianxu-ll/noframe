@@ -14,6 +14,7 @@ import com.noframe.comment.vo.CommentVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
@@ -43,6 +44,7 @@ public class CommentService {
     private final BlogArticleCollaboratorMapper collaboratorMapper;
     private final SysUserMapper userMapper;
     private final NotificationService notificationService;
+    private final AdminNotificationService adminNotificationService;
 
     @Transactional
     public void create(Long userId, CreateCommentRequest request) {
@@ -70,6 +72,17 @@ public class CommentService {
         comment.setContent(request.getContent().trim());
         comment.setStatus(0);
         commentMapper.insert(comment);
+
+        SysUser commenter = userMapper.selectById(userId);
+        String commenterName = "用户";
+        if (commenter != null) {
+            commenterName = StringUtils.hasText(commenter.getNickname())
+                    ? commenter.getNickname() : commenter.getUsername();
+        }
+        adminNotificationService.notifyAdmins("COMMENT_REVIEW", "评论待审核",
+                "用户「" + commenterName + "」在《" + article.getTitle() + "》下发表了评论："
+                        + comment.getContent(),
+                "COMMENT", comment.getId(), "/operations/comments?status=0");
     }
 
     /**

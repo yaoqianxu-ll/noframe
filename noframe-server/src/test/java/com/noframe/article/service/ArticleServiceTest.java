@@ -13,6 +13,7 @@ import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.article.mapper.BlogArticleTagMapper;
 import com.noframe.category.mapper.BlogCategoryMapper;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.search.service.SearchIndexService;
 import com.noframe.tag.mapper.BlogTagMapper;
@@ -66,6 +67,8 @@ class ArticleServiceTest {
     @Mock
     private NotificationService notificationService;
     @Mock
+    private AdminNotificationService adminNotificationService;
+    @Mock
     private SearchIndexService searchIndexService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -87,8 +90,8 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ArticleService(articleMapper, articleTagMapper, tagMapper, categoryMapper,
-                userMapper, collaboratorMapper, inviteMapper, notificationService, searchIndexService,
-                eventPublisher, userLocationService, versionService);
+                userMapper, collaboratorMapper, inviteMapper, notificationService, adminNotificationService,
+                searchIndexService, eventPublisher, userLocationService, versionService);
     }
 
     @Test

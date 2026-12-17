@@ -34,6 +34,71 @@
           <span class="header-crumb">NOFRAME / {{ route.meta.title || '' }}</span>
         </div>
         <div class="header-right">
+          <n-popover
+            v-model:show="notificationOpen"
+            trigger="click"
+            placement="bottom-end"
+            :width="372"
+            style="padding: 0"
+          >
+            <template #trigger>
+              <n-badge
+                :value="notificationStore.unreadCount"
+                :max="99"
+                :show="notificationStore.unreadCount > 0"
+                type="error"
+                :offset="[-4, 4]"
+              >
+                <button
+                  type="button"
+                  class="notify-bell"
+                  :class="{ active: notificationOpen }"
+                  title="审核通知"
+                  aria-label="审核通知"
+                >
+                  <Icon icon="carbon:notification" />
+                </button>
+              </n-badge>
+            </template>
+            <div class="notify-panel">
+              <div class="notify-panel-head">
+                <div class="notify-panel-title">
+                  审核通知
+                  <span v-if="notificationStore.unreadCount > 0" class="notify-panel-count">
+                    {{ notificationStore.unreadCount }} 条未读
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="notify-read-all"
+                  :disabled="notificationStore.unreadCount === 0"
+                  @click="handleMarkAllRead"
+                >
+                  全部已读
+                </button>
+              </div>
+              <div class="notify-list">
+                <button
+                  v-for="item in notificationStore.items"
+                  :key="item.id"
+                  type="button"
+                  class="notify-item"
+                  :class="{ unread: !item.readStatus }"
+                  @click="handleOpenNotification(item)"
+                >
+                  <span class="notify-item-dot" />
+                  <span class="notify-item-body">
+                    <span class="notify-item-head">
+                      <span class="notify-item-title">{{ item.title }}</span>
+                      <span class="notify-item-time">{{ formatNotifyTime(item.createTime) }}</span>
+                    </span>
+                    <span class="notify-item-content">{{ item.content }}</span>
+                  </span>
+                </button>
+                <div v-if="!notificationStore.items.length" class="notify-empty">暂无审核通知</div>
+              </div>
+            </div>
+          </n-popover>
           <ThemeToggle />
           <a class="site-link" :href="siteUrl" target="_blank" rel="noopener">访问前台 ↗</a>
           <n-dropdown :options="userOptions" trigger="click" @select="handleUserAction">
@@ -53,13 +118,37 @@
       </n-layout-content>
     </n-layout>
   </n-layout>
+
+  <Teleport to="body">
+    <div class="notify-toasts" aria-live="polite">
+      <TransitionGroup name="notify-toast">
+        <div
+          v-for="toast in notificationStore.toasts"
+          :key="toast.id"
+          class="notify-toast"
+          role="button"
+          tabindex="0"
+          @click="handleOpenNotification(toast)"
+        >
+          <span class="notify-toast-icon">
+            <Icon icon="carbon:notification" />
+          </span>
+          <span class="notify-toast-body">
+            <span class="notify-toast-title">{{ toast.title }}</span>
+            <span class="notify-toast-content">{{ toast.content }}</span>
+          </span>
+        </div>
+      </TransitionGroup>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   NAvatar,
+  NBadge,
   NDropdown,
   NIcon,
   NLayout,
@@ -67,20 +156,25 @@ import {
   NLayoutHeader,
   NLayoutSider,
   NMenu,
+  NPopover,
   type DropdownOption,
   type MenuOption,
 } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import type { AdminMenuVO } from '@/api/adminMenus'
+import type { AdminNotificationVO } from '@/api/adminNotifications'
 import { useAdminMenuStore } from '@/stores/adminMenu'
 import { useAdminAuthStore } from '@/stores/auth'
+import { useAdminNotificationStore } from '@/stores/adminNotification'
 
 const router = useRouter()
 const route = useRoute()
 const collapsed = ref(false)
+const notificationOpen = ref(false)
 const adminMenu = useAdminMenuStore()
 const auth = useAdminAuthStore()
+const notificationStore = useAdminNotificationStore()
 
 const icon = (name?: string) => () => h(NIcon, null, { default: () => h(Icon, { icon: name || 'carbon:circle-dash' }) })
 
@@ -111,7 +205,32 @@ function handleMenu(key: string) {
 onMounted(() => {
   adminMenu.load()
   void auth.fetchMe()
+  void notificationStore.start()
 })
+
+onBeforeUnmount(() => {
+  notificationStore.disconnect()
+})
+
+function formatNotifyTime(value?: string) {
+  if (!value) return ''
+  return value.length >= 16 ? value.slice(5, 16) : value
+}
+
+function handleOpenNotification(item: AdminNotificationVO) {
+  notificationOpen.value = false
+  notificationStore.openNotification(item)
+  if (!item.link) return
+  if (item.link.startsWith('/')) {
+    router.push(item.link)
+  } else {
+    window.open(item.link, '_blank', 'noopener')
+  }
+}
+
+function handleMarkAllRead() {
+  void notificationStore.markAllRead()
+}
 
 const userNickname = computed(() => auth.user?.nickname || auth.user?.email || '管理员')
 const userAvatar = computed(() => auth.user?.avatar || '')
@@ -135,6 +254,7 @@ async function handleUserAction(key: string) {
     router.push({ name: 'profile' })
   } else if (key === 'logout') {
     await auth.logout()
+    notificationStore.reset()
     router.push('/login')
   } else if (key === 'site') {
     window.open(siteUrl.value, '_blank')
@@ -228,5 +348,203 @@ async function handleUserAction(key: string) {
 .content {
   height: calc(100vh - 64px);
   overflow: auto;
+}
+.notify-bell {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--a-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--a-muted);
+  font-size: 17px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.notify-bell:hover,
+.notify-bell.active {
+  color: var(--a-primary);
+  border-color: var(--a-primary);
+}
+.notify-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 440px;
+}
+.notify-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--a-border-soft);
+}
+.notify-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--a-text);
+}
+.notify-panel-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--a-ember);
+}
+.notify-read-all {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  color: var(--a-primary);
+  cursor: pointer;
+}
+.notify-read-all:disabled {
+  color: var(--a-muted-3);
+  cursor: default;
+}
+.notify-list {
+  overflow-y: auto;
+  max-height: 380px;
+}
+.notify-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 1px solid var(--a-border-soft);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.notify-item:hover {
+  background: var(--a-panel-2);
+}
+.notify-item-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.notify-item.unread .notify-item-dot {
+  background: var(--a-ember);
+  box-shadow: 0 0 0 3px rgb(var(--a-ember-rgb) / 0.18);
+}
+.notify-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.notify-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notify-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--a-text-2);
+}
+.notify-item.unread .notify-item-title {
+  color: var(--a-text);
+}
+.notify-item-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--a-muted-2);
+}
+.notify-item-content {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--a-muted);
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notify-empty {
+  padding: 36px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--a-muted);
+}
+.notify-toasts {
+  position: fixed;
+  top: 78px;
+  right: 20px;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.notify-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 320px;
+  padding: 12px 14px;
+  border: 1px solid var(--a-border);
+  border-left: 3px solid var(--a-ember);
+  border-radius: 10px;
+  background: var(--a-panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+}
+.notify-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: rgb(var(--a-ember-rgb) / 0.14);
+  color: var(--a-ember);
+  font-size: 16px;
+}
+.notify-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.notify-toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--a-text);
+}
+.notify-toast-content {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--a-muted);
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notify-toast-enter-active,
+.notify-toast-leave-active {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.notify-toast-enter-from,
+.notify-toast-leave-to {
+  opacity: 0;
+  transform: translateX(110%);
+}
+.notify-toast-move {
+  transition: transform 0.28s ease;
 }
 </style>

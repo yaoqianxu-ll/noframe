@@ -25,6 +25,7 @@ import com.noframe.auth.vo.TwoFactorRecoverySendVO;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.user.entity.SysRole;
 import com.noframe.user.entity.SysUser;
 import com.noframe.user.entity.SysUserRole;
@@ -55,6 +56,7 @@ public class AuthService {
     private final LoginDeviceService loginDeviceService;
     private final PasswordEncoder passwordEncoder;
     private final TwoFactorService twoFactorService;
+    private final AdminNotificationService adminNotificationService;
 
     @Transactional
     public LoginVO register(RegisterRequest request, String ip, String userAgent) {
@@ -87,6 +89,11 @@ public class AuthService {
         relation.setUserId(user.getId());
         relation.setRoleId(userRole.getId());
         userRoleMapper.insert(relation);
+
+        adminNotificationService.notifyAdmins("USER_REGISTER", "新用户注册",
+                "用户「" + user.getNickname() + "」（" + user.getUsername() + " / " + user.getEmail()
+                        + "）注册了账号",
+                "USER", user.getId(), "/users");
 
         return issueToken(user, ip, userAgent, "REGISTER");
     }
@@ -337,6 +344,11 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
         }
+        String displayName = user.getNickname() == null || user.getNickname().isBlank()
+                ? user.getUsername() : user.getNickname();
+        adminNotificationService.notifyAdmins("AVATAR_REVIEW", "头像待审核",
+                "用户「" + displayName + "」提交了新头像，等待审核",
+                "AVATAR", userId, "/users/avatar-reviews");
         return buildUserVO(user);
     }
 

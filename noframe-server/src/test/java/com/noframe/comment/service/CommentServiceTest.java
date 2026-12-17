@@ -10,6 +10,7 @@ import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.entity.BlogComment;
 import com.noframe.comment.mapper.BlogCommentMapper;
 import com.noframe.common.exception.BusinessException;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.user.mapper.SysUserMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -46,6 +47,8 @@ class CommentServiceTest {
     private SysUserMapper userMapper;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private AdminNotificationService adminNotificationService;
 
     private CommentService service;
     private BlogArticle article;
@@ -58,7 +61,8 @@ class CommentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CommentService(commentMapper, articleMapper, collaboratorMapper, userMapper, notificationService);
+        service = new CommentService(commentMapper, articleMapper, collaboratorMapper, userMapper,
+                notificationService, adminNotificationService);
         lenient().when(collaboratorMapper.selectUserIdsByArticleId(any())).thenReturn(List.of());
         article = new BlogArticle();
         article.setId(1L);

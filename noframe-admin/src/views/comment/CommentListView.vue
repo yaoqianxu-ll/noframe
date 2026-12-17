@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   NButton,
   NCard,
@@ -60,10 +61,17 @@ import {
   type AdminCommentVO,
 } from '@/api/comments'
 
+const route = useRoute()
 const message = useMessage()
 const loading = ref(false)
 const rows = ref<AdminCommentVO[]>([])
-const filters = reactive<{ status: number | null; keyword: string }>({ status: null, keyword: '' })
+const queryStatus = Number(route.query.status)
+const filters = reactive<{ status: number | null; keyword: string }>({
+  status: route.query.status !== undefined && route.query.status !== '' && !Number.isNaN(queryStatus)
+    ? queryStatus
+    : null,
+  keyword: '',
+})
 
 const statusOptions = [
   { label: '待审核', value: 0 },

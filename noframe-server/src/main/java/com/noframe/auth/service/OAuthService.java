@@ -13,6 +13,7 @@ import com.noframe.auth.vo.OAuthProviderVO;
 import com.noframe.common.constant.RedisKeys;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.ResultCode;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.site.service.SiteUrlProvider;
 import com.noframe.user.entity.SysRole;
 import com.noframe.user.entity.SysUser;
@@ -73,6 +74,7 @@ public class OAuthService {
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private final SiteUrlProvider siteUrlProvider;
+    private final AdminNotificationService adminNotificationService;
 
     private RestTemplate restTemplate;
 
@@ -242,6 +244,11 @@ public class OAuthService {
         relation.setUserId(user.getId());
         relation.setRoleId(userRole.getId());
         userRoleMapper.insert(relation);
+
+        adminNotificationService.notifyAdmins("USER_REGISTER", "新用户注册",
+                "用户「" + user.getNickname() + "」（" + user.getEmail() + "）通过 " + provider
+                        + " 注册了账号",
+                "USER", user.getId(), "/users");
         return user;
     }
 

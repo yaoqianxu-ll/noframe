@@ -22,6 +22,7 @@ import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.PageResult;
 import com.noframe.common.result.ResultCode;
 import com.noframe.common.util.SlugUtils;
+import com.noframe.notification.service.AdminNotificationService;
 import com.noframe.notification.service.NotificationService;
 import com.noframe.search.enums.SearchContentType;
 import com.noframe.search.service.SearchIndexService;
@@ -58,6 +59,7 @@ public class ArticleService {
     private final BlogArticleCollaboratorMapper collaboratorMapper;
     private final BlogArticleInviteMapper inviteMapper;
     private final NotificationService notificationService;
+    private final AdminNotificationService adminNotificationService;
     private final SearchIndexService searchIndexService;
     private final ApplicationEventPublisher eventPublisher;
     private final UserLocationService userLocationService;
@@ -474,6 +476,9 @@ public class ArticleService {
         saveTags(article.getId(), request.getTagIds());
         saveOwner(article.getId(), userId);
         versionService.record(article, userId, submit ? "提交审核" : "保存草稿");
+        if (submit) {
+            notifyArticlePending(article, userId);
+        }
         searchIndexService.syncArticleAfterCommit(article.getId());
         return toVO(article, true, userId);
     }
@@ -505,6 +510,9 @@ public class ArticleService {
         articleMapper.updateById(article);
         saveTags(id, request.getTagIds());
         versionService.record(article, userId, submit ? "重新提交审核" : "保存草稿");
+        if (submit) {
+            notifyArticlePending(article, userId);
+        }
         searchIndexService.syncArticleAfterCommit(id);
         return toVO(article, true, userId);
     }
@@ -654,6 +662,21 @@ public class ArticleService {
         if (scheduled == null || !scheduled.isAfter(LocalDateTime.now())) {
             throw new BusinessException("预约发布时间需晚于当前时间");
         }
+    }
+
+    /**
+     * 用户提交文章审核后通知管理端。
+     */
+    private void notifyArticlePending(BlogArticle article, Long submitterId) {
+        SysUser submitter = submitterId == null ? null : userMapper.selectById(submitterId);
+        String submitterName = "用户";
+        if (submitter != null) {
+            submitterName = StringUtils.hasText(submitter.getNickname())
+                    ? submitter.getNickname() : submitter.getUsername();
+        }
+        adminNotificationService.notifyAdmins("ARTICLE_REVIEW", "文章待审核",
+                "用户「" + submitterName + "」提交了文章《" + article.getTitle() + "》，等待审核",
+                "ARTICLE", article.getId(), "/content/reviews");
     }
 
     private String articleRemark(BlogArticle article) {

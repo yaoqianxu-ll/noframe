@@ -32,6 +32,12 @@ public class RabbitMqConfig {
     public static final String NOTIFY_DLQ = "noframe.notify.dead.queue";
     public static final String NOTIFY_DEAD_ROUTING_KEY = "notify.dead";
 
+    public static final String ADMIN_NOTIFY_EXCHANGE = "noframe.admin.notify.exchange";
+    public static final String ADMIN_NOTIFY_QUEUE = "noframe.admin.notify.queue";
+    public static final String ADMIN_NOTIFY_ROUTING_KEY = "admin.notify.push";
+    public static final String ADMIN_NOTIFY_DLQ = "noframe.admin.notify.dead.queue";
+    public static final String ADMIN_NOTIFY_DEAD_ROUTING_KEY = "admin.notify.dead";
+
     public static final String ARTICLE_EXCHANGE = "noframe.article.exchange";
     public static final String ARTICLE_QUEUE = "noframe.article.push.queue";
     public static final String ARTICLE_ROUTING_KEY = "article.push";
@@ -107,6 +113,36 @@ public class RabbitMqConfig {
     public Binding notifyPushBinding(@Qualifier("notifyPushQueue") Queue queue,
                                      @Qualifier("notifyExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(NOTIFY_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange adminNotifyExchange() {
+        return new DirectExchange(ADMIN_NOTIFY_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue adminNotifyDeadQueue() {
+        return QueueBuilder.durable(ADMIN_NOTIFY_DLQ).build();
+    }
+
+    @Bean
+    public Binding adminNotifyDeadBinding(@Qualifier("adminNotifyDeadQueue") Queue queue,
+                                          DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(queue).to(deadLetterExchange).with(ADMIN_NOTIFY_DEAD_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue adminNotifyPushQueue() {
+        return QueueBuilder.durable(ADMIN_NOTIFY_QUEUE)
+                .deadLetterExchange(DLX_EXCHANGE)
+                .deadLetterRoutingKey(ADMIN_NOTIFY_DEAD_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding adminNotifyPushBinding(@Qualifier("adminNotifyPushQueue") Queue queue,
+                                          @Qualifier("adminNotifyExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(ADMIN_NOTIFY_ROUTING_KEY);
     }
 
     @Bean
