@@ -149,6 +149,7 @@ const paramValues = reactive<Record<string, unknown>>({})
 const copied = ref(false)
 const channel = ref(newChannel())
 const runKey = ref(0)
+let initialParams: Record<string, unknown> = {}
 
 let readyTimer: number | undefined
 let watchdog: number | undefined
@@ -236,7 +237,7 @@ function buildMainDocument(dependencies: string[], csp: string) {
   const bootstrap = `
 (function(){
   const CHANNEL = ${safeJson(channel.value)};
-  const PARAMS = ${safeJson(snapshotParams())};
+  const PARAMS = ${safeJson(initialParams)};
   window.__LAB_PARAMS__ = PARAMS;
   const send = (type, payload) => {
     try { parent.postMessage(Object.assign({ channel: CHANNEL, type: type }, payload || {}), '*'); } catch (e) {}
@@ -307,7 +308,7 @@ function buildWorkerDocument(dependencies: string[], csp: string) {
   const shell = `
 (function(){
   const CHANNEL = ${safeJson(channel.value)};
-  const PARAMS = ${safeJson(snapshotParams())};
+  const PARAMS = ${safeJson(initialParams)};
   const TIMEOUT = ${timeoutMs.value};
   const root = document.getElementById('root');
   const canvas = document.getElementById('lab-canvas');
@@ -520,6 +521,7 @@ function stop(reason: 'timeout' | 'stopped') {
 }
 
 function reload() {
+  initialParams = snapshotParams()
   window.clearTimeout(readyTimer)
   window.clearInterval(watchdog)
   logs.value = []
@@ -556,6 +558,7 @@ onBeforeUnmount(() => {
 })
 
 resetParams()
+initialParams = snapshotParams()
 </script>
 
 <script lang="ts">
