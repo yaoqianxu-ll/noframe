@@ -59,3 +59,4 @@ deploy/nginx/www/*
 !deploy/nginx/www/.gitkeep
 deploy/backups/
 deploy/logs/
+.alma-snapshots
