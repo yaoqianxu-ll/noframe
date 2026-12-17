@@ -175,14 +175,15 @@ mysql -uroot -p < database/schema.sql
 mysql -uroot -p < database/init-data.sql
 ```
 
-> 已有数据库升级无需手动执行脚本：后端启动时 Flyway 会自动应用 `noframe-server/src/main/resources/db/migration` 下的迁移文件（`V<时间戳>__说明.sql`），新表与菜单会自动补齐。`database/migration/` 为历史手工脚本，仅作留档。
+> 已有数据库升级无需手动执行脚本：后端启动时 Flyway 会自动应用 `noframe-server/noframe-bootstrap/src/main/resources/db/migration` 下的迁移文件（`V<时间戳>__说明.sql`），新表与菜单会自动补齐。`database/migration/` 为历史手工脚本，仅作留档。
 
 ### 2. 启动后端
 
 ```bash
 cd noframe-server
 cp .env.example .env   # 填写本地 MySQL / Redis / 邮件 / OSS 配置
-mvn spring-boot:run
+mvn -q -DskipTests package
+java -jar noframe-bootstrap/target/noframe-server-1.0.0.jar
 ```
 
 | 服务 | 地址 |
@@ -259,7 +260,15 @@ Nginx 同时托管前台与后台，HTTPS 证书与备份策略见文档：
 noframe/
 ├── noframe-web/        # 博客前台（Vue 3 · 预渲染脚本）
 ├── noframe-admin/      # 管理后台（Vue 3 · Naive UI）
-├── noframe-server/     # Spring Boot 后端（按业务域分包 · Flyway 迁移）
+├── noframe-server/     # Spring Boot 多模块后端
+│   ├── noframe-common/       # 公共基础（返回体、异常、分页、限流、工具）
+│   ├── noframe-media/        # 相册、实验室
+│   ├── noframe-core/         # 核心业务（用户认证、文章专栏、笔记、项目、搜索、AI、通知、站点、统计等）
+│   ├── noframe-content/      # 归档、Newsletter
+│   ├── noframe-community/    # 留言板、友链、互动
+│   ├── noframe-agent/        # 写作 / 整理 Agent
+│   ├── noframe-system/       # 前后台菜单、备份、代理、安全
+│   └── noframe-bootstrap/    # 启动入口、配置与 Flyway 迁移
 ├── database/           # schema.sql / init-data.sql / 历史迁移留档
 ├── deploy/             # Docker Compose · Nginx · 备份脚本
 ├── docs/               # 需求、架构、数据库、API、部署、SEO 文档

@@ -236,7 +236,7 @@ docker compose --env-file .env up -d --build
 ```
 
 - 升级前先备份数据库。
-- 数据库结构变更放入 `noframe-server/src/main/resources/db/migration/`，命名 `V<版本>__<说明>.sql`，后端启动时由 Flyway 自动执行；已有库以 `schema.sql` 为基线（`baseline-version: 20261213000000`），无需手动执行。
+- 数据库结构变更放入 `noframe-server/noframe-bootstrap/src/main/resources/db/migration/`，命名 `V<版本>__<说明>.sql`，后端启动时由 Flyway 自动执行；已有库以 `schema.sql` 为基线（`baseline-version: 20261213000000`），无需手动执行。
 - 如需临时关闭自动迁移（例如手工排查），设置 `FLYWAY_ENABLED=false`。
 - 后端启动日志出现 `Started NoFrameApplication` 视为成功。
 

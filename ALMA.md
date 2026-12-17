@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | 博客前台 | `noframe-web/` | Vue 3 + TS + Vite + Tailwind + shadcn-vue + Pinia（**禁止 Naive UI**） |
 | 管理后台 | `noframe-admin/` | Vue 3 + TS + Vite + Naive UI + Iconify + ECharts + Pinia |
-| 后端 | `noframe-server/` | Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + Sa-Token + RabbitMQ + Netty WS + Easy-Es/ES 7.17 + Flyway |
+| 后端 | `noframe-server/` | Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + Sa-Token + RabbitMQ + Netty WS + Easy-Es/ES 7.17 + Flyway；Maven 多模块：`noframe-common` / `noframe-media` / `noframe-core` / `noframe-content` / `noframe-community` / `noframe-agent` / `noframe-system` / `noframe-bootstrap` |
 | 部署 | `deploy/` | Docker Compose + Nginx；实际线上在 sshmcpserver2 的 `/opt/noframe` |
 
 - 数据库 `noframe`（utf8mb4 / utf8mb4_0900_ai_ci）。
@@ -31,7 +31,7 @@
 - 所有表带 `create_time` / `update_time`（继承 `BaseEntity`，自动填充）。
 - 权限：登录 `@SaCheckLogin`，后台 `@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)`；写入/提交类接口加 `@RateLimit`（按用户 `byUser = true`）。
 - 审核语义全站统一：`0 待审核 / 1 已通过 / 2 已拒绝`（评论、留言、友链、头像）；文章 `reviewStatus` 为 `0 未提交 / 1 待审核 / 2 已通过 / 3 已拒绝`，`status` 为 `0 草稿 / 1 已发布 / 2 已下线 / 3 定时发布`。
-- 新功能上线前同步：Flyway 迁移（`noframe-server/src/main/resources/db/migration/V<yyyyMMddHHmmss>__desc.sql`）+ `database/schema.sql` + `database/init-data.sql`。
+- 新功能上线前同步：Flyway 迁移（`noframe-server/noframe-bootstrap/src/main/resources/db/migration/V<yyyyMMddHHmmss>__desc.sql`）+ `database/schema.sql` + `database/init-data.sql`。
 - 菜单是数据库驱动：前台导航 `sys_nav_menu`、后台菜单 `sys_admin_menu`。新增页面必须写**幂等**迁移插入菜单（`INSERT ... SELECT ... WHERE NOT EXISTS`），并保证后台路由 `name` 与 `sys_admin_menu.route_name` 完全一致（不一致侧边栏会隐藏该菜单）。
 - 前端风格：
   - `noframe-web` 复用站点 token：`container-nf`、`page-hero`、`display-title`、`eyebrow`、`v-reveal`、`useSeo`、`LightRays`、CSS 变量 `--paper-rgb` / `--acid-rgb` / `--ink-rgb` / `--ember-rgb` 等。
@@ -44,7 +44,7 @@
 # 后端
 cd noframe-server && mvn -q compile
 cd noframe-server && mvn -q test
-cd noframe-server && mvn -q -DskipTests package   # → target/noframe-server-1.0.0.jar
+cd noframe-server && mvn -q -DskipTests package   # → noframe-bootstrap/target/noframe-server-1.0.0.jar
 
 # 管理后台
 cd noframe-admin && npm run build                 # vue-tsc --noEmit && vite build

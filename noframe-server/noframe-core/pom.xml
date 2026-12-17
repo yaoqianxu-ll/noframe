@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.noframe</groupId>
+        <artifactId>noframe-server-parent</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>noframe-core</artifactId>
+    <name>noframe-core</name>
+    <description>核心业务：用户认证、文章专栏、笔记、项目、搜索、AI、消息通知、站点与统计</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.noframe</groupId>
+            <artifactId>noframe-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.noframe</groupId>
+            <artifactId>noframe-media</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+</project>

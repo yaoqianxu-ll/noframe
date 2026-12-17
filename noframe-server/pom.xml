@@ -12,10 +12,22 @@
     </parent>
 
     <groupId>com.noframe</groupId>
-    <artifactId>noframe-server</artifactId>
+    <artifactId>noframe-server-parent</artifactId>
     <version>1.0.0</version>
-    <name>noframe-server</name>
-    <description>NOFRAME 个人数字实验室后端服务</description>
+    <packaging>pom</packaging>
+    <name>noframe-server-parent</name>
+    <description>NOFRAME 个人数字实验室后端服务（多模块聚合工程）</description>
+
+    <modules>
+        <module>noframe-common</module>
+        <module>noframe-media</module>
+        <module>noframe-core</module>
+        <module>noframe-content</module>
+        <module>noframe-community</module>
+        <module>noframe-agent</module>
+        <module>noframe-system</module>
+        <module>noframe-bootstrap</module>
+    </modules>
 
     <properties>
         <java.version>17</java.version>
@@ -28,6 +40,7 @@
         <elasticsearch-client.version>7.17.28</elasticsearch-client.version>
     </properties>
 
+    <!-- 公共依赖由父 POM 统一继承，子模块只需声明彼此之间的依赖关系 -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -158,21 +171,4 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

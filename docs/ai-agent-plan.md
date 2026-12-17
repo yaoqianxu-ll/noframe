@@ -116,7 +116,7 @@ RUNNING --(模型生成 propose_*)--> PREVIEW --(作者确认)--> APPLYING --> C
 ## 8. 数据表与迁移
 
 - `database/schema.sql`：`ai_agent_run`、`ai_agent_step`、`ai_agent_audit`
-- Flyway：`noframe-server/src/main/resources/db/migration/V20261217100000__ai_agents.sql`
+- Flyway：`noframe-server/noframe-bootstrap/src/main/resources/db/migration/V20261217100000__ai_agents.sql`
 
 ## 9. 前端
 

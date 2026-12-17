@@ -4,5 +4,5 @@ useDefault = true
 [allowlist]
 description = "RFC 6238 公开测试向量，非真实密钥"
 paths = [
-  '''noframe-server/src/test/java/com/noframe/auth/util/TotpUtilsTest\.java''',
+  '''noframe-server/noframe-core/src/test/java/com/noframe/auth/util/TotpUtilsTest\.java''',
 ]

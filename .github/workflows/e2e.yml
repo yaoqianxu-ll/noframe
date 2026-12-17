@@ -64,7 +64,7 @@ jobs:
         working-directory: noframe-server
         run: |
           mvn -B -q -DskipTests package
-          nohup java -jar target/noframe-server-1.0.0.jar > /tmp/noframe-server.log 2>&1 &
+          nohup java -jar noframe-bootstrap/target/noframe-server-1.0.0.jar > /tmp/noframe-server.log 2>&1 &
           for i in $(seq 1 90); do
             if curl -fsS http://127.0.0.1:8081/actuator/health >/dev/null 2>&1; then
               echo "backend is ready"

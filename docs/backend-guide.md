@@ -6,7 +6,11 @@
 # 依赖：MySQL 8、Redis 7
 cd noframe-server
 cp .env.example .env   # 填写本地数据库等配置
-mvn spring-boot:run
+mvn -q -DskipTests package
+java -jar noframe-bootstrap/target/noframe-server-1.0.0.jar
+
+# 多模块结构：noframe-common / noframe-media / noframe-core / noframe-content /
+# noframe-community / noframe-agent / noframe-system / noframe-bootstrap（启动与资源）
 ```
 
 配置注入方式（优先级从高到低）：
