@@ -174,12 +174,12 @@ INSERT INTO `sys_banner` (`id`, `title`, `subtitle`, `image_url`, `mobile_image_
 -- 前台导航菜单
 -- ------------------------------------------------------------
 INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `sort`, `status`) VALUES
-    ('Journal', '/journal', 'carbon:book', 1, 1),
-    ('Works', '/works', 'carbon:portfolio', 2, 1),
-    ('Lab', '/lab', 'carbon:chemistry', 3, 1),
-    ('Notes', '/notes', 'carbon:notebook', 4, 1),
-    ('Studio', '/studio', 'carbon:pen', 5, 1),
-    ('About', '/about', 'carbon:user', 6, 1),
+    ('文章', '/journal', 'carbon:book', 1, 1),
+    ('作品', '/works', 'carbon:portfolio', 2, 1),
+    ('实验室', '/lab', 'carbon:chemistry', 3, 1),
+    ('笔记', '/notes', 'carbon:notebook', 4, 1),
+    ('创作中心', '/studio', 'carbon:pen', 5, 1),
+    ('关于', '/about', 'carbon:user', 6, 1),
     ('留言板', '/guestbook', 'carbon:message-queue', 7, 1),
     ('专栏', '/series', 'carbon:catalog', 8, 1),
     ('相册', '/gallery', 'carbon:image', 9, 1),
