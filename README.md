@@ -9,11 +9,12 @@
 在代码、设计与实验之间，构建一个不设边界的数字世界。
 
 [![Java](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42B883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![CI](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yaoqianxu-ll/noframe/issues)
@@ -24,7 +25,7 @@
 
 ---
 
-NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台、创作中心、实时社交、管理后台与 Spring Boot 后端，覆盖从写作、发布、互动到内容运营的完整链路。
+NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创作中心、实时社交、管理后台与 Spring Boot 后端，覆盖写作、发布、互动、审核、通知与内容运营的完整链路。
 
 ## 目录
 
@@ -40,7 +41,6 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 - [目录结构](#目录结构)
 - [文档索引](#文档索引)
 - [开发规范](#开发规范)
-- [路线图](#路线图)
 - [参与贡献](#参与贡献)
 - [许可证](#许可证)
 
@@ -55,9 +55,10 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 > NOFRAME 想验证另一种可能——让个人站点本身，也成为一件作品。
 
 - **打破模板**：非对称布局、实验性排版、VueBits 着色器动效，首页不是列表，而是有呼吸感的空间。
-- **内容不止文章**：文章、作品、实验室、笔记四类内容各自独立，又共享同一套标签与搜索体系。
+- **内容不止文章**：文章、作品、实验室、笔记各自独立，又有专栏、相册、归档、留言板与友链，共享同一套标签与搜索体系。
 - **社区是活的**：好友、私信、群聊、已读回执、通知中心，基于 Netty 长连接与 RabbitMQ 构建。
-- **一个人也能维护**：Docker Compose 一键起站，文档覆盖需求、架构、数据库、API、部署与安全检查。
+- **AI 是住客**：站内 AI 问答（RAG）、写作 / 整理 Agent、文章 AI 摘要与标签建议，都能在站内完成。
+- **一个人也能维护**：Docker Compose 一键起站，Flyway 管理迁移，文档覆盖需求、架构、数据库、API、部署与安全检查。
 
 ## 界面预览
 
@@ -73,39 +74,52 @@ NOFRAME 是一套面向个人开发者的数字内容平台，包含博客前台
 
 ### 博客前台
 
-- **创意首页**：VueBits 风格的极光、光轨、星速、点击火花与流光文字，暗色 / 亮色双主题。
-- **阅读体验**：Markdown 渲染、代码高亮、文章目录、阅读进度、封面与标签、作者信息。
-- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab）、笔记（Notes）、关于（About）与基于 Elasticsearch 的全站全文检索。
-- **互动能力**：邮箱验证码注册 / 登录、评论与回复、点赞、收藏、个人中心。
+- **创意首页**：VueBits 风格的极光、光轨、星速、点击火花与流光文字，暗色 / 亮色双主题，移动端自动降级。
+- **阅读体验**：Markdown 渲染、代码高亮、KaTeX 公式、Mermaid 图表、文章目录、阅读进度、上下篇导航、相关文章推荐、专栏归属与系列目录。
+- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab，可玩化沙箱）、笔记（Notes，双链 + 知识图谱）、专栏（Series）、相册（Gallery，灯箱浏览）、归档（Archive，按年月时间线）、留言板（Guestbook）、友链（Links）、关于（About）、数据面板（Stats / Now）、离线阅读（Offline）、小工具（Tools）。
+- **全站检索**：基于 Elasticsearch 的文章 / 笔记 / 作品全文检索，支持类型筛选、命中高亮，异常时自动回退 MySQL。
+- **互动能力**：邮箱验证码注册 / 登录、第三方 OAuth 登录、评论与回复、留言板（站长回复）、友链申请、点赞、收藏、个人中心。
 - **实时社交**：好友申请、私信、群聊、群主邀请、已读回执（可查看谁已读）、通知中心。
+- **站内 AI**：AI 助手问答（语义检索 + 站内 RAG）、写作 / 整理 Agent 工作台。
 
 ### 创作中心
 
-- 浏览器内 Markdown 写作（md-editor-v3），支持草稿、图片 / 链接插入与预览。
-- 文章提交审核 → 管理员审核 → 发布，普通用户与管理员权限严格隔离。
+- 浏览器内 Markdown 写作（md-editor-v3），草稿自动保存、版本历史 diff 与回滚、图片 / 链接插入与实时预览。
+- 文章提交审核 → 管理员审核 → 发布，支持预约发布；普通用户与管理员权限严格隔离。
 - 6 位邀请码协作，文章可一键分享到聊天会话。
+- 专栏归属与专栏内排序，文章 AI 摘要 / SEO 描述 / 标签建议一键生成并回填。
 
 ### 管理后台
 
-- **可视化仪表盘**：ECharts 访问趋势、内容分布、文章访问排行、最近评论。
-- **内容管理**：文章、分类、标签、作品、实验室、笔记、Banner 拖拽排序与定时上下线。
-- **运营管理**：评论审核、通知公告、头像审核、文件管理。
-- **系统配置**：用户与角色、邮件 / OSS 配置、前台导航、后台动态菜单、登录与操作日志。
+- **可视化仪表盘**：ECharts 访问趋势、内容分布、文章访问排行、最近评论与操作动态。
+- **内容管理**：文章、文章审核、分类、标签、作品、实验室、笔记、专栏、相册（含照片管理）。
+- **运营管理**：Banner（拖拽排序、定时上下线）、评论审核、留言板审核与站长回复、友链审核、通知公告、Newsletter 周报。
+- **审核通知中心**：右上角铃铛 + 未读角标，审核 / 申请 / 注册事件经 RabbitMQ + Netty WebSocket 实时推送，右侧滑出 3 秒 toast，点击直达对应审核页面。
+- **用户与文件**：用户管理、角色调整、头像审核、文件管理（引用检查）。
+- **系统设置**：站点配置、邮件 / OSS 配置、前台导航、后台动态菜单、登录与操作日志、Agent 审计、数据备份与导出、代理节点。
+
+### 通知与邮件
+
+- **站内通知**：用户通知（审核结果、评论回复、点赞、协作邀请、聊天邀请等）+ 管理端审核通知，统一走 RabbitMQ 异步投递与 Netty WebSocket 实时推送。
+- **审核邮件**：文章 / 头像 / 评论 / 留言 / 友链等待审核事件，异步发送到管理员绑定邮箱。
+- **用户邮件**：评论 / 留言审核结果、留言收到站长回复时邮件通知用户；全部邮件使用统一的「暖纸编辑风」模板，自动适配移动端。
+- **订阅推送**：Newsletter 周报（邮件 + 异步队列）、PWA Web Push、文章发布 Webhook（飞书 / 钉钉）。
 
 ### 基础设施
 
-- Sa-Token 权限体系、Redis 验证码与缓存、阿里云 OSS 直传、文件引用检查、访问统计。
-- 动态 SEO：SSR 预渲染、Sitemap / Robots、页面级 meta 注入。
-- Netty WebSocket 长连接、RabbitMQ 异步消息、Docker / Nginx / HTTPS、数据库备份脚本。
-- 工程保障：GitHub Actions CI / Playwright E2E / Lighthouse 预算、Actuator + Prometheus + Grafana 可观测性、Flyway 迁移、备份还原演练、TOTP 两步验证与接口限流。
+- Sa-Token 权限体系、TOTP 两步验证、Redis 验证码 / 缓存 / 接口限流、BCrypt 密码存储。
+- 阿里云 OSS 直传（未配置时回退本地存储）、文件引用检查、访问统计与阅读数据（时长 / 完读率）。
+- 动态 SEO：SSR 预渲染、Sitemap / Robots、RSS / Atom、页面级 meta 与结构化数据。
+- Netty WebSocket 长连接、RabbitMQ 异步消息、Flyway 版本化迁移、Docker / Nginx / HTTPS。
+- 工程保障：GitHub Actions CI / Playwright E2E / Lighthouse 预算、Actuator + Prometheus + Grafana 可观测性、备份与还原演练。
 
 ## 技术栈
 
 | 层 | 技术选型 |
 | --- | --- |
-| 博客前台 `noframe-web` | Vue 3 · TypeScript · Vite 6 · Tailwind CSS · shadcn-vue 风格组件 · VueBits 动效 · Pinia · Playwright 预渲染 |
-| 管理后台 `noframe-admin` | Vue 3 · TypeScript · Vite 6 · Naive UI · ECharts · Iconify · Pinia |
-| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.3 · MyBatis-Plus · Easy-Es · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK |
+| 博客前台 `noframe-web` | Vue 3 · TypeScript 5.9 · Vite 6 · Tailwind CSS · shadcn-vue 风格组件 · VueBits / Three.js 动效 · Pinia · Playwright 预渲染 |
+| 管理后台 `noframe-admin` | Vue 3 · TypeScript 5.9 · Vite 6 · Naive UI · ECharts · Iconify · Pinia |
+| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.5 · MyBatis-Plus · Flyway · Easy-Es · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK |
 | 数据与中间件 | MySQL 8 · Redis 7 · RabbitMQ 3.13 · Elasticsearch 7.17 |
 | 部署运维 | Docker Compose · Nginx · HTTPS · Shell 备份脚本 |
 
@@ -119,12 +133,14 @@ flowchart TB
     Web -- "/api/v1" --> Server["noframe-server<br/>Spring Boot 3 · Sa-Token"]
     Admin -- "/api/v1/admin" --> Server
     Web <-->|"WebSocket :8090"| Netty["Netty 长连接<br/>聊天 / 通知"]
-    Netty -- 内部 RPC / MQ --> Server
+    Admin <-->|"WebSocket :8090"| Netty
+    Netty -- 内部推送 --> Server
     Server --> MySQL[("MySQL 8<br/>业务数据")]
-    Server --> Redis[("Redis 7<br/>缓存 / 验证码")]
-    Server --> MQ[("RabbitMQ<br/>异步消息")]
-    Server --> ES[("Elasticsearch 7<br/>全站全文检索")]
+    Server --> Redis[("Redis 7<br/>缓存 / 验证码 / 限流")]
+    Server --> MQ[("RabbitMQ<br/>聊天 / 通知 / 邮件 / 周报")]
+    Server --> ES[("Elasticsearch 7.17<br/>全文检索 / 向量检索")]
     Server --> OSS[("阿里云 OSS<br/>图片 / 文件")]
+    Server --> LLM["AI Provider<br/>Chat / Embedding"]
 ```
 
 后端严格分层：`Controller` 只做参数校验与编排，业务规则收敛在 `Service`，数据访问由 `Mapper` 完成；DTO / VO / Entity 分离，关键业务使用 `@Transactional`。接口统一前缀 `/api/v1`，后台接口统一 `/api/v1/admin`，返回结构统一为 `{ code, message, data }`。
@@ -138,9 +154,9 @@ flowchart TB
 | JDK | 17+ | 后端运行环境 |
 | Node.js | 22+ | 前台与后台构建（CI 使用 24） |
 | MySQL | 8.0+ | 业务数据库 `noframe` |
-| Redis | 7+ | 验证码、缓存、会话 |
-| RabbitMQ | 3.13+ | 异步消息（聊天 / 通知） |
-| Elasticsearch | 7.17.28 | 全站全文检索（未启动时自动回退 MySQL） |
+| Redis | 7+ | 验证码、缓存、会话、限流 |
+| RabbitMQ | 3.13+ | 异步消息（聊天 / 通知 / 邮件 / 周报） |
+| Elasticsearch | 7.17.28 | 全文检索与向量检索（未启动时自动回退 MySQL） |
 | Docker | 可选 | 一键启动本地依赖 |
 
 ### 1. 启动基础依赖
@@ -152,16 +168,14 @@ docker compose -f deploy/docker-compose.dev.yml up -d
 该编排会启动 MySQL、Redis、RabbitMQ、Elasticsearch，并自动导入 `database/schema.sql` 与 `database/init-data.sql`。
 RabbitMQ 管理台：<http://localhost:15672>（`root / 123456`）。
 
-使用已有 MySQL / Redis / RabbitMQ 时，手动初始化数据库：
+使用已有 MySQL 时，手动初始化空库：
 
 ```bash
 mysql -uroot -p < database/schema.sql
 mysql -uroot -p < database/init-data.sql
-
-# 已有数据库升级
-mysql -uroot -p noframe < database/migration/20261211_social_realtime.sql
-mysql -uroot -p noframe < database/migration/20261212_chat_private_key.sql
 ```
+
+> 已有数据库升级无需手动执行脚本：后端启动时 Flyway 会自动应用 `noframe-server/src/main/resources/db/migration` 下的迁移文件（`V<时间戳>__说明.sql`），新表与菜单会自动补齐。`database/migration/` 为历史手工脚本，仅作留档。
 
 ### 2. 启动后端
 
@@ -192,7 +206,7 @@ cd noframe-web && npm install && npm run dev     # http://localhost:5173
 cd noframe-admin && npm install && npm run dev   # http://localhost:5174
 ```
 
-前台开发服务器已代理 `/api`、`/uploads` 与 `/ws`，无需额外配置跨域。
+前台与后台的开发服务器都已代理 `/api`、`/uploads` 与 `/ws`，无需额外配置跨域。
 
 ### 默认账号
 
@@ -245,10 +259,11 @@ Nginx 同时托管前台与后台，HTTPS 证书与备份策略见文档：
 noframe/
 ├── noframe-web/        # 博客前台（Vue 3 · 预渲染脚本）
 ├── noframe-admin/      # 管理后台（Vue 3 · Naive UI）
-├── noframe-server/     # Spring Boot 后端（按业务域分包）
-├── database/           # schema.sql / init-data.sql / migration
+├── noframe-server/     # Spring Boot 后端（按业务域分包 · Flyway 迁移）
+├── database/           # schema.sql / init-data.sql / 历史迁移留档
 ├── deploy/             # Docker Compose · Nginx · 备份脚本
 ├── docs/               # 需求、架构、数据库、API、部署、SEO 文档
+├── ALMA.md             # 项目智能体（Alma）协作规则与部署经验
 └── README.md
 ```
 
@@ -269,21 +284,21 @@ noframe/
 | [社交与实时方案](docs/social-realtime-plan.md) | 好友、聊天、已读回执实现细节 |
 | [全站检索方案](docs/search-plan.md) | Easy-Es 索引模型、同步、高亮与降级策略 |
 | [语义检索与 RAG](docs/ai-rag-plan.md) | 向量索引、混合召回、站内问答与模型配置 |
+| [写作 / 整理 Agent](docs/ai-agent-plan.md) | 工具调用、预览确认与写操作审计 |
+| [实验室可玩化](docs/lab-playground-plan.md) | 沙箱运行、参数面板、文章嵌入与访客工具集 |
+| [项目展示文案](docs/vibecoding-work-showcase.md) | Vibe Coding 项目展示与过程记录 |
 
 ## 开发规范
 
 - 接口统一前缀 `/api/v1`，后台接口 `/api/v1/admin`，返回结构 `{ code, message, data }`。
 - 数据表统一使用 `create_time` / `update_time`，由 MyBatis-Plus 自动填充。
 - DTO / VO / Entity 分离；Controller 只做校验与编排，业务逻辑在 Service，数据访问在 Mapper。
+- 数据库变更统一写 Flyway 迁移并同步 `database/schema.sql`、`database/init-data.sql`。
 - 密码使用 BCrypt 存储；所有密码、邮件授权码、OSS Secret 通过环境变量或 `noframe-server/.env` 注入，禁止提交。
 - 普通用户不能获得管理员权限，角色变更必须经服务端校验。
 - 提交信息使用中文，格式类似 `feat: 新增后台菜单管理` / `fix: 修复聊天时间显示`，一个功能点一次提交。
 
-详见 [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md)。
-
-
-
-> 工程约束不变：新增能力仍需通过 CI、限流与权限校验，3D 与 Agent 等重能力必须有降级路径。
+详见 [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md) / [ALMA.md](ALMA.md)。
 
 ## 参与贡献
 
