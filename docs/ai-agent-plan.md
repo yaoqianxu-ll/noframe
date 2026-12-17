@@ -7,8 +7,16 @@
 
 ### 写作 Agent（创作中心，所有登录用户）
 
-- 选题与资料检索：`search_site`、`get_site_stats`、`list_taxonomy`
-- 读取与润色自己的草稿：`list_my_drafts`、`get_article`
+支持两种创作来源：
+
+- **自由创作（`sourceMode=FREE`）**：Agent 使用通用知识、推理与创意从零写一篇全新文章，不检索站内内容；
+  工具只保留 `list_taxonomy` 与 `propose_article`，适合与站点无关的全新选题。
+- **结合站内资料（`sourceMode=SITE`）**：可检索站内文章 / 笔记 / 作品作为资料，再生成草稿。
+
+能力：
+
+- 选题与资料检索：`search_site`、`get_site_stats`、`list_taxonomy`（仅 SITE 模式）
+- 读取与润色自己的草稿：`list_my_drafts`、`get_article`（仅 SITE 模式）
 - 生成结构完整的文章草稿：标题、副标题、摘要、Markdown 正文、分类、标签、SEO 字段
 - 结果只保存为**文章草稿**（`status=0`），不发布、不提交审核
 
@@ -30,7 +38,7 @@
 | `get_article` | 只读 | 读取文章全文与元数据（作者 / 管理员） |
 | `list_notes` / `get_note` | 只读 | 笔记列表与全文（管理员） |
 | `list_taxonomy` | 只读 | 可用标签与分类 |
-| `propose_article` | 写提案 | 新建或润色文章草稿，**只生成预览** |
+| `propose_article` | 写提案 | 新建或润色文章草稿，**只生成预览**；FREE 模式下为唯一写工具 |
 | `propose_article_update` | 写提案 | 文章整理（标签 / 摘要 / 正文 / 关联内容） |
 | `propose_note_update` | 写提案 | 笔记整理（管理员） |
 | `propose_note_merge` | 写提案 | 重复笔记合并（管理员） |

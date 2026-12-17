@@ -4,6 +4,7 @@ import { request } from './http'
 export type AgentType = 'WRITING' | 'ORGANIZING'
 export type AgentAction = 'WRITE_ARTICLE' | 'ORGANIZE_ARTICLE' | 'ORGANIZE_NOTE' | 'MERGE_NOTES'
 export type AgentStatus = 'RUNNING' | 'APPLYING' | 'PREVIEW' | 'CONFIRMED' | 'CANCELLED' | 'FAILED'
+export type AgentSourceMode = 'FREE' | 'SITE'
 
 export interface AgentDiffLine {
   type: 'equal' | 'add' | 'remove'
@@ -65,6 +66,7 @@ export interface AgentRunVO {
   targetType?: 'ARTICLE' | 'NOTE' | null
   targetIds?: string | null
   goal: string
+  sourceMode?: AgentSourceMode | null
   model?: string | null
   status: AgentStatus
   summary?: string | null
@@ -125,6 +127,7 @@ export function createAgentRun(data: {
   targetNoteId?: number | null
   sourceNoteIds?: number[]
   goal?: string
+  sourceMode?: AgentSourceMode
 }) {
   return request<AgentRunVO>({ url: '/studio/agents/runs', method: 'POST', data })
 }

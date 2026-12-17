@@ -36,9 +36,27 @@
               v-model="writing.goal"
               rows="4"
               maxlength="2000"
-              placeholder="例如：写一篇关于「用 Spring Boot 构建个人数字实验室」的技术随笔，面向独立开发者，3000 字左右，结合站内已有文章…"
+              placeholder="例如：写一篇关于「长期独立写作」的随笔，面向独立开发者，2500 字左右，有明确观点和结构…"
             />
           </label>
+          <div class="writing-modes">
+            <button
+              type="button"
+              :class="{ active: writing.sourceMode === 'FREE' }"
+              @click="writing.sourceMode = 'FREE'"
+            >
+              <strong>自由创作</strong>
+              <small>Agent 从零写一篇全新文章，不依赖站内内容</small>
+            </button>
+            <button
+              type="button"
+              :class="{ active: writing.sourceMode === 'SITE' }"
+              @click="writing.sourceMode = 'SITE'"
+            >
+              <strong>结合站内资料</strong>
+              <small>先检索已发布文章与笔记，再生成草稿</small>
+            </button>
+          </div>
           <div class="field-row">
             <label class="field">
               <span>写作方式</span>
@@ -60,7 +78,11 @@
             </label>
           </div>
           <div class="hint">
-            建议在目标中说明读者、篇幅与期望结构。Agent 可以检索站内已发布内容作为资料，但不会读取未公开数据。
+            {{
+              writing.sourceMode === 'FREE'
+                ? '自由创作模式只使用通用知识与创意，不检索站内文章，适合写全新选题。'
+                : 'Agent 会检索站内已发布内容作为资料；草稿与未公开内容不会进入检索。'
+            }}
           </div>
           <BaseButton class="run-btn" :loading="creating" :disabled="!canWrite" @click="startWriting">
             开始写作
@@ -171,7 +193,7 @@
         <template v-else>
           <div class="run-meta">
             <div>
-              <strong>{{ actionLabel(currentRun.action) }}</strong>
+              <strong>{{ actionLabel(currentRun.action, currentRun.sourceMode) }}</strong>
               <span>{{ currentRun.summary || 'Agent 正在处理…' }}</span>
             </div>
             <button
@@ -299,7 +321,7 @@
       <button v-for="run in runs" :key="run.id" class="history-row" @click="selectRun(run.id)">
         <span class="status-dot" :class="statusTone(run.status)" />
         <span class="history-main">
-          <strong>{{ actionLabel(run.action) }}</strong>
+          <strong>{{ actionLabel(run.action, run.sourceMode) }}</strong>
           <small>{{ run.goal }}</small>
         </span>
         <span class="history-summary">{{ run.summary || '—' }}</span>
@@ -325,6 +347,7 @@ import {
   type AgentOptionsVO,
   type AgentPreview,
   type AgentRunVO,
+  type AgentSourceMode,
   type AgentStepVO,
 } from '@/api/agent'
 
@@ -348,6 +371,7 @@ const writing = reactive({
   goal: '',
   articleId: 0,
   categoryId: 0,
+  sourceMode: 'FREE' as AgentSourceMode,
 })
 
 const organizing = reactive({
@@ -448,6 +472,7 @@ async function startWriting() {
       action: 'WRITE_ARTICLE',
       articleId,
       goal,
+      sourceMode: writing.sourceMode,
     })
     currentRun.value = run
     startPolling(run.id)
@@ -572,14 +597,18 @@ function openResult() {
   }
 }
 
-function actionLabel(action: AgentAction | string) {
+function actionLabel(action: AgentAction | string, sourceMode?: AgentSourceMode | null) {
   const labels: Record<string, string> = {
     WRITE_ARTICLE: '写作 / 润色',
     ORGANIZE_ARTICLE: '文章整理',
     ORGANIZE_NOTE: '笔记整理',
     MERGE_NOTES: '重复笔记合并',
   }
-  return labels[action] || action
+  const label = labels[action] || action
+  if (action === 'WRITE_ARTICLE' && sourceMode === 'FREE') {
+    return `${label} · 自由创作`
+  }
+  return label
 }
 
 function statusLabel(status: string) {
@@ -774,6 +803,41 @@ function parseMessage(raw?: string | null) {
   margin-top: 6px;
   font-size: 10px;
   line-height: 1.6;
+  color: rgb(var(--paper-rgb) / 0.38);
+}
+.writing-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.writing-modes button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  transition: all 0.2s;
+}
+.writing-modes button:hover {
+  border-color: rgb(var(--paper-rgb) / 0.3);
+}
+.writing-modes button.active {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.writing-modes strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--paper-rgb) / 0.75);
+}
+.writing-modes button.active strong {
+  color: rgb(var(--acid-rgb));
+}
+.writing-modes small {
+  font-size: 10px;
+  line-height: 1.5;
   color: rgb(var(--paper-rgb) / 0.38);
 }
 .run-btn {

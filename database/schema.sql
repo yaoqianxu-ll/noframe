@@ -796,6 +796,7 @@ CREATE TABLE `ai_agent_run` (
     `target_type`  VARCHAR(20)   DEFAULT NULL COMMENT '目标类型：ARTICLE / NOTE',
     `target_ids`   VARCHAR(500)  DEFAULT NULL COMMENT '目标内容 ID，逗号分隔',
     `goal`         VARCHAR(2000) NOT NULL COMMENT '用户目标',
+    `source_mode`  VARCHAR(20)   NOT NULL DEFAULT 'SITE' COMMENT '创作来源：SITE / FREE',
     `model`        VARCHAR(120)  DEFAULT NULL COMMENT '使用的 Chat 模型',
     `status`       VARCHAR(20)   NOT NULL DEFAULT 'RUNNING' COMMENT 'RUNNING / APPLYING / PREVIEW / CONFIRMED / CANCELLED / FAILED',
     `summary`      VARCHAR(500)  DEFAULT NULL COMMENT '变更说明',

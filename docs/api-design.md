@@ -249,7 +249,7 @@ curl http://localhost:8080/api/v1/admin/users \
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/v1/studio/agents/options` | 工作台选项：文章、笔记（仅管理员）、标签、分类与 AI 状态 |
-| POST | `/api/v1/studio/agents/runs` | 创建异步 Agent 任务；`agentType=WRITING\|ORGANIZING`，`action=WRITE_ARTICLE\|ORGANIZE_ARTICLE\|ORGANIZE_NOTE\|MERGE_NOTES`；合并笔记时 `targetNoteId` 必填，`sourceNoteIds` 可省略由 Agent 检索 |
+| POST | `/api/v1/studio/agents/runs` | 创建异步 Agent 任务；`agentType=WRITING\|ORGANIZING`，`action=WRITE_ARTICLE\|ORGANIZE_ARTICLE\|ORGANIZE_NOTE\|MERGE_NOTES`；写作可传 `sourceMode=FREE\|SITE`（自由创作 / 结合站内资料）；合并笔记时 `targetNoteId` 必填，`sourceNoteIds` 可省略由 Agent 检索 |
 | GET | `/api/v1/studio/agents/runs` | 我的运行记录分页 |
 | GET | `/api/v1/studio/agents/runs/{id}` | 运行详情：执行步骤、工具调用、diff 预览 |
 | POST | `/api/v1/studio/agents/runs/{id}/confirm` | 作者确认预览并落库；写操作审计，确认前做内容哈希冲突检测 |

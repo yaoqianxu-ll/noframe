@@ -66,7 +66,7 @@
 | `ai_conversation` | 站内 AI 会话 | `idx_user_id, last_message_at` |
 | `ai_message` | 会话消息（引用溯源随消息持久化） | `idx_conversation_id, id` |
 | `ai_memory` | 访客长期记忆（PREFERENCE / AGREEMENT / FACT） | `idx_user_id, enabled` |
-| `ai_agent_run` | 写作 / 整理 Agent 运行（`status=RUNNING/PREVIEW/CONFIRMED/...`） | `idx_user_id, create_time`、`idx_user_id, status` |
+| `ai_agent_run` | 写作 / 整理 Agent 运行（`status=RUNNING/PREVIEW/CONFIRMED/...`，`source_mode=FREE/SITE`） | `idx_user_id, create_time`、`idx_user_id, status` |
 | `ai_agent_step` | Agent 工具调用与预览步骤（参数 / 结果 / 状态） | `idx_run_id, seq` |
 | `ai_agent_audit` | 作者确认后的写操作审计（变更前后 JSON、IP、成败） | `idx_run_id`、`idx_user_id, create_time` |
 

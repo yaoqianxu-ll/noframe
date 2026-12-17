@@ -54,6 +54,8 @@ public class AgentToolService {
     public static final String ORGANIZE_ARTICLE = "ORGANIZE_ARTICLE";
     public static final String ORGANIZE_NOTE = "ORGANIZE_NOTE";
     public static final String MERGE_NOTES = "MERGE_NOTES";
+    public static final String SOURCE_SITE = "SITE";
+    public static final String SOURCE_FREE = "FREE";
 
     private static final int MAX_ARTICLE_CONTENT = 12_000;
     private static final int MAX_NOTE_CONTENT = 12_000;
@@ -88,26 +90,30 @@ public class AgentToolService {
     // 工具定义
     // ------------------------------------------------------------------
 
-    public List<Map<String, Object>> toolDefinitions(String action) {
+    public List<Map<String, Object>> toolDefinitions(String action, boolean freeWriting) {
         List<Map<String, Object>> tools = new ArrayList<>();
-        tools.add(function("search_site",
-                "检索站内已发布的文章、笔记与作品，用于选题、资料收集与关联内容。",
-                properties(
-                        prop("query", "string", "检索关键词或自然语言问题"),
-                        prop("type", "string", "内容类型：ARTICLE / NOTE / PROJECT / ALL"),
-                        prop("limit", "integer", "返回条数，1-10")
-                ), List.of("query")));
-        tools.add(function("get_site_stats",
-                "查看站点内容统计：已发布 / 草稿数量、标签与分类数量。",
-                properties(), List.of()));
+        if (!freeWriting) {
+            tools.add(function("search_site",
+                    "检索站内已发布的文章、笔记与作品，用于选题、资料收集与关联内容。",
+                    properties(
+                            prop("query", "string", "检索关键词或自然语言问题"),
+                            prop("type", "string", "内容类型：ARTICLE / NOTE / PROJECT / ALL"),
+                            prop("limit", "integer", "返回条数，1-10")
+                    ), List.of("query")));
+            tools.add(function("get_site_stats",
+                    "查看站点内容统计：已发布 / 草稿数量、标签与分类数量。",
+                    properties(), List.of()));
+        }
         switch (action) {
             case WRITE_ARTICLE -> {
-                tools.add(function("list_my_drafts",
-                        "列出当前用户最近的文章草稿，用于选择要润色的草稿。",
-                        properties(prop("limit", "integer", "返回条数，1-20")), List.of()));
-                tools.add(function("get_article",
-                        "读取一篇文章的完整内容与元数据。只能读取自己的文章或管理员可读的文章。",
-                        properties(prop("articleId", "integer", "文章 ID")), List.of("articleId")));
+                if (!freeWriting) {
+                    tools.add(function("list_my_drafts",
+                            "列出当前用户最近的文章草稿，用于选择要润色的草稿。",
+                            properties(prop("limit", "integer", "返回条数，1-20")), List.of()));
+                    tools.add(function("get_article",
+                            "读取一篇文章的完整内容与元数据。只能读取自己的文章或管理员可读的文章。",
+                            properties(prop("articleId", "integer", "文章 ID")), List.of("articleId")));
+                }
                 tools.add(function("list_taxonomy",
                         "列出可用的分类与标签。写文章时优先使用已有标签。",
                         properties(prop("type", "string", "ARTICLE / NOTE / ALL")), List.of()));

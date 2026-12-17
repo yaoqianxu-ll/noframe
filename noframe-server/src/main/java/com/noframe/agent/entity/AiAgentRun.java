@@ -31,6 +31,9 @@ public class AiAgentRun extends BaseEntity {
 
     private String goal;
 
+    /** 写作来源：SITE 结合站内资料 / FREE 自由创作 */
+    private String sourceMode;
+
     private String model;
 
     /** RUNNING / APPLYING / PREVIEW / CONFIRMED / CANCELLED / FAILED */

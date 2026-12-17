@@ -28,6 +28,9 @@ public class AgentRunVO {
 
     private String goal;
 
+    /** SITE / FREE */
+    private String sourceMode;
+
     private String model;
 
     private String status;

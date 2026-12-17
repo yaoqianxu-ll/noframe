@@ -38,4 +38,8 @@ public class AgentRunRequest {
 
     @Size(max = 2000, message = "目标描述不能超过2000个字符")
     private String goal;
+
+    /** 写作来源：FREE 自由创作 / SITE 结合站内资料；仅写作 Agent 使用 */
+    @Size(max = 20, message = "创作来源不正确")
+    private String sourceMode;
 }
