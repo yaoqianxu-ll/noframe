@@ -59,6 +59,17 @@
 | `blog_note_tag` | 笔记-标签 | `uk(note_id, tag_id)` |
 | `blog_note_link` | 笔记双向链接（`[[目标]]` 引用） | `idx_source`、`idx_target`、`idx_raw_target` |
 
+### AI 与 Agent
+
+| 表 | 说明 | 关键索引 |
+| --- | --- | --- |
+| `ai_conversation` | 站内 AI 会话 | `idx_user_id, last_message_at` |
+| `ai_message` | 会话消息（引用溯源随消息持久化） | `idx_conversation_id, id` |
+| `ai_memory` | 访客长期记忆（PREFERENCE / AGREEMENT / FACT） | `idx_user_id, enabled` |
+| `ai_agent_run` | 写作 / 整理 Agent 运行（`status=RUNNING/PREVIEW/CONFIRMED/...`） | `idx_user_id, create_time`、`idx_user_id, status` |
+| `ai_agent_step` | Agent 工具调用与预览步骤（参数 / 结果 / 状态） | `idx_run_id, seq` |
+| `ai_agent_audit` | 作者确认后的写操作审计（变更前后 JSON、IP、成败） | `idx_run_id`、`idx_user_id, create_time` |
+
 ### 好友、聊天与通知
 
 | 表 | 说明 | 关键索引 |
@@ -91,6 +102,8 @@
 - **分类类型**：文章与笔记共用 `blog_category`，通过 `type=ARTICLE|NOTE` 区分，写入时校验。
 - **文件引用检查**：删除文件前检查文章正文/封面、作品、实验室、笔记、Banner、站点配置、用户头像。
 - **验证码**：Redis 保存明文验证码用于比对（短期 TTL），数据库只保存 SHA-256 哈希用于审计。
+- **Agent 写边界**：工具阶段只执行只读查询并生成 `preview_json`；确认时才由服务层落库，写前用内容哈希检测并发修改。普通作者只能写作 / 整理自己的草稿；笔记整理与合并仅管理员可用。
+- **Agent 审计**：`ai_agent_step` 记录每次工具调用的参数与结果，`ai_agent_audit` 用独立事务记录每次确认落库的变更前后内容与成败，落库失败也保留审计。
 
 ## 4. 默认数据
 

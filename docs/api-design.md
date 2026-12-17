@@ -242,6 +242,28 @@ curl http://localhost:8080/api/v1/admin/users \
 | GET | `/api/v1/studio/articles/{id}/collaborators` | 协作者列表 |
 | DELETE | `/api/v1/studio/articles/{id}/collaborators/{userId}` | 移除协作者（仅作者） |
 
+### AI Agent（创作中心，登录）
+
+> 写作 / 整理 Agent 的设计说明见 [ai-agent-plan.md](ai-agent-plan.md)。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/studio/agents/options` | 工作台选项：文章、笔记（仅管理员）、标签、分类与 AI 状态 |
+| POST | `/api/v1/studio/agents/runs` | 创建异步 Agent 任务；`agentType=WRITING\|ORGANIZING`，`action=WRITE_ARTICLE\|ORGANIZE_ARTICLE\|ORGANIZE_NOTE\|MERGE_NOTES`；合并笔记时 `targetNoteId` 必填，`sourceNoteIds` 可省略由 Agent 检索 |
+| GET | `/api/v1/studio/agents/runs` | 我的运行记录分页 |
+| GET | `/api/v1/studio/agents/runs/{id}` | 运行详情：执行步骤、工具调用、diff 预览 |
+| POST | `/api/v1/studio/agents/runs/{id}/confirm` | 作者确认预览并落库；写操作审计，确认前做内容哈希冲突检测 |
+| POST | `/api/v1/studio/agents/runs/{id}/cancel` | 取消执行中 / 待确认任务 |
+
+### Agent 审计（ADMIN / SUPER_ADMIN）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/admin/agents/runs` | 全部用户运行记录；`userId`、`status` |
+| GET | `/api/v1/admin/agents/runs/{id}` | 运行详情 |
+| GET | `/api/v1/admin/agents/audits` | 写操作审计分页；`userId`、`success` |
+| GET | `/api/v1/admin/agents/audits/{id}` | 审计详情（含变更前后完整 JSON） |
+
 ### 文章审核（ADMIN / SUPER_ADMIN）
 
 | 方法 | 路径 | 说明 |

@@ -9,6 +9,7 @@
         </p>
       </div>
       <div class="head-actions">
+        <BaseButton variant="outline" size="md" @click="router.push({ name: 'studio-agent' })">Agent 助手</BaseButton>
         <BaseButton variant="outline" size="md" @click="joinOpen = !joinOpen">邀请码加入</BaseButton>
         <BaseButton size="md" @click="router.push({ name: 'studio-edit' })">＋ 写文章</BaseButton>
       </div>

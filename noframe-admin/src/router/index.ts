@@ -35,6 +35,7 @@ const router = createRouter({
         { path: 'system/admin-menus', name: 'admin-menus', component: () => import('@/views/system/AdminMenuView.vue'), meta: { title: '后台菜单' } },
         { path: 'system/site', name: 'site-config', component: () => import('@/views/system/SiteConfigView.vue'), meta: { title: '站点配置' } },
         { path: 'system/logs', name: 'logs', component: () => import('@/views/system/LogListView.vue'), meta: { title: '系统日志' } },
+        { path: 'system/agents', name: 'agent-audits', component: () => import('@/views/agent/AgentAuditView.vue'), meta: { title: 'Agent 审计' } },
         { path: 'system/backup', name: 'backup', component: () => import('@/views/system/BackupView.vue'), meta: { title: '数据备份' } },
         { path: 'system/proxy', name: 'proxy', component: () => import('@/views/system/ProxyView.vue'), meta: { title: '代理节点' } },
       ],

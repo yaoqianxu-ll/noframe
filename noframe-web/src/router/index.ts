@@ -43,6 +43,7 @@ const router = createRouter({
       component: () => import('@/components/layout/WorkspaceShell.vue'),
       children: [
         { path: '', name: 'studio', component: () => import('@/views/studio/StudioView.vue'), meta: { requiresAuth: true } },
+        { path: 'agents', name: 'studio-agent', component: () => import('@/views/studio/StudioAgentView.vue'), meta: { requiresAuth: true } },
         { path: 'edit/:id?', name: 'studio-edit', component: () => import('@/views/studio/StudioEditView.vue'), meta: { requiresAuth: true } },
       ],
     },
@@ -120,6 +121,7 @@ router.afterEach((to) => {
     search: 'Search · 搜索',
     ask: 'Ask · 站内 AI 问答',
     studio: 'Studio · 创作中心',
+    'studio-agent': 'Studio · Agent 工作台',
     'studio-edit': 'Studio · 写文章',
     chat: 'Chat · 消息',
     notifications: '通知中心',

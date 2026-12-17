@@ -38,4 +38,20 @@ public class AiExecutorConfig {
         executor.initialize();
         return executor;
     }
+
+    /**
+     * Agent 工具调用专用线程池：单次任务可能包含多轮模型调用，限制并发避免挤占问答。
+     */
+    @Bean(name = "aiAgentExecutor")
+    public ThreadPoolTaskExecutor aiAgentExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(8);
+        executor.setThreadNamePrefix("noframe-ai-agent-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        return executor;
+    }
 }

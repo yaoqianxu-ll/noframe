@@ -39,6 +39,12 @@ public record AiSettings(
                 && StringUtils.hasText(effectiveChatBaseUrl());
     }
 
+    /** Agent 只需要 Chat 模型，不依赖 Embedding 与向量检索。 */
+    public boolean agentReady() {
+        return enabled && StringUtils.hasText(chatModel)
+                && StringUtils.hasText(effectiveChatBaseUrl());
+    }
+
     public String effectiveChatBaseUrl() {
         return StringUtils.hasText(chatBaseUrl) ? chatBaseUrl.trim() : baseUrl;
     }

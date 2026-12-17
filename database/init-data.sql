@@ -206,7 +206,8 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (19, 7, '后台菜单', 'admin-menus', 'carbon:grid', 2, 1),
     (20, 7, '站点配置', 'site-config', 'carbon:settings-adjust', 3, 1),
     (21, 7, '系统日志', 'logs', 'carbon:list', 4, 1),
-    (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1);
+    (22, 7, '数据备份', 'backup', 'carbon:data-base', 5, 1),
+    (23, 7, 'Agent 审计', 'agent-audits', 'carbon:bot', 6, 1);
 
 -- ------------------------------------------------------------
 -- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）

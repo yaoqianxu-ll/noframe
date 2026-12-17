@@ -156,6 +156,56 @@ public class AiClient {
         }
     }
 
+    /**
+     * 非流式 Chat Completions，支持 OpenAI 兼容的 function / tool calling。
+     * Agent 需要等待完整工具调用后再执行，因此不复用流式接口。
+     */
+    public ToolChatResult chatWithTools(AiSettings settings, String model, int maxTokens,
+                                        List<Map<String, Object>> messages,
+                                        List<Map<String, Object>> tools) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model);
+        body.put("messages", messages);
+        body.put("temperature", 0.3);
+        body.put("max_tokens", maxTokens > 0 ? maxTokens : 4096);
+        body.put("stream", false);
+        if (tools != null && !tools.isEmpty()) {
+            body.put("tools", tools);
+            body.put("tool_choice", "auto");
+        }
+        JsonNode root = postJson(join(settings.effectiveChatBaseUrl(), "/chat/completions"),
+                settings.effectiveChatApiKey(), body);
+        JsonNode choice = root.path("choices").path(0);
+        JsonNode message = choice.path("message");
+        String content = message.path("content").asText("");
+        List<ToolCall> calls = new ArrayList<>();
+        JsonNode toolCalls = message.path("tool_calls");
+        if (toolCalls.isArray()) {
+            for (JsonNode toolCall : toolCalls) {
+                String id = toolCall.path("id").asText("");
+                JsonNode function = toolCall.path("function");
+                String name = function.path("name").asText("");
+                String arguments = function.path("arguments").asText("");
+                if (!name.isEmpty()) {
+                    calls.add(new ToolCall(id, name, arguments));
+                }
+            }
+        }
+        String finishReason = choice.path("finish_reason").asText("");
+        if (!StringUtils.hasText(content) && calls.isEmpty()) {
+            log.warn("AI tool chat returned an empty message, finishReason={}", finishReason);
+            throw new BusinessException("AI 未返回有效内容，请稍后重试");
+        }
+        return new ToolChatResult(content, calls, finishReason);
+    }
+
+    /** 一次工具调用。arguments 是模型生成的 JSON 字符串，调用方必须校验。 */
+    public record ToolCall(String id, String name, String arguments) {
+    }
+
+    public record ToolChatResult(String content, List<ToolCall> toolCalls, String finishReason) {
+    }
+
     private JsonNode postJson(String url, String apiKey, Object body) {
         HttpRequest request = requestBuilder(url, apiKey)
                 .header("Accept", "application/json")

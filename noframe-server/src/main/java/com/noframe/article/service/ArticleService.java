@@ -239,6 +239,47 @@ public class ArticleService {
         return toVO(article, true);
     }
 
+    /**
+     * Agent 整理落库：保留文章当前发布 / 审核状态，仅更新内容与元数据。
+     * 与普通 update 不同，编辑器显式传入，确保异步 Agent 线程也能正确记录版本作者。
+     * 调用方必须先完成作者或管理员权限校验。
+     */
+    @Transactional
+    public ArticleVO agentUpdate(Long id, ArticleRequest request, Long editorId) {
+        BlogArticle article = getOrThrow(id);
+        boolean wasPublic = isPublic(article);
+        validateCategory(request.getCategoryId());
+        applyRequest(article, request);
+        if (article.getStatus() != null && article.getStatus() == 3) {
+            LocalDateTime scheduled = request.getScheduledPublishTime() != null
+                    ? request.getScheduledPublishTime() : article.getScheduledPublishTime();
+            if (scheduled == null) {
+                article.setStatus(0);
+                article.setReviewStatus(0);
+                article.setScheduledPublishTime(null);
+            } else {
+                validateScheduledPublish(scheduled);
+                article.setScheduledPublishTime(scheduled);
+            }
+        } else {
+            article.setScheduledPublishTime(null);
+        }
+        if (article.getStatus() != null && article.getStatus() == 1 && article.getPublishTime() == null) {
+            article.setPublishTime(LocalDateTime.now());
+        }
+        if (!wasPublic && isPublic(article) && !StringUtils.hasText(article.getPublishLocation())) {
+            article.setPublishLocation(userLocationService.resolve(article.getAuthorId()));
+        }
+        articleMapper.updateById(article);
+        saveTags(id, request.getTagIds());
+        versionService.record(article, editorId, "AI Agent 整理");
+        searchIndexService.syncArticleAfterCommit(id);
+        if (!wasPublic && isPublic(article)) {
+            publishArticlePublished(article);
+        }
+        return toVO(article, true);
+    }
+
     @Transactional
     public void delete(Long id) {
         getOrThrow(id);
