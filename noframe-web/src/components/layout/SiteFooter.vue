@@ -91,12 +91,9 @@ const navItems = computed(() => site.navItems)
 
 // 页脚承载「探索」次级入口与工具页，避免顶部导航过载
 const secondaryLinks = [
-  { label: 'Search', path: '/search', external: false },
-  { label: 'Ask AI', path: '/ask', external: false },
   { label: 'Stats', path: '/stats', external: false },
   { label: 'Now', path: '/now', external: false },
   { label: 'Offline', path: '/offline', external: false },
-  { label: 'RSS 订阅', path: '/feed.xml', external: true },
 ]
 
 const footerLinks = computed(() => {
