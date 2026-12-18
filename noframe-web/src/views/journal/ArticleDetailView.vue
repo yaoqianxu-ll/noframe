@@ -285,6 +285,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { useLabEmbeds } from '@/composables/useLabEmbeds'
+import { clearCodeRuns, disposeCodeRuns, handleRunButton } from '@/lib/codeRunner'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
@@ -316,16 +317,23 @@ const editorCollaborators = computed(() => collaborators.value.filter((person) =
 
 const contentRef = computed(() => article.value?.content)
 const contentEl = ref<HTMLElement | null>(null)
-const { html, toc } = useMarkdown(contentRef)
+const { html, toc } = useMarkdown(contentRef, { runnableCode: true })
 useLabEmbeds(contentEl, html)
 
 watch(html, async () => {
+  // 正文重新渲染后，旧的运行面板已被 v-html 清除，这里同步清理计时器与注册表
+  clearCodeRuns()
   await nextTick()
   await renderMermaidBlocks(contentEl.value)
 }, { flush: 'post' })
 
 async function handleContentClick(event: MouseEvent) {
   const target = event.target as HTMLElement | null
+  const runButton = target?.closest<HTMLButtonElement>('.code-run')
+  if (runButton) {
+    handleRunButton(runButton)
+    return
+  }
   const button = target?.closest<HTMLButtonElement>('.code-copy')
   if (!button) return
   const code = button.closest('.code-block')?.querySelector('pre code')?.textContent ?? ''
@@ -557,6 +565,7 @@ onMounted(load)
 onBeforeUnmount(() => {
   sendReadingReport()
   cleanupReadingTracking()
+  disposeCodeRuns()
 })
 </script>
 
@@ -765,6 +774,127 @@ onBeforeUnmount(() => {
 .article-content {
   max-width: 760px;
   font-size: 16.5px;
+}
+/* 代码块「运行」按钮：工具区容器 + 按钮。
+   .code-block 背景在明暗两套主题下都是深色，因此这里用「深色表面安全」的 token：
+   --accent-on-dark-rgb 两套主题下都是亮酸绿，--code-text-rgb 两套下都是浅色。 */
+:deep(.code-block-tools) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+:deep(.code-run) {
+  border: 1px solid rgb(var(--accent-on-dark-rgb) / 0.45);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: rgb(var(--accent-on-dark-rgb));
+  background: rgb(var(--accent-on-dark-rgb) / 0.1);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+:deep(.code-run:hover) {
+  border-color: rgb(var(--accent-on-dark-rgb) / 0.85);
+  background: rgb(var(--accent-on-dark-rgb) / 0.18);
+}
+:deep(.code-run.is-active) {
+  color: rgb(var(--code-bg-rgb));
+  background: rgb(var(--accent-on-dark-rgb));
+  border-color: rgb(var(--accent-on-dark-rgb));
+}
+/* 运行面板（终端风格，深色底，两套主题下都清晰） */
+:deep(.code-run-panel) {
+  display: none;
+  margin: -16px 0 28px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgb(var(--code-bg-rgb));
+  color: rgb(var(--code-text-rgb));
+}
+:deep(.code-run-panel.is-open) {
+  display: block;
+}
+:deep(.code-run-head) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(var(--code-text-rgb) / 0.12);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--code-text-rgb) / 0.55);
+}
+:deep(.code-run-label) {
+  color: rgb(var(--accent-on-dark-rgb));
+}
+:deep(.code-run-status) {
+  color: rgb(var(--code-text-rgb) / 0.55);
+}
+:deep(.code-run-status[data-state='running']) {
+  color: rgb(var(--accent-on-dark-rgb));
+}
+:deep(.code-run-status[data-state='timeout']) {
+  color: #ff6f52;
+}
+:deep(.code-run-tools) {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+}
+:deep(.code-run-rerun),
+:deep(.code-run-close) {
+  border: 1px solid rgb(var(--code-text-rgb) / 0.25);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 10px;
+  color: rgb(var(--code-text-rgb) / 0.7);
+  transition: color 0.2s, border-color 0.2s;
+}
+:deep(.code-run-rerun:hover),
+:deep(.code-run-close:hover) {
+  color: rgb(var(--accent-on-dark-rgb));
+  border-color: rgb(var(--accent-on-dark-rgb) / 0.6);
+}
+:deep(.code-run-frame) {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+:deep(.code-run-frame.is-js) {
+  display: none;
+}
+:deep(.code-run-frame.is-html) {
+  height: 320px;
+  border-bottom: 1px solid rgb(var(--code-text-rgb) / 0.12);
+}
+:deep(.code-run-output) {
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px 14px;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+:deep(.code-run-output:empty) {
+  display: none;
+}
+:deep(.code-run-line) {
+  color: rgb(var(--code-text-rgb));
+}
+:deep(.code-run-line[data-level='warn']) {
+  color: #ffbe28;
+}
+:deep(.code-run-line[data-level='error']) {
+  color: #ff6f52;
+}
+:deep(.code-run-line[data-level='muted']) {
+  color: rgb(var(--code-text-rgb) / 0.4);
 }
 .article-toc {
   position: sticky;

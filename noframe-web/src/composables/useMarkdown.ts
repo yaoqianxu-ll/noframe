@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify'
 import markedKatex from 'marked-katex-extension'
 import type { NoteLinkVO } from '@/api/content'
 import { useSiteStore } from '@/stores/site'
+import { isRunnableLanguage } from '@/lib/codeRunner'
 
 export interface TocItem {
   id: string
@@ -74,7 +75,7 @@ function wrapCodeLines(html: string, lineHighlight: boolean): string {
   }).join('\n')
 }
 
-function createMarked(feature: MarkdownFeatures, wikiLinks?: Map<string, NoteLinkVO>): Marked {
+function createMarked(feature: MarkdownFeatures, runnableCode: boolean, wikiLinks?: Map<string, NoteLinkVO>): Marked {
   const instance = new Marked({
     gfm: true,
     breaks: false,
@@ -100,8 +101,19 @@ function createMarked(feature: MarkdownFeatures, wikiLinks?: Map<string, NoteLin
         const language = rawLang && hljs.getLanguage(rawLang) ? rawLang : 'plaintext'
         const highlighted = hljs.highlight(text, { language, ignoreIllegals: true }).value
         const lines = wrapCodeLines(highlighted, feature.lineHighlight)
-        const toolbar = feature.codeCopy
-          ? `<div class="code-block-head"><span class="code-lang">${language}</span><button type="button" class="code-copy">复制</button></div>`
+        // 运行按钮：仅在开启 runnableCode 且为 js / javascript / html 时渲染，
+        // 原始源码经 encodeURIComponent 存入 data-code，点击时解码执行（转义安全）。
+        const runButton = runnableCode && isRunnableLanguage(rawLang)
+          ? `<button type="button" class="code-run" data-lang="${escapeHtml(rawLang)}" data-code="${escapeHtml(encodeURIComponent(text))}">运行</button>`
+          : ''
+        const copyButton = feature.codeCopy
+          ? '<button type="button" class="code-copy">复制</button>'
+          : ''
+        const tools = runButton || copyButton
+          ? `<span class="code-block-tools">${runButton}${copyButton}</span>`
+          : ''
+        const toolbar = tools
+          ? `<div class="code-block-head"><span class="code-lang">${language}</span>${tools}</div>`
           : ''
         const lineClass = feature.lineHighlight ? ' line-numbers' : ''
         return `<div class="code-block">${toolbar}<pre class="${lineClass.trim()}"><code class="hljs language-${language}">${lines}</code></pre></div>`
@@ -244,7 +256,7 @@ const PURIFY_CONFIG = {
  */
 export function useMarkdown(
   source: Ref<string | undefined>,
-  options: { wikiLinks?: Ref<NoteLinkVO[] | undefined> } = {},
+  options: { wikiLinks?: Ref<NoteLinkVO[] | undefined>; runnableCode?: boolean } = {},
 ) {
   const toc = computed<TocItem[]>(() => {
     const text = source.value || ''
@@ -272,7 +284,7 @@ export function useMarkdown(
         wikiLinks.set(link.rawTarget.trim().toLowerCase(), link)
       }
     }
-    const raw = createMarked(feature, wikiLinks).parse(text, { async: false }) as string
+    const raw = createMarked(feature, !!options.runnableCode, wikiLinks).parse(text, { async: false }) as string
     // 为标题生成锚点 id
     const withAnchors = raw.replace(/<h([23])>(.*?)<\/h\1>/g, (_m, level, inner) => {
       const plain = String(inner).replace(/<[^>]+>/g, '')
