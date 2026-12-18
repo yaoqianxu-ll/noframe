@@ -208,6 +208,8 @@
         :content-key="html"
       />
 
+      <ArticleWebmentions :article-id="article.id" />
+
       <CommentSection :article-id="article.id" :initial-count="article.commentCount" class="container-nf" />
 
       <nav v-if="adjacent && (adjacent.prev || adjacent.next)" class="adjacent container-nf">
@@ -274,6 +276,7 @@ import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, Messa
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import ArticleAskAi from '@/components/ArticleAskAi.vue'
 import ArticleAnnotations from '@/components/ArticleAnnotations.vue'
+import ArticleWebmentions from '@/components/ArticleWebmentions.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'

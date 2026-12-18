@@ -220,7 +220,8 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (26, 2, '相册管理', 'albums', 'carbon:image', 9, 1),
     (27, 3, '友链管理', 'friend-links', 'carbon:link', 5, 1),
     (28, 3, '提问箱', 'questions', 'carbon:help', 6, 1),
-    (29, 2, '代码片段', 'snippets', 'carbon:code', 10, 1);
+    (29, 2, '代码片段', 'snippets', 'carbon:code', 10, 1),
+    (30, 3, 'Webmention', 'webmentions', 'carbon:network-4', 7, 1);
 
 -- ------------------------------------------------------------
 -- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）

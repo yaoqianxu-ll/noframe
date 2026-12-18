@@ -31,6 +31,7 @@ const router = createRouter({
         { path: 'operations/banners', name: 'banners', component: () => import('@/views/banner/BannerListView.vue'), meta: { title: 'Banner 管理' } },
         { path: 'operations/comments', name: 'comments', component: () => import('@/views/comment/CommentListView.vue'), meta: { title: '评论管理' } },
         { path: 'operations/guestbook', name: 'guestbook', component: () => import('@/views/guestbook/GuestbookView.vue'), meta: { title: '留言板' } },
+        { path: 'operations/webmentions', name: 'webmentions', component: () => import('@/views/webmention/WebmentionListView.vue'), meta: { title: 'Webmention' } },
         { path: 'operations/questions', name: 'questions', component: () => import('@/views/question/QuestionListView.vue'), meta: { title: '提问箱' } },
         { path: 'operations/friend-links', name: 'friend-links', component: () => import('@/views/friendlink/FriendLinkView.vue'), meta: { title: '友链管理' } },
         { path: 'operations/notices', name: 'notices', component: () => import('@/views/notification/NoticeListView.vue'), meta: { title: '通知管理' } },
