@@ -952,4 +952,20 @@ CREATE TABLE `ai_agent_audit` (
     KEY `idx_ai_agent_audit_user_create` (`user_id`, `create_time`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI Agent 写操作审计';
 
+DROP TABLE IF EXISTS `blog_question`;
+CREATE TABLE `blog_question` (
+    `id`               BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`          BIGINT        DEFAULT NULL COMMENT '提问用户 ID（匿名可空）',
+    `nickname`         VARCHAR(50)   DEFAULT NULL COMMENT '提问昵称',
+    `content`          VARCHAR(500)  NOT NULL COMMENT '提问内容',
+    `status`           TINYINT       NOT NULL DEFAULT 0 COMMENT '状态：0待回答 1已通过 2已拒绝',
+    `answer_content`   VARCHAR(1000) DEFAULT NULL COMMENT '站长回答内容',
+    `answer_admin_id`  BIGINT        DEFAULT NULL COMMENT '回答管理员 ID',
+    `answer_time`      DATETIME      DEFAULT NULL COMMENT '回答时间',
+    `create_time`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_question_status_id` (`status`, `id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '匿名提问箱表';
+
 SET FOREIGN_KEY_CHECKS = 1;

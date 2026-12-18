@@ -184,7 +184,8 @@ INSERT INTO `sys_nav_menu` (`label`, `path`, `icon`, `group_name`, `sort`, `stat
     ('相册', '/gallery', 'carbon:image', 'explore', 8, 1),
     ('留言板', '/guestbook', 'carbon:message-queue', 'explore', 9, 1),
     ('友链', '/links', 'carbon:link', 'explore', 10, 1),
-    ('归档', '/archive', 'carbon:archive', 'explore', 11, 1);
+    ('归档', '/archive', 'carbon:archive', 'explore', 11, 1),
+    ('提问箱', '/questions', 'carbon:help', 'explore', 12, 1);
 
 -- ------------------------------------------------------------
 -- 管理端（后台）菜单，与前台导航完全独立
@@ -216,7 +217,8 @@ INSERT INTO `sys_admin_menu` (`id`, `parent_id`, `label`, `route_name`, `icon`, 
     (24, 3, '留言板', 'guestbook', 'carbon:forum', 4, 1),
     (25, 2, '专栏管理', 'series', 'carbon:catalog', 8, 1),
     (26, 2, '相册管理', 'albums', 'carbon:image', 9, 1),
-    (27, 3, '友链管理', 'friend-links', 'carbon:link', 5, 1);
+    (27, 3, '友链管理', 'friend-links', 'carbon:link', 5, 1),
+    (28, 3, '提问箱', 'questions', 'carbon:help', 6, 1);
 
 -- ------------------------------------------------------------
 -- 定时任务（默认关闭，后台「数据备份」页可开启每日自动备份）

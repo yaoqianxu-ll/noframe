@@ -72,3 +72,20 @@ export function getGuestbookMessages(page = 1, pageSize = 10) {
 export function createGuestbookMessage(data: { content: string }) {
   return request<void>({ url: '/guestbook', method: 'POST', data })
 }
+
+export interface QuestionVO {
+  id: number
+  nickname: string
+  content: string
+  answerContent?: string | null
+  answerTime?: string | null
+  createTime: string
+}
+
+export function getQuestions(page = 1, pageSize = 10) {
+  return request<PageResult<QuestionVO>>({ url: '/questions', params: { page, pageSize } })
+}
+
+export function createQuestion(data: { content: string; nickname?: string }) {
+  return request<void>({ url: '/questions', method: 'POST', data })
+}
