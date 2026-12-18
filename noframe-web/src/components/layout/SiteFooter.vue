@@ -48,6 +48,10 @@
         <span class="footer-brand-mark">®</span>
       </div>
 
+      <div class="footer-presence">
+        <OnlineNowBadge />
+      </div>
+
       <div class="footer-bottom">
         <p v-if="site.footer?.showCopyright">
           © {{ site.footer?.copyrightYear }} {{ site.footer?.copyrightOwner }}
@@ -84,6 +88,7 @@ import { RouterLink } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import SocialIcon from '@/components/SocialIcon.vue'
 import SubscriptionPanel from '@/components/SubscriptionPanel.vue'
+import OnlineNowBadge from '@/components/OnlineNowBadge.vue'
 import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
@@ -189,6 +194,11 @@ const footerLinks = computed(() => {
 .footer-brand-mark {
   font-size: clamp(14px, 2vw, 28px);
   color: rgb(var(--acid-rgb) / 0.5);
+}
+.footer-presence {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 16px;
 }
 .footer-bottom {
   display: flex;
