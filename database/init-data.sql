@@ -145,7 +145,7 @@ INSERT INTO `sys_site_config` (`config_group`, `config_key`, `config_value`, `co
     ('mail', 'mail_port', '465', 'text', 'SMTP 端口（465 通常为 SSL，587 通常为 STARTTLS）', 3),
     ('mail', 'mail_username', '', 'text', 'SMTP 登录账号 / 授权码账号', 4),
     ('mail', 'mail_password', '', 'password', 'SMTP 密码或授权码（已配置时不会回显，留空表示不修改）', 5),
-    ('mail', 'mail_from', '', 'text', '发件人邮箱', 6),
+    ('mail', 'mail_from', '', 'text', '发件人邮箱（支持 显示名 <邮箱> 格式）', 6),
     ('mail', 'mail_ssl', 'true', 'boolean', '是否使用 SSL（关闭则使用 STARTTLS）', 7);
 -- ------------------------------------------------------------
 -- 告警配置（Prometheus / Alertmanager 告警转发到飞书 / 钉钉）
