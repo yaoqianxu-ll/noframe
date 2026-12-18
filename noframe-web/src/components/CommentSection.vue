@@ -12,14 +12,30 @@
     </div>
 
     <div v-if="auth.isLoggedIn" class="comment-form">
-      <textarea
-        v-model="content"
-        maxlength="2000"
-        placeholder="写下你的想法…（提交后需要审核）"
-        rows="4"
-      />
+      <div class="editor">
+        <textarea
+          ref="commentTextarea"
+          v-model="content"
+          maxlength="2000"
+          placeholder="写下你的想法…（提交后需要审核）"
+          rows="4"
+        />
+        <div class="editor-toolbar">
+          <button type="button" class="emoji-btn" aria-label="插入表情" @click="toggleEmoji('comment')">
+            😊
+          </button>
+          <div v-if="emojiTarget === 'comment'" class="emoji-panel">
+            <button
+              v-for="emoji in EMOJIS"
+              :key="emoji"
+              type="button"
+              @click="insertEmoji(emoji)"
+            >{{ emoji }}</button>
+          </div>
+        </div>
+      </div>
       <div class="form-actions">
-        <span class="form-hint">{{ content.length }} / 2000 · 评论将在审核后展示</span>
+        <span class="form-hint">{{ content.length }} / 2000 · 支持 Markdown · 输入 @昵称 可提醒对方 · 审核后展示</span>
         <button :disabled="submitting || !content.trim()" @click="submitComment">
           {{ submitting ? '提交中…' : '发表评论' }}
         </button>
@@ -45,15 +61,36 @@
             <span class="comment-name">{{ comment.nickname || '匿名用户' }}</span>
             <span>{{ formatDateTime(comment.createTime) }}</span>
           </div>
-          <p class="comment-content">{{ comment.content }}</p>
+          <div class="comment-content markdown-body" v-html="renderContent(comment.content)"></div>
           <button v-if="auth.isLoggedIn" class="reply-toggle" @click="toggleReply(comment.id)">
             {{ replyTo === comment.id ? '取消回复' : '回复' }}
           </button>
 
           <div v-if="replyTo === comment.id" class="reply-form">
-            <textarea v-model="replyContent" maxlength="2000" rows="3" placeholder="回复这条评论…" />
+            <div class="editor">
+              <textarea
+                :ref="setReplyTextarea"
+                v-model="replyContent"
+                maxlength="2000"
+                rows="3"
+                placeholder="回复这条评论…"
+              />
+              <div class="editor-toolbar">
+                <button type="button" class="emoji-btn" aria-label="插入表情" @click="toggleEmoji('reply')">
+                  😊
+                </button>
+                <div v-if="emojiTarget === 'reply'" class="emoji-panel">
+                  <button
+                    v-for="emoji in EMOJIS"
+                    :key="emoji"
+                    type="button"
+                    @click="insertEmoji(emoji)"
+                  >{{ emoji }}</button>
+                </div>
+              </div>
+            </div>
             <div class="form-actions">
-              <span class="form-hint">提交后需要审核</span>
+              <span class="form-hint">支持 Markdown · 输入 @昵称 可提醒对方 · 提交后需要审核</span>
               <button :disabled="replying || !replyContent.trim()" @click="submitReply(comment.id)">
                 {{ replying ? '提交中…' : '提交回复' }}
               </button>
@@ -69,7 +106,7 @@
                   <span class="comment-name">{{ reply.nickname || '匿名用户' }}</span>
                   <span>{{ formatDateTime(reply.createTime) }}</span>
                 </div>
-                <p class="comment-content">{{ reply.content }}</p>
+                <div class="comment-content markdown-body" v-html="renderContent(reply.content)"></div>
               </div>
             </div>
           </div>
@@ -84,12 +121,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import { createComment, getComments, type CommentVO } from '@/api/interaction'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/lib/utils'
+import { renderCommentMarkdown } from '@/lib/commentMarkdown'
 
 const props = defineProps<{ articleId: number; initialCount?: number }>()
 
@@ -106,6 +144,59 @@ const feedback = ref('')
 const feedbackError = ref(false)
 const replyFeedback = ref('')
 const replyFeedbackError = ref(false)
+
+// 表情面板：内置 ~30 个常用 emoji，不引入任何依赖
+const EMOJIS = [
+  '😀', '😄', '😁', '😂', '🤣', '😊', '😍', '🥰', '😘', '😎',
+  '🤔', '😅', '😭', '😡', '👍', '👎', '👏', '🙏', '💪', '🎉',
+  '🔥', '✨', '❤️', '💯', '👌', '🤝', '🌹', '☕', '🚀', '⭐',
+]
+const emojiTarget = ref<'comment' | 'reply' | null>(null)
+const commentTextarea = ref<HTMLTextAreaElement | null>(null)
+const replyTextarea = ref<HTMLTextAreaElement | null>(null)
+
+// 回复框在 v-for 内，用函数 ref 取到当前唯一渲染的 textarea（避免 v-for 把 ref 收集成数组）
+function setReplyTextarea(el: Element | ComponentPublicInstance | null) {
+  replyTextarea.value = el instanceof HTMLTextAreaElement ? el : null
+}
+
+function renderContent(text: string) {
+  return renderCommentMarkdown(text)
+}
+
+function toggleEmoji(target: 'comment' | 'reply') {
+  emojiTarget.value = emojiTarget.value === target ? null : target
+}
+
+/** 在当前 textarea 的光标处插入 emoji，插入后归还焦点并复位光标 */
+function insertEmoji(emoji: string) {
+  const target = emojiTarget.value
+  if (!target) return
+  const el = target === 'comment' ? commentTextarea.value : replyTextarea.value
+  const model = target === 'comment' ? content : replyContent
+  if (!el) return
+  const start = el.selectionStart ?? el.value.length
+  const end = el.selectionEnd ?? el.value.length
+  const current = model.value
+  model.value = current.slice(0, start) + emoji + current.slice(end)
+  emojiTarget.value = null
+  nextTick(() => {
+    el.focus()
+    const pos = start + emoji.length
+    el.setSelectionRange(pos, pos)
+  })
+}
+
+function closeEmojiOnOutside(event: MouseEvent) {
+  if (!emojiTarget.value) return
+  const target = event.target as HTMLElement | null
+  if (target && (target.closest('.emoji-panel') || target.closest('.emoji-btn'))) return
+  emojiTarget.value = null
+}
+
+function closeEmojiOnEsc(event: KeyboardEvent) {
+  if (event.key === 'Escape') emojiTarget.value = null
+}
 
 const totalCount = computed(() => {
   if (!comments.value.length) return props.initialCount ?? 0
@@ -167,7 +258,16 @@ async function submitReply(parentId: number) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  document.addEventListener('click', closeEmojiOnOutside)
+  document.addEventListener('keydown', closeEmojiOnEsc)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeEmojiOnOutside)
+  document.removeEventListener('keydown', closeEmojiOnEsc)
+})
 </script>
 
 <style scoped>
@@ -221,6 +321,60 @@ onMounted(load)
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgb(var(--paper-rgb) / 0.3);
+}
+.editor {
+  position: relative;
+}
+.editor-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.emoji-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  line-height: 1;
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  background: rgb(var(--paper-rgb) / 0.02);
+  color: rgb(var(--paper-rgb) / 0.7);
+  transition: border-color 0.2s, background 0.2s;
+}
+.emoji-btn:hover {
+  border-color: rgb(var(--acid-rgb) / 0.5);
+  background: rgb(var(--paper-rgb) / 0.06);
+}
+.emoji-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  width: 272px;
+  padding: 8px;
+  background: rgb(var(--ink-rgb));
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+}
+.emoji-panel button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+.emoji-panel button:hover {
+  background: rgb(var(--paper-rgb) / 0.1);
 }
 .form-actions button {
   padding: 11px 24px;
@@ -334,8 +488,85 @@ onMounted(load)
   font-size: 14px;
   line-height: 1.8;
   color: rgb(var(--paper-rgb) / 0.65);
-  white-space: pre-wrap;
   word-break: break-word;
+}
+/* Markdown 富文本排版（:deep 穿透 v-html 内容） */
+.comment-content :deep(p) {
+  margin: 0 0 0.7em;
+}
+.comment-content :deep(p:last-child) {
+  margin-bottom: 0;
+}
+.comment-content :deep(strong),
+.comment-content :deep(b) {
+  color: rgb(var(--paper-rgb) / 0.9);
+  font-weight: 600;
+}
+.comment-content :deep(em),
+.comment-content :deep(i) {
+  font-style: italic;
+}
+.comment-content :deep(del),
+.comment-content :deep(s) {
+  color: rgb(var(--paper-rgb) / 0.4);
+  text-decoration: line-through;
+}
+.comment-content :deep(a) {
+  color: rgb(var(--acid-rgb));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.2s;
+}
+.comment-content :deep(a:hover) {
+  opacity: 0.78;
+}
+.comment-content :deep(code) {
+  padding: 1px 5px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 0.88em;
+  background: rgb(var(--paper-rgb) / 0.08);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-radius: 3px;
+}
+.comment-content :deep(pre) {
+  margin: 0.7em 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: rgb(var(--paper-rgb) / 0.05);
+  border: 1px solid rgb(var(--paper-rgb) / 0.1);
+  border-radius: 4px;
+}
+.comment-content :deep(pre code) {
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.comment-content :deep(blockquote) {
+  margin: 0.7em 0;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid rgb(var(--acid-rgb) / 0.5);
+  color: rgb(var(--paper-rgb) / 0.5);
+}
+.comment-content :deep(ul),
+.comment-content :deep(ol) {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+.comment-content :deep(ul) {
+  list-style: disc;
+}
+.comment-content :deep(ol) {
+  list-style: decimal;
+}
+.comment-content :deep(li) {
+  margin: 0.2em 0;
+}
+.comment-content :deep(hr) {
+  margin: 0.9em 0;
+  border: none;
+  border-top: 1px solid rgb(var(--paper-rgb) / 0.12);
 }
 .reply-toggle {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;

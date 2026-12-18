@@ -9,6 +9,7 @@ import com.noframe.article.mapper.BlogArticleMapper;
 import com.noframe.comment.dto.CreateCommentRequest;
 import com.noframe.comment.entity.BlogComment;
 import com.noframe.comment.mapper.BlogCommentMapper;
+import com.noframe.comment.util.CommentMentionParser;
 import com.noframe.comment.vo.AdminCommentVO;
 import com.noframe.comment.vo.CommentVO;
 import com.noframe.common.exception.BusinessException;
@@ -165,7 +166,10 @@ public class CommentService {
                 if (comment.getParentId() != null && comment.getParentId() > 0) {
                     parent = commentMapper.selectById(comment.getParentId());
                 }
-                notifyArticleCommented(article, comment.getUserId(), parent, comment.getContent());
+                Set<Long> alreadyNotified = notifyArticleCommented(
+                        article, comment.getUserId(), parent, comment.getContent());
+                // 审核通过后解析 @昵称 并发送提及通知（避免与评论/回复通知重复打扰）
+                notifyCommentMentions(article, comment, alreadyNotified);
             }
         } else if (oldStatus == 1 && status != 1) {
             articleMapper.changeCommentCount(comment.getArticleId(), -1);
@@ -281,8 +285,8 @@ public class CommentService {
         return vo;
     }
 
-    private void notifyArticleCommented(BlogArticle article, Long actorId,
-                                        BlogComment parent, String content) {
+    private Set<Long> notifyArticleCommented(BlogArticle article, Long actorId,
+                                             BlogComment parent, String content) {
         Set<Long> recipients = new LinkedHashSet<>();
         if (article.getAuthorId() != null) {
             recipients.add(article.getAuthorId());
@@ -291,6 +295,7 @@ public class CommentService {
         recipients.remove(null);
         recipients.remove(actorId);
 
+        Set<Long> notified = new LinkedHashSet<>();
         String link = "/journal/" + article.getSlug() + "#comments";
         String excerpt = commentExcerpt(content);
         String actorNickname = displayName(userMapper.selectById(actorId));
@@ -299,6 +304,7 @@ public class CommentService {
             notificationService.createBatch(recipients, "ARTICLE_COMMENT", "新的文章评论",
                     actorNickname + " 评论了你的文章《" + article.getTitle() + "》：" + excerpt,
                     "ARTICLE", article.getId(), link);
+            notified.addAll(recipients);
         }
 
         Long parentAuthorId = parent == null ? null : parent.getUserId();
@@ -307,7 +313,70 @@ public class CommentService {
             notificationService.create(parentAuthorId, "ARTICLE_COMMENT", "新的回复",
                     actorNickname + " 回复了你的评论：" + excerpt,
                     "ARTICLE", article.getId(), link);
+            notified.add(parentAuthorId);
         }
+        return notified;
+    }
+
+    /**
+     * 解析评论里的 @昵称，给被提及的用户发送站内通知。
+     *
+     * <p>去重策略：
+     * <ul>
+     *     <li>排除评论作者自己；</li>
+     *     <li>同一用户被多次 @ 只发一次（LinkedHashSet 去重）；</li>
+     *     <li>若被提及者本就会收到本条评论的「评论 / 回复」通知（{@code alreadyNotified}），
+     *         不再重复发送提及通知，避免同一评论两连打扰。</li>
+     * </ul>
+     * 账号匹配优先 nickname，无匹配时再退回 username。
+     */
+    private void notifyCommentMentions(BlogArticle article, BlogComment comment, Set<Long> alreadyNotified) {
+        List<String> mentions = CommentMentionParser.extractMentions(comment.getContent());
+        if (mentions.isEmpty()) {
+            return;
+        }
+        List<SysUser> candidates = userMapper.selectList(new LambdaQueryWrapper<SysUser>()
+                .and(w -> w.in(SysUser::getNickname, mentions).or().in(SysUser::getUsername, mentions)));
+        if (candidates.isEmpty()) {
+            return;
+        }
+
+        // 逐个 @ 名字解析用户：nickname 优先，未命中再退回 username（忽略大小写）
+        Set<Long> recipientIds = new LinkedHashSet<>();
+        for (String name : mentions) {
+            SysUser matched = null;
+            for (SysUser user : candidates) {
+                if (StringUtils.hasText(user.getNickname()) && user.getNickname().equalsIgnoreCase(name)) {
+                    matched = user;
+                    break;
+                }
+            }
+            if (matched == null) {
+                for (SysUser user : candidates) {
+                    if (StringUtils.hasText(user.getUsername()) && user.getUsername().equalsIgnoreCase(name)) {
+                        matched = user;
+                        break;
+                    }
+                }
+            }
+            Long userId = matched == null ? null : matched.getId();
+            if (userId == null
+                    || Objects.equals(userId, comment.getUserId())
+                    || alreadyNotified.contains(userId)) {
+                continue;
+            }
+            recipientIds.add(userId);
+        }
+        if (recipientIds.isEmpty()) {
+            return;
+        }
+
+        String actorNickname = displayName(userMapper.selectById(comment.getUserId()));
+        String excerpt = commentExcerpt(comment.getContent());
+        String link = "/journal/" + article.getSlug() + "#comments";
+        notificationService.createBatch(recipientIds, "COMMENT_MENTION", "有人在评论中提到了你",
+                actorNickname + " 在《" + article.getTitle() + "》的评论中 @ 了你：" + excerpt,
+                "ARTICLE", article.getId(), link);
     }
 
     private String commentExcerpt(String content) {
