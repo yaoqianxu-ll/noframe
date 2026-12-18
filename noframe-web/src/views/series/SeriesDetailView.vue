@@ -29,7 +29,18 @@
           <h1 class="display-title text-[clamp(44px,8vw,110px)]">{{ detail.series.title }}</h1>
           <div class="hero-side">
             <p v-if="detail.series.description">{{ detail.series.description }}</p>
-            <span class="count">{{ detail.articles.length }} ARTICLES</span>
+            <div class="hero-actions">
+              <span class="count">{{ detail.articles.length }} ARTICLES</span>
+              <button
+                class="sub-btn"
+                :class="{ active: subscribed }"
+                :disabled="subscribing"
+                @click="toggleSubscribe"
+              >
+                {{ subscribed ? '已订阅' : '订阅专栏' }}
+              </button>
+            </div>
+            <small v-if="subscribeFeedback" class="sub-feedback">{{ subscribeFeedback }}</small>
           </div>
         </div>
       </section>
@@ -73,17 +84,25 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import LightRays from '@/components/bits/LightRays.vue'
 import { getSeriesDetail, type SeriesDetailVO } from '@/api/series'
+import { getSubscriptionStatus, subscribeTarget, unsubscribeTarget } from '@/api/subscription'
+import { useAuthStore } from '@/stores/auth'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatNumber } from '@/lib/utils'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const detail = ref<SeriesDetailVO | null>(null)
 const loading = ref(true)
 const error = ref('')
+const subscribed = ref(false)
+const subscribing = ref(false)
+const subscribeFeedback = ref('')
+let feedbackTimer = 0
 
 const slug = computed(() => String(route.params.slug ?? ''))
 
@@ -100,13 +119,64 @@ useSeo(() => {
 async function load() {
   loading.value = true
   error.value = ''
+  subscribed.value = false
+  subscribeFeedback.value = ''
   try {
     detail.value = await getSeriesDetail(slug.value)
+    await loadSubscription()
   } catch (e) {
     detail.value = null
     error.value = (e as Error).message || '专栏不存在或已隐藏'
   } finally {
     loading.value = false
+  }
+}
+
+/** 已登录时读取当前用户对该专栏的订阅状态 */
+async function loadSubscription() {
+  const seriesId = detail.value?.series.id
+  if (!auth.isLoggedIn || !seriesId) return
+  try {
+    const status = await getSubscriptionStatus('SERIES', seriesId)
+    subscribed.value = status.subscribed
+  } catch {
+    subscribed.value = false
+  }
+}
+
+function flashFeedback(message: string) {
+  subscribeFeedback.value = message
+  window.clearTimeout(feedbackTimer)
+  if (message) {
+    feedbackTimer = window.setTimeout(() => {
+      subscribeFeedback.value = ''
+    }, 3200)
+  }
+}
+
+async function toggleSubscribe() {
+  const seriesId = detail.value?.series.id
+  if (!seriesId || subscribing.value) return
+  if (!auth.isLoggedIn) {
+    void router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  subscribing.value = true
+  flashFeedback('')
+  try {
+    if (subscribed.value) {
+      await unsubscribeTarget('SERIES', seriesId)
+      subscribed.value = false
+      flashFeedback('已取消订阅')
+    } else {
+      await subscribeTarget('SERIES', seriesId)
+      subscribed.value = true
+      flashFeedback('订阅成功，专栏更新时会通知你')
+    }
+  } catch (e) {
+    flashFeedback((e as Error).message || '操作失败，请稍后再试')
+  } finally {
+    subscribing.value = false
   }
 }
 
@@ -161,6 +231,42 @@ onMounted(load)
   font-size: 10px;
   letter-spacing: 0.2em;
   color: rgb(var(--acid-rgb));
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.sub-btn {
+  padding: 9px 18px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.24);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / 0.7);
+  transition: all 0.2s;
+}
+.sub-btn:hover:not(:disabled) {
+  border-color: rgb(var(--acid-rgb) / 0.6);
+  color: rgb(var(--acid-rgb));
+}
+.sub-btn.active {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.sub-btn:disabled {
+  opacity: 0.45;
+}
+.sub-feedback {
+  display: block;
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.45);
 }
 .series-body {
   min-height: 400px;

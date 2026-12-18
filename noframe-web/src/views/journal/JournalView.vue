@@ -51,6 +51,16 @@
       >
         # {{ tag.name }}
       </button>
+      <button
+        v-if="activeTag"
+        class="tag-sub-btn"
+        :class="{ active: tagSubscribed }"
+        :disabled="tagSubLoading"
+        @click="toggleTagSubscription"
+      >
+        {{ tagSubscribed ? '已订阅该标签' : '订阅该标签' }}
+      </button>
+      <small v-if="tagSubFeedback" class="tag-sub-feedback">{{ tagSubFeedback }}</small>
     </section>
 
     <section v-if="hotArticles.length" v-reveal class="container-nf hot-section">
@@ -100,14 +110,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, Search, X } from 'lucide-vue-next'
 import ArticleRow from '@/components/ArticleRow.vue'
 import { getHotArticles, listCategories, listTags, pageArticles, type ArticleVO, type CategoryVO, type TagVO } from '@/api/content'
+import { getSubscriptionStatus, subscribeTarget, unsubscribeTarget } from '@/api/subscription'
 import LightRays from '@/components/bits/LightRays.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useSeo } from '@/composables/useSeo'
 
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const site = useSiteStore()
 const categories = ref<CategoryVO[]>([])
 const tags = ref<TagVO[]>([])
@@ -120,6 +136,11 @@ const loading = ref(false)
 const categoryId = ref<number | null>(null)
 const tagId = ref<number | null>(null)
 const keyword = ref('')
+const activeTag = computed(() => tags.value.find((tag) => tag.id === tagId.value) ?? null)
+const tagSubscribed = ref(false)
+const tagSubLoading = ref(false)
+const tagSubFeedback = ref('')
+let tagFeedbackTimer = 0
 
 const hasMore = computed(() => articles.value.length < total.value)
 
@@ -163,6 +184,60 @@ function setTag(id: number) {
   tagId.value = tagId.value === id ? null : id
   load(true)
 }
+
+function flashTagFeedback(message: string) {
+  tagSubFeedback.value = message
+  window.clearTimeout(tagFeedbackTimer)
+  if (message) {
+    tagFeedbackTimer = window.setTimeout(() => {
+      tagSubFeedback.value = ''
+    }, 3200)
+  }
+}
+
+/** 已登录且有激活标签时读取该标签的订阅状态 */
+async function loadTagSubscription() {
+  tagSubscribed.value = false
+  flashTagFeedback('')
+  const tag = activeTag.value
+  if (!tag || !auth.isLoggedIn) return
+  try {
+    const status = await getSubscriptionStatus('TAG', tag.id)
+    tagSubscribed.value = status.subscribed
+  } catch {
+    tagSubscribed.value = false
+  }
+}
+
+async function toggleTagSubscription() {
+  const tag = activeTag.value
+  if (!tag || tagSubLoading.value) return
+  if (!auth.isLoggedIn) {
+    void router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  tagSubLoading.value = true
+  flashTagFeedback('')
+  try {
+    if (tagSubscribed.value) {
+      await unsubscribeTarget('TAG', tag.id)
+      tagSubscribed.value = false
+      flashTagFeedback('已取消订阅')
+    } else {
+      await subscribeTarget('TAG', tag.id)
+      tagSubscribed.value = true
+      flashTagFeedback('订阅成功，标签更新时会通知你')
+    }
+  } catch (e) {
+    flashTagFeedback((e as Error).message || '操作失败，请稍后再试')
+  } finally {
+    tagSubLoading.value = false
+  }
+}
+
+watch(activeTag, () => {
+  void loadTagSubscription()
+})
 
 function applyKeyword() {
   load(true)
@@ -377,6 +452,34 @@ onMounted(async () => {
 .tag-chip:hover,
 .tag-chip.active {
   color: rgb(var(--acid-rgb));
+}
+.tag-sub-btn {
+  margin-left: 4px;
+  padding: 7px 14px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.2);
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgb(var(--paper-rgb) / 0.55);
+  transition: all 0.2s;
+}
+.tag-sub-btn:hover:not(:disabled) {
+  border-color: rgb(var(--acid-rgb) / 0.6);
+  color: rgb(var(--acid-rgb));
+}
+.tag-sub-btn.active {
+  border-color: rgb(var(--acid-rgb));
+  color: rgb(var(--acid-rgb));
+  background: rgb(var(--acid-rgb) / 0.06);
+}
+.tag-sub-btn:disabled {
+  opacity: 0.45;
+}
+.tag-sub-feedback {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgb(var(--paper-rgb) / 0.4);
 }
 .article-list {
   margin-top: 16px;

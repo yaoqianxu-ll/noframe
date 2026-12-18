@@ -998,4 +998,17 @@ CREATE TABLE `blog_article_annotation` (
     KEY `idx_blog_article_annotation_user_article` (`user_id`, `article_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '文章划线批注表';
 
+DROP TABLE IF EXISTS `blog_subscription`;
+CREATE TABLE `blog_subscription` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`     BIGINT      NOT NULL COMMENT '订阅用户 ID',
+    `target_type` VARCHAR(16) NOT NULL COMMENT '订阅目标类型：SERIES 专栏 / TAG 标签',
+    `target_id`   BIGINT      NOT NULL COMMENT '订阅目标 ID（专栏 ID 或标签 ID）',
+    `create_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_subscription` (`user_id`, `target_type`, `target_id`),
+    KEY `idx_blog_subscription_target` (`target_type`, `target_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '专栏/标签订阅表';
+
 SET FOREIGN_KEY_CHECKS = 1;
