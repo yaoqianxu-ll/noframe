@@ -25,6 +25,7 @@ const router = createRouter({
         { path: 'content/projects', name: 'projects', component: () => import('@/views/project/ProjectListView.vue'), meta: { title: '作品管理' } },
         { path: 'content/labs', name: 'labs', component: () => import('@/views/laboratory/LabListView.vue'), meta: { title: '实验室管理' } },
         { path: 'content/notes', name: 'notes', component: () => import('@/views/note/NoteListView.vue'), meta: { title: '笔记管理' } },
+        { path: 'content/snippets', name: 'snippets', component: () => import('@/views/snippet/SnippetListView.vue'), meta: { title: '代码片段' } },
         { path: 'content/series', name: 'series', component: () => import('@/views/series/SeriesListView.vue'), meta: { title: '专栏管理' } },
         { path: 'content/albums', name: 'albums', component: () => import('@/views/gallery/AlbumListView.vue'), meta: { title: '相册管理' } },
         { path: 'operations/banners', name: 'banners', component: () => import('@/views/banner/BannerListView.vue'), meta: { title: 'Banner 管理' } },

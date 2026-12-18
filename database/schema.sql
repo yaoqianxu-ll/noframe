@@ -968,4 +968,19 @@ CREATE TABLE `blog_question` (
     KEY `idx_blog_question_status_id` (`status`, `id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '匿名提问箱表';
 
+DROP TABLE IF EXISTS `blog_snippet`;
+CREATE TABLE `blog_snippet` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `title`       VARCHAR(120) NOT NULL COMMENT '标题',
+    `description` VARCHAR(500) DEFAULT NULL COMMENT '描述',
+    `language`    VARCHAR(32)  NOT NULL DEFAULT 'text' COMMENT '代码语言',
+    `code`        MEDIUMTEXT   NOT NULL COMMENT '代码内容',
+    `tags`        VARCHAR(200) DEFAULT NULL COMMENT '标签（逗号分隔）',
+    `is_public`   TINYINT      NOT NULL DEFAULT 1 COMMENT '是否公开：1公开 0隐藏',
+    `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_snippet_language` (`language`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '代码片段表';
+
 SET FOREIGN_KEY_CHECKS = 1;
