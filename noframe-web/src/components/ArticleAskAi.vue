@@ -1,18 +1,27 @@
 <template>
   <Teleport to="body">
-    <!-- 划词浮层：小胶囊「问 AI」 -->
-    <button
+    <!-- 划词工具条：问 AI / 划线批注 -->
+    <div
       v-if="pillVisible"
       ref="pillRef"
       class="askai-pill"
-      type="button"
+      role="toolbar"
+      aria-label="选区操作"
       :style="pillStyle"
       @mousedown.prevent
-      @click="openFromSelection"
     >
-      <Sparkles :size="13" aria-hidden="true" />
-      <span>问 AI</span>
-    </button>
+      <template v-if="aiEnabled">
+        <button class="askai-pill-btn" type="button" @click="openFromSelection">
+          <Sparkles :size="13" aria-hidden="true" />
+          <span>问 AI</span>
+        </button>
+        <span class="askai-pill-divider" aria-hidden="true" />
+      </template>
+      <button class="askai-pill-btn" type="button" @click="annotateFromSelection">
+        <Highlighter :size="13" aria-hidden="true" />
+        <span>划线批注</span>
+      </button>
+    </div>
 
     <!-- AI 伴读面板 -->
     <Transition name="askai-fade">
@@ -123,8 +132,9 @@
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
-import { Send, Sparkles, X } from 'lucide-vue-next'
+import { Highlighter, Send, Sparkles, X } from 'lucide-vue-next'
 import { getAiStatus, streamAsk, type AiHistoryMessage } from '@/api/ai'
+import type { AnnotationSelection } from '@/api/annotation'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -136,8 +146,16 @@ const props = defineProps<{
   articleTitle: string
 }>()
 
+const emit = defineEmits<{
+  (e: 'annotate', selection: AnnotationSelection): void
+}>()
+
 const MAX_QUOTE = 600
 const MIN_QUOTE = 2
+// 后端 blog_article_annotation.quote 上限
+const MAX_ANNOTATION_QUOTE = 500
+// 工具条最大半宽，用于贴边夹取（未测量到宽度时兜底）
+const PILL_HALF_WIDTH = 104
 
 // 安全 markdown 渲染：marked 解析 + DOMPurify 净化，禁止未净化 HTML 直出
 const aiMarked = new Marked({ gfm: true, breaks: true })
@@ -150,7 +168,7 @@ function renderMarkdown(src: string): string {
 const aiEnabled = ref(false)
 
 const pillVisible = ref(false)
-const pillRef = ref<HTMLButtonElement | null>(null)
+const pillRef = ref<HTMLElement | null>(null)
 const pillStyle = reactive<{ left: string; top: string }>({ left: '0px', top: '0px' })
 
 const open = ref(false)
@@ -213,7 +231,8 @@ function positionPill(range: Range) {
   }
   if (top < 8) top = 8
   const centerX = rect.left + rect.width / 2
-  const clampedX = Math.min(Math.max(centerX, 56), window.innerWidth - 56)
+  const halfWidth = pillRef.value?.offsetWidth ? pillRef.value.offsetWidth / 2 : PILL_HALF_WIDTH
+  const clampedX = Math.min(Math.max(centerX, halfWidth + 8), window.innerWidth - halfWidth - 8)
   pillStyle.left = `${clampedX}px`
   pillStyle.top = `${top}px`
   pillVisible.value = true
@@ -228,10 +247,7 @@ function evaluateSelection() {
     hidePill()
     return
   }
-  if (!aiEnabled.value) {
-    hidePill()
-    return
-  }
+  // AI 未启用时仍要提供「划线批注」，所以这里不再按 aiEnabled 拦截
   if (Date.now() < suppressUntil) return
   const found = selectionInContainer()
   if (!found) {
@@ -269,6 +285,66 @@ function openFromSelection() {
   suppressUntil = Date.now() + 400
   hidePill()
   openPanel()
+}
+
+/* ---------------- 划线批注：把选区换算成正文容器文本偏移 ---------------- */
+
+/**
+ * 把 (node, offset) 边界换算成字符偏移。
+ *
+ * 口径 = 正文容器内所有文本节点按文档顺序拼接后的长度，
+ * 与批注高亮（TreeWalker 遍历文本节点）保持一致。
+ */
+function offsetWithinContainer(container: HTMLElement, node: Node, offset: number): number {
+  try {
+    const pre = document.createRange()
+    pre.selectNodeContents(container)
+    pre.setEnd(node, offset)
+    return pre.toString().length
+  } catch {
+    return -1
+  }
+}
+
+function annotateFromSelection() {
+  const container = props.container
+  const found = selectionInContainer()
+  if (!container || !found) {
+    hidePill()
+    return
+  }
+  const { range } = found
+  let start = offsetWithinContainer(container, range.startContainer, range.startOffset)
+  let end = offsetWithinContainer(container, range.endContainer, range.endOffset)
+  if (start < 0 || end < 0) {
+    hidePill()
+    return
+  }
+  // 去掉选区首尾空白，保证 quote 与 [start, end) 完全对应
+  let text = range.toString()
+  const leading = text.length - text.trimStart().length
+  const trailing = text.length - text.trimEnd().length
+  text = text.slice(leading, Math.max(leading, text.length - trailing))
+  start += leading
+  end -= trailing
+  if (text.length > MAX_ANNOTATION_QUOTE) {
+    text = text.slice(0, MAX_ANNOTATION_QUOTE)
+    end = start + text.length
+  }
+  if (!text || end <= start) {
+    hidePill()
+    return
+  }
+  const rects = range.getClientRects()
+  const bounds = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect()
+  suppressUntil = Date.now() + 600
+  hidePill()
+  emit('annotate', {
+    quote: text,
+    startOffset: start,
+    endOffset: end,
+    rect: { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right },
+  })
 }
 
 function openPanel() {
@@ -437,14 +513,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 划词胶囊 */
+/* 划词工具条（问 AI / 划线批注） */
 .askai-pill {
   position: fixed;
   z-index: 950;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 2px;
+  padding: 3px;
   transform: translateX(-50%);
   border: 1px solid rgb(var(--acid-rgb) / 0.6);
   border-radius: 999px;
@@ -454,13 +530,31 @@ onBeforeUnmount(() => {
   font-size: 11px;
   letter-spacing: 0.06em;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
-  transition: background 0.15s, border-color 0.15s;
 }
-.askai-pill:hover {
+.askai-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.askai-pill-btn:hover {
   background: rgb(var(--acid-rgb) / 0.16);
-  border-color: rgb(var(--acid-rgb));
+}
+.askai-pill-divider {
+  width: 1px;
+  height: 14px;
+  background: rgb(var(--acid-rgb) / 0.28);
 }
 
 /* 面板 */

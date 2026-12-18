@@ -146,7 +146,11 @@
         </aside>
       </div>
 
-      <ArticleAskAi :container="contentEl" :article-title="article.title" />
+      <ArticleAskAi
+        :container="contentEl"
+        :article-title="article.title"
+        @annotate="handleAnnotateRequest"
+      />
 
       <footer class="article-footer container-nf">
         <div class="interaction-bar">
@@ -196,6 +200,13 @@
         </div>
       </footer>
       <p v-if="interactionFeedback" class="interaction-feedback container-nf">{{ interactionFeedback }}</p>
+
+      <ArticleAnnotations
+        ref="annotationsRef"
+        :article-id="article.id"
+        :content-el="contentEl"
+        :content-key="html"
+      />
 
       <CommentSection :article-id="article.id" :initial-count="article.commentCount" class="container-nf" />
 
@@ -262,6 +273,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import ArticleAskAi from '@/components/ArticleAskAi.vue'
+import ArticleAnnotations from '@/components/ArticleAnnotations.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
@@ -277,6 +289,7 @@ import {
   type ArticleVO,
 } from '@/api/content'
 import { getSeriesDetail, type SeriesDetailVO } from '@/api/series'
+import type { AnnotationSelection } from '@/api/annotation'
 import {
   favoriteArticle,
   getInteraction,
@@ -320,6 +333,7 @@ const editorCollaborators = computed(() => collaborators.value.filter((person) =
 
 const contentRef = computed(() => article.value?.content)
 const contentEl = ref<HTMLElement | null>(null)
+const annotationsRef = ref<InstanceType<typeof ArticleAnnotations> | null>(null)
 const { html, toc } = useMarkdown(contentRef, { runnableCode: true })
 useLabEmbeds(contentEl, html)
 
@@ -505,6 +519,12 @@ function requireLogin(): boolean {
   if (auth.isLoggedIn) return true
   router.push({ name: 'login', query: { redirect: route.fullPath } })
   return false
+}
+
+/** 划词工具条点了「划线批注」：未登录先去登录，登录后交给批注组件弹输入框 */
+function handleAnnotateRequest(selection: AnnotationSelection) {
+  if (!requireLogin()) return
+  annotationsRef.value?.beginAnnotate(selection)
 }
 
 async function toggleLike() {
