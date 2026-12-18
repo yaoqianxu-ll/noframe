@@ -36,6 +36,31 @@ function setLink(rel: string, href?: string) {
   element.href = href
 }
 
+/** 文章详情页路径：`/journal/{slug}` */
+const ARTICLE_PATH = /^\/journal\/([^/?#]+)\/?$/
+/** 已百分号编码的路径片段（避免二次编码） */
+const ENCODED = /%[0-9a-fA-F]{2}/
+
+/**
+ * 分享图优先级：显式封面 > 文章动态 OG 图（后端 Java2D 生成）> 站点默认分享图。
+ */
+function resolveShareImage(
+  options: SeoOptions,
+  canonicalPath: string,
+  domain: string,
+  fallbackImage: string,
+): string {
+  if (options.image) return options.image
+  if (options.type === 'article') {
+    const match = ARTICLE_PATH.exec(canonicalPath)
+    if (match) {
+      const slug = ENCODED.test(match[1]) ? match[1] : encodeURIComponent(match[1])
+      return `${domain}/api/v1/og/article/${slug}.png`
+    }
+  }
+  return fallbackImage
+}
+
 /**
  * 动态 SEO：标题、Meta、Open Graph、Canonical 与 JSON-LD。
  */
@@ -51,11 +76,11 @@ export function useSeo(getOptions: () => SeoOptions) {
       : (site.seo.seo_title || siteName)
     const description = options.description || site.seo.seo_description || site.siteDescription
     const keywords = options.keywords || site.seo.seo_keywords || site.siteKeywords
-    const image = options.image || site.seo.seo_share_image || site.basic.default_share_image || ''
-    const domain = site.basic.site_domain || window.location.origin
-    const canonical = options.canonical
-      ? `${domain.replace(/\/$/, '')}${options.canonical}`
-      : `${domain.replace(/\/$/, '')}${window.location.pathname}`
+    const domain = (site.basic.site_domain || window.location.origin).replace(/\/$/, '')
+    const canonicalPath = options.canonical || window.location.pathname
+    const canonical = `${domain}${canonicalPath}`
+    const fallbackImage = site.seo.seo_share_image || site.basic.default_share_image || ''
+    const image = resolveShareImage(options, canonicalPath, domain, fallbackImage)
 
     document.title = title
     setMeta('name', 'description', description)

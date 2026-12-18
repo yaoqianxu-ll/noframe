@@ -22,9 +22,10 @@ RUN mvn -q -B -DskipTests package
 
 FROM eclipse-temurin:17-jre
 # 数据备份面板需要在容器内调用 mysqldump / mysql
+# fonts-noto-cjk：动态分享图（/api/v1/og/article/{slug}.png）用 Java2D 绘制中文，需要 CJK 字体
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends mysql-client; \
+    apt-get install -y --no-install-recommends mysql-client fonts-noto-cjk; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV TZ=Asia/Shanghai
