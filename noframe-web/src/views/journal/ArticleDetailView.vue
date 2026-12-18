@@ -171,6 +171,7 @@
             <span>评论</span>
             <strong>{{ formatNumber(interaction?.commentCount ?? article.commentCount) }}</strong>
           </a>
+          <ArticleListen :article-id="article.id" :content-el="contentEl" :content-key="html" />
         </div>
         <div class="article-actions">
           <OfflineSaveButton
@@ -276,6 +277,7 @@ import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, Messa
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import ArticleAskAi from '@/components/ArticleAskAi.vue'
 import ArticleAnnotations from '@/components/ArticleAnnotations.vue'
+import ArticleListen from '@/components/ArticleListen.vue'
 import ArticleWebmentions from '@/components/ArticleWebmentions.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
