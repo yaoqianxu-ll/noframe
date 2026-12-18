@@ -146,6 +146,8 @@
         </aside>
       </div>
 
+      <ArticleAskAi :container="contentEl" :article-title="article.title" />
+
       <footer class="article-footer container-nf">
         <div class="interaction-bar">
           <button class="interaction-btn" :class="{ active: interaction?.liked }" :disabled="likeLoading" @click="toggleLike">
@@ -259,6 +261,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Heart, Link2, Loader2, MapPin, MessageCircle, Share2, Users } from 'lucide-vue-next'
 import ReadingProgress from '@/components/ReadingProgress.vue'
+import ArticleAskAi from '@/components/ArticleAskAi.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
