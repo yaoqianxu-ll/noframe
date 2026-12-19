@@ -102,12 +102,9 @@ const secondaryLinks = [
 ]
 
 const footerLinks = computed(() => {
-  const exploreLinks = navItems.value
-    .filter((item) => item.groupName === 'explore')
-    .map((item) => ({ label: item.label, path: item.path, external: !item.path.startsWith('/') }))
-  const seen = new Set(exploreLinks.map((item) => item.path))
-  const extras = secondaryLinks.filter((item) => !seen.has(item.path))
-  return [...exploreLinks, ...extras]
+  // 顶部导航（主导航 + 「探索」菜单）已经展示的路由不在页脚 Sitemap 重复出现
+  const navPaths = new Set(navItems.value.map((item) => item.path))
+  return secondaryLinks.filter((item) => !navPaths.has(item.path))
 })
 </script>
 
