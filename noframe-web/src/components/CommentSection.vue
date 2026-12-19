@@ -36,9 +36,7 @@
         >
           <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
           <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
-          <p v-else-if="!mentionCandidates.length" class="mention-status">
-            {{ friends.length ? '没有匹配的好友' : '暂无好友' }}
-          </p>
+          <p v-else-if="!mentionCandidates.length" class="mention-status">{{ mentionEmptyText }}</p>
           <template v-else>
             <button
               v-for="(friend, index) in mentionCandidates"
@@ -135,9 +133,7 @@
               >
                 <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
                 <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
-                <p v-else-if="!mentionCandidates.length" class="mention-status">
-                  {{ friends.length ? '没有匹配的好友' : '暂无好友' }}
-                </p>
+                <p v-else-if="!mentionCandidates.length" class="mention-status">{{ mentionEmptyText }}</p>
                 <template v-else>
                   <button
                     v-for="(friend, index) in mentionCandidates"
@@ -217,7 +213,7 @@ import { listFriends, type FriendVO } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/lib/utils'
 import { renderCommentMarkdown } from '@/lib/commentMarkdown'
-import { buildMentionMirrorHtml } from '@/lib/mentionText'
+import { buildMentionMirrorHtml, findMentionMatches } from '@/lib/mentionText'
 
 const props = defineProps<{ articleId: number; initialCount?: number }>()
 
@@ -318,17 +314,63 @@ const mentionPanelStyle = computed(() => ({
   left: `${mentionPanelPos.value.left}px`,
 }))
 
-// 按昵称 / 用户名模糊过滤，最多展示 8 条
+function friendMentionKeys(friend: FriendVO): string[] {
+  const keys: string[] = []
+  const nickname = (friend.nickname || '').trim().toLowerCase()
+  const username = (friend.username || '').trim().toLowerCase()
+  if (nickname) keys.push(nickname)
+  if (username && username !== nickname) keys.push(username)
+  return keys
+}
+
+// 当前输入框里已经 @ 过的好友（排除正在编辑的这段 @ 触发词本身）
+const mentionedFriendKeys = computed(() => {
+  const target = mentionTarget.value
+  const keys = new Set<string>()
+  if (!target) return keys
+  const text = mentionModel(target).value
+  const anchor = mentionAnchor.value
+  const activeLength = 1 + mentionQuery.value.length
+  const withoutActive = anchor >= 0
+    ? text.slice(0, anchor) + text.slice(anchor + activeLength)
+    : text
+  for (const match of findMentionMatches(withoutActive)) {
+    keys.add(match.name.trim().toLowerCase())
+  }
+  return keys
+})
+
+function isFriendMentioned(friend: FriendVO, keys: Set<string>) {
+  return friendMentionKeys(friend).some((key) => keys.has(key))
+}
+
+// 按昵称 / 用户名模糊过滤，已 @ 过的好友不再出现，最多展示 8 条
+function friendMatchesQuery(friend: FriendVO, query: string) {
+  if (!query) return true
+  const nickname = (friend.nickname || '').toLowerCase()
+  const username = (friend.username || '').toLowerCase()
+  return nickname.includes(query) || username.includes(query)
+}
+
 const mentionCandidates = computed(() => {
   const query = mentionQuery.value.toLowerCase()
+  const mentionedKeys = mentionedFriendKeys.value
   return friends.value
-    .filter((friend) => {
-      if (!query) return true
-      const nickname = (friend.nickname || '').toLowerCase()
-      const username = (friend.username || '').toLowerCase()
-      return nickname.includes(query) || username.includes(query)
-    })
+    .filter((friend) => !isFriendMentioned(friend, mentionedKeys) && friendMatchesQuery(friend, query))
     .slice(0, 8)
+})
+
+const mentionEmptyText = computed(() => {
+  if (!friends.value.length) return '暂无好友'
+  const mentionedKeys = mentionedFriendKeys.value
+  const unmentioned = friends.value.filter((friend) => !isFriendMentioned(friend, mentionedKeys))
+  if (!unmentioned.length) return '好友都已 @ 过啦'
+  const query = mentionQuery.value.toLowerCase()
+  if (query && !unmentioned.some((friend) => friendMatchesQuery(friend, query))
+    && friends.value.some((friend) => isFriendMentioned(friend, mentionedKeys) && friendMatchesQuery(friend, query))) {
+    return '这位好友已经 @ 过啦'
+  }
+  return '没有匹配的好友'
 })
 
 // 列表变化（过滤后变短）时把高亮收敛到有效范围
@@ -541,7 +583,15 @@ function selectMention(friend: FriendVO, target: 'comment' | 'reply') {
     return
   }
   const start = caret - match[0].length
-  const inserted = `${mention} `
+  // 同一好友在本次输入里只允许 @ 一次：已在其它位置 @ 过则不再重复插入
+  const rest = value.slice(0, start) + value.slice(caret)
+  const usedKeys = new Set(findMentionMatches(rest).map((item) => item.name.trim().toLowerCase()))
+  if (isFriendMentioned(friend, usedKeys)) {
+    closeMention()
+    return
+  }
+  // 补两个空格，和下一个 @ 保持明显间距（渲染 Markdown 时会合并为单个空格）
+  const inserted = `${mention}  `
   mentionModel(target).value = value.slice(0, start) + inserted + value.slice(caret)
   closeMention()
   nextTick(() => {
