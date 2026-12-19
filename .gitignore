@@ -60,3 +60,6 @@ deploy/nginx/www/*
 deploy/backups/
 deploy/logs/
 .alma-snapshots
+
+# ---------- Promo video (local only, never commit) ----------
+promo-video/
