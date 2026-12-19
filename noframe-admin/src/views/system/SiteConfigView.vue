@@ -91,6 +91,21 @@
                 <span v-if="aiStatus" class="ai-status-text">{{ aiStatusText }}</span>
               </div>
             </div>
+            <div v-if="group.key === 'telegram'" class="storage-hint">
+              Telegram 灵感机器人：填写 Bot Token、Webhook Secret 和接收灵感的站内用户 ID（留空自动取第一个管理员）。
+              保存后把 webhook 注册到 <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/webhook/telegram</code>，
+              可用 Telegram Bot API 的 <code>setWebhook</code> 设置 <code>url</code> 与相同的 <code>secret_token</code>。
+            </div>
+            <div v-if="group.key === 'federation'" class="storage-hint">
+              ActivityPub 联邦：打开 <code>ap_enabled</code> 后，Mastodon 等实例可通过
+              <code>@{{ values.ap_username || 'blog' }}@{{ siteDomainShort }}</code>
+              搜索并关注本站。私钥首次使用时自动生成且不会回显；上线后需要重新加载 Nginx 配置，使
+              <code>/.well-known/webfinger</code> 与 <code>/ap/</code> 转发到后端。
+            </div>
+            <div v-if="group.key === 'image'" class="storage-hint">
+              图片优化：开启后，前台 Markdown 图片与文章封面命中 OSS 公开域名时会自动生成响应式
+              <code>srcset</code>（默认宽度 480 / 800 / 1200，格式 WebP），并统一懒加载。
+            </div>
             <div v-if="group.key === 'oauth'" class="storage-hint">              GitHub / Gitee / Google / QQ OAuth 应用回调地址请分别填写
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/github/callback</code>、
               <code>{{ values.site_domain || 'https://your-domain' }}/api/v1/auth/oauth/gitee/callback</code>、
@@ -223,12 +238,19 @@ const groupOrder = [
   { key: 'mail', label: '邮件配置' },
   { key: 'newsletter', label: '周报配置' },
   { key: 'push', label: '推送配置' },
+  { key: 'telegram', label: 'Telegram 机器人' },
+  { key: 'federation', label: 'ActivityPub 联邦' },
+  { key: 'image', label: '图片优化' },
   { key: 'proxy', label: '代理配置' },
   { key: 'oauth', label: '第三方登录' },
   { key: 'storage', label: '存储配置' },
   { key: 'alert', label: '告警配置' },
   { key: 'other', label: '其他配置' },
 ]
+
+const siteDomainShort = computed(() => String(values.site_domain || 'your-domain')
+  .replace(/^https?:\/\//, '')
+  .replace(/\/$/, ''))
 
 const grouped = computed(() => {
   const result: Record<string, SiteConfigVO[]> = {}
