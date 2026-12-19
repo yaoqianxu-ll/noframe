@@ -570,6 +570,10 @@ async function toggleFavorite() {
 
 function openAuthorProfile() {
   if (!article.value?.authorId) return
+  if (!auth.isLoggedIn) {
+    void router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
   profileUserId.value = article.value.authorId
   profileOpen.value = true
 }

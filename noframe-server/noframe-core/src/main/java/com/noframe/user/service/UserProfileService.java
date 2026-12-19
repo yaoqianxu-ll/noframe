@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 
 /**
- * 公开用户主页：资料与已发布文章。
+ * 用户主页：资料与已发布文章（仅登录用户可见）。
  */
 @Service
 @RequiredArgsConstructor

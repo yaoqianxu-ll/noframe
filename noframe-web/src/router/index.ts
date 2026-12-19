@@ -40,7 +40,7 @@ const router = createRouter({
         { path: 'tools', name: 'tools', component: () => import('@/views/tools/ToolsView.vue') },
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
-        { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue') },
+        { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue'), meta: { requiresAuth: true } },
       ],
     },
     {

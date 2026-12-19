@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 公开用户主页接口。
+ * 用户主页接口（仅登录用户可见）。
  */
 @RestController
 @RequestMapping("/api/v1/users")
@@ -41,13 +41,15 @@ public class UserProfileController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "公开用户主页信息")
+    @SaCheckLogin
+    @Operation(summary = "用户主页信息（需登录）")
     public Result<UserProfileVO> profile(@PathVariable Long id) {
         return Result.ok(userProfileService.getProfile(id));
     }
 
     @GetMapping("/{id}/articles")
-    @Operation(summary = "用户发布的文章")
+    @SaCheckLogin
+    @Operation(summary = "用户发布的文章（需登录）")
     public Result<PageResult<ArticleVO>> articles(
             @PathVariable Long id,
             @RequestParam(defaultValue = "1") @Min(1) long page,
