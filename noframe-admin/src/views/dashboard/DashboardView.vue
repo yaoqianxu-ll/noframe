@@ -195,7 +195,7 @@ const dashboard = ref<DashboardVO | null>(null)
 const reviewCounts = ref<ReviewCounts>({ article: 0, avatar: 0, comment: 0, guestbook: 0, friendlink: 0 })
 
 const reviewItems = computed(() => [
-  { tab: 'article', label: '文章', count: reviewCounts.value.article, icon: 'carbon:document-text', color: 'var(--a-primary)' },
+  { tab: 'article', label: '文章', count: reviewCounts.value.article, icon: 'carbon:document-tasks', color: 'var(--a-primary)' },
   { tab: 'avatar', label: '头像', count: reviewCounts.value.avatar, icon: 'carbon:user-avatar', color: 'var(--a-info)' },
   { tab: 'comment', label: '评论', count: reviewCounts.value.comment, icon: 'carbon:chat', color: 'var(--a-ember)' },
   { tab: 'guestbook', label: '留言', count: reviewCounts.value.guestbook, icon: 'carbon:forum', color: 'var(--a-purple)' },
@@ -214,7 +214,7 @@ const statCards = computed(() => [
     label: '文章总数',
     value: dashboard.value?.articleCount ?? 0,
     sub: `已发布 ${dashboard.value?.publishedArticleCount ?? 0} 篇`,
-    icon: 'carbon:document-text',
+    icon: 'carbon:document',
     color: 'var(--a-primary)',
   },
   {
