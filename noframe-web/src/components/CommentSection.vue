@@ -19,7 +19,34 @@
           maxlength="2000"
           placeholder="写下你的想法…（提交后需要审核）"
           rows="4"
+          @input="updateMention('comment')"
+          @click="updateMention('comment')"
+          @keydown="handleMentionKeydown($event, 'comment')"
+          @blur="closeMention()"
         />
+        <div v-if="mentionTarget === 'comment'" class="mention-panel">
+          <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
+          <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
+          <p v-else-if="!mentionCandidates.length" class="mention-status">
+            {{ friends.length ? '没有匹配的好友' : '暂无好友' }}
+          </p>
+          <template v-else>
+            <button
+              v-for="(friend, index) in mentionCandidates"
+              :key="friend.userId"
+              type="button"
+              class="mention-item"
+              :class="{ active: index === activeMentionIndex }"
+              @mousedown.prevent="selectMention(friend, 'comment')"
+              @mouseenter="mentionActiveIndex = index"
+            >
+              <img v-if="friend.avatar" :src="friend.avatar" class="mention-avatar" alt="" />
+              <span v-else class="mention-avatar">{{ friendInitial(friend) }}</span>
+              <span class="mention-name">{{ friend.nickname || friend.username }}</span>
+              <span class="mention-username">@{{ friend.username }}</span>
+            </button>
+          </template>
+        </div>
         <div class="editor-toolbar">
           <button type="button" class="emoji-btn" aria-label="插入表情" @click="toggleEmoji('comment')">
             😊
@@ -35,7 +62,7 @@
         </div>
       </div>
       <div class="form-actions">
-        <span class="form-hint">{{ content.length }} / 2000 · 支持 Markdown · 输入 @昵称 可提醒对方 · 审核后展示</span>
+        <span class="form-hint">{{ content.length }} / 2000 · 支持 Markdown · 输入 @ 可提醒好友 · 审核后展示</span>
         <button :disabled="submitting || !content.trim()" @click="submitComment">
           {{ submitting ? '提交中…' : '发表评论' }}
         </button>
@@ -74,7 +101,34 @@
                 maxlength="2000"
                 rows="3"
                 placeholder="回复这条评论…"
+                @input="updateMention('reply')"
+                @click="updateMention('reply')"
+                @keydown="handleMentionKeydown($event, 'reply')"
+                @blur="closeMention()"
               />
+              <div v-if="mentionTarget === 'reply'" class="mention-panel">
+                <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
+                <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
+                <p v-else-if="!mentionCandidates.length" class="mention-status">
+                  {{ friends.length ? '没有匹配的好友' : '暂无好友' }}
+                </p>
+                <template v-else>
+                  <button
+                    v-for="(friend, index) in mentionCandidates"
+                    :key="friend.userId"
+                    type="button"
+                    class="mention-item"
+                    :class="{ active: index === activeMentionIndex }"
+                    @mousedown.prevent="selectMention(friend, 'reply')"
+                    @mouseenter="mentionActiveIndex = index"
+                  >
+                    <img v-if="friend.avatar" :src="friend.avatar" class="mention-avatar" alt="" />
+                    <span v-else class="mention-avatar">{{ friendInitial(friend) }}</span>
+                    <span class="mention-name">{{ friend.nickname || friend.username }}</span>
+                    <span class="mention-username">@{{ friend.username }}</span>
+                  </button>
+                </template>
+              </div>
               <div class="editor-toolbar">
                 <button type="button" class="emoji-btn" aria-label="插入表情" @click="toggleEmoji('reply')">
                   😊
@@ -90,7 +144,7 @@
               </div>
             </div>
             <div class="form-actions">
-              <span class="form-hint">支持 Markdown · 输入 @昵称 可提醒对方 · 提交后需要审核</span>
+              <span class="form-hint">支持 Markdown · 输入 @ 可提醒好友 · 提交后需要审核</span>
               <button :disabled="replying || !replyContent.trim()" @click="submitReply(comment.id)">
                 {{ replying ? '提交中…' : '提交回复' }}
               </button>
@@ -125,6 +179,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPubl
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import { createComment, getComments, type CommentVO } from '@/api/interaction'
+import { listFriends, type FriendVO } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/lib/utils'
 import { renderCommentMarkdown } from '@/lib/commentMarkdown'
@@ -164,6 +219,170 @@ function renderContent(text: string) {
   return renderCommentMarkdown(text)
 }
 
+/* ------------------------- @ 好友选择面板 ------------------------- */
+
+// 光标前是否形如 @xxx（@ 后面跟 0~20 个非空白非 @ 字符）
+const MENTION_TRIGGER = /@([^\s@]{0,20})$/
+// 可直接裸写的昵称（对应后端普通的 @昵称 规则）；否则用 @"昵称" 带引号写法
+const PLAIN_MENTION_NAME = /^[\p{L}\p{N}_-]{1,32}$/u
+
+const friends = ref<FriendVO[]>([])
+const friendsLoaded = ref(false)
+const friendsLoading = ref(false)
+const friendsFailed = ref(false)
+const mentionTarget = ref<'comment' | 'reply' | null>(null)
+const mentionQuery = ref('')
+const mentionActiveIndex = ref(0)
+
+// 按昵称 / 用户名模糊过滤，最多展示 8 条
+const mentionCandidates = computed(() => {
+  const query = mentionQuery.value.toLowerCase()
+  return friends.value
+    .filter((friend) => {
+      if (!query) return true
+      const nickname = (friend.nickname || '').toLowerCase()
+      const username = (friend.username || '').toLowerCase()
+      return nickname.includes(query) || username.includes(query)
+    })
+    .slice(0, 8)
+})
+
+// 列表变化（过滤后变短）时把高亮收敛到有效范围
+const activeMentionIndex = computed(() => {
+  const size = mentionCandidates.value.length
+  if (size === 0) return -1
+  return Math.min(mentionActiveIndex.value, size - 1)
+})
+
+function friendInitial(friend: FriendVO) {
+  return (friend.nickname || friend.username || '?').slice(0, 1).toUpperCase()
+}
+
+function mentionTextarea(target: 'comment' | 'reply') {
+  return target === 'comment' ? commentTextarea.value : replyTextarea.value
+}
+
+function mentionModel(target: 'comment' | 'reply') {
+  return target === 'comment' ? content : replyContent
+}
+
+function closeMention() {
+  mentionTarget.value = null
+  mentionQuery.value = ''
+  mentionActiveIndex.value = 0
+}
+
+/** 首次需要时拉取好友列表并缓存；失败静默，面板内提示「好友加载失败」 */
+async function ensureFriendsLoaded() {
+  if (friendsLoaded.value || friendsLoading.value || !auth.isLoggedIn) return
+  friendsLoading.value = true
+  friendsFailed.value = false
+  try {
+    const list = await listFriends()
+    friends.value = Array.isArray(list) ? list : []
+  } catch {
+    friendsFailed.value = true
+    friends.value = []
+  } finally {
+    friendsLoaded.value = true
+    friendsLoading.value = false
+  }
+}
+
+/** 依据光标位置判断是否正在输入 @，维护面板开关与过滤词 */
+function updateMention(target: 'comment' | 'reply') {
+  const el = mentionTextarea(target)
+  if (!el) {
+    closeMention()
+    return
+  }
+  const caret = el.selectionStart ?? el.value.length
+  const match = MENTION_TRIGGER.exec(el.value.slice(0, caret))
+  if (!match) {
+    if (mentionTarget.value === target) closeMention()
+    return
+  }
+  const query = match[1]
+  if (mentionTarget.value !== target || mentionQuery.value !== query) {
+    mentionActiveIndex.value = 0
+  }
+  mentionTarget.value = target
+  mentionQuery.value = query
+  void ensureFriendsLoaded()
+}
+
+/** 生成插入文本：普通昵称用 @昵称，含空格/符号或超长时用 @"昵称"（昵称自带双引号则退回 username） */
+function buildMentionText(friend: FriendVO): string {
+  const nickname = (friend.nickname || '').trim()
+  const username = (friend.username || '').trim()
+  let name = nickname || username
+  if (!name) return ''
+  if (PLAIN_MENTION_NAME.test(name)) return `@${name}`
+  if (name.includes('"')) {
+    // 昵称自带双引号会破坏 @"..." 语法，退回 username
+    name = username
+    if (!name || name.includes('"')) return ''
+    if (PLAIN_MENTION_NAME.test(name)) return `@${name}`
+  }
+  return `@"${name}"`
+}
+
+/** 选中好友：把「@ + 已输入过滤词」替换为规范提及串，并补一个空格 */
+function selectMention(friend: FriendVO, target: 'comment' | 'reply') {
+  const el = mentionTextarea(target)
+  if (!el) {
+    closeMention()
+    return
+  }
+  const mention = buildMentionText(friend)
+  if (!mention) {
+    closeMention()
+    return
+  }
+  const value = el.value
+  const caret = el.selectionStart ?? value.length
+  const match = MENTION_TRIGGER.exec(value.slice(0, caret))
+  if (!match) {
+    closeMention()
+    return
+  }
+  const start = caret - match[0].length
+  const inserted = `${mention} `
+  mentionModel(target).value = value.slice(0, start) + inserted + value.slice(caret)
+  closeMention()
+  nextTick(() => {
+    const pos = start + inserted.length
+    el.focus()
+    el.setSelectionRange(pos, pos)
+  })
+}
+
+/** 面板打开时的键盘交互：↑↓ 循环高亮，Enter / Tab 选中，Esc 关闭 */
+function handleMentionKeydown(event: KeyboardEvent, target: 'comment' | 'reply') {
+  // 输入法组字期间不拦截（Enter 用于上屏）
+  if (event.isComposing || event.keyCode === 229) return
+  if (mentionTarget.value !== target) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMention()
+    return
+  }
+  const list = mentionCandidates.value
+  if (!list.length) return
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    mentionActiveIndex.value = (activeMentionIndex.value + 1) % list.length
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    mentionActiveIndex.value = (activeMentionIndex.value - 1 + list.length) % list.length
+  } else if (event.key === 'Enter' || event.key === 'Tab') {
+    event.preventDefault()
+    selectMention(list[activeMentionIndex.value] ?? list[0], target)
+  }
+}
+
+/* ------------------------- 表情面板 ------------------------- */
+
 function toggleEmoji(target: 'comment' | 'reply') {
   emojiTarget.value = emojiTarget.value === target ? null : target
 }
@@ -180,6 +399,7 @@ function insertEmoji(emoji: string) {
   const current = model.value
   model.value = current.slice(0, start) + emoji + current.slice(end)
   emojiTarget.value = null
+  closeMention()
   nextTick(() => {
     el.focus()
     const pos = start + emoji.length
@@ -221,6 +441,7 @@ async function submitComment() {
   try {
     await createComment({ articleId: props.articleId, content: content.value.trim() })
     content.value = ''
+    closeMention()
     feedbackError.value = false
     feedback.value = '评论已提交，审核通过后将展示。'
   } catch (e) {
@@ -235,6 +456,8 @@ function toggleReply(id: number) {
   replyTo.value = replyTo.value === id ? null : id
   replyContent.value = ''
   replyFeedback.value = ''
+  // 回复框收起 / 切换目标时关掉 @ 面板（避免面板挂在已销毁的 textarea 上）
+  closeMention()
 }
 
 async function submitReply(parentId: number) {
@@ -375,6 +598,73 @@ onBeforeUnmount(() => {
 }
 .emoji-panel button:hover {
   background: rgb(var(--paper-rgb) / 0.1);
+}
+/* @ 好友选择面板：挂在 .editor 包裹层下，定位在输入框下方 */
+.mention-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(300px, 100%);
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  background: rgb(var(--ink-rgb));
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+}
+.mention-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: rgb(var(--paper-rgb) / 0.7);
+  text-align: left;
+  transition: background 0.15s;
+}
+.mention-item:hover,
+.mention-item.active {
+  background: rgb(var(--paper-rgb) / 0.1);
+}
+.mention-avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  object-fit: cover;
+  background: rgb(var(--acid-rgb) / 0.1);
+  border: 1px solid rgb(var(--acid-rgb) / 0.25);
+  color: rgb(var(--acid-rgb));
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+img.mention-avatar {
+  border: none;
+}
+.mention-name {
+  overflow: hidden;
+  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.85);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mention-username {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.35);
+  white-space: nowrap;
+}
+.mention-status {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: rgb(var(--paper-rgb) / 0.4);
+  text-align: center;
 }
 .form-actions button {
   padding: 11px 24px;
