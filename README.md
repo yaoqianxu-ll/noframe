@@ -16,6 +16,7 @@
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![MCP](https://img.shields.io/badge/MCP-Server-6E56CF)](noframe-mcp/README.md)
 [![CI](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yaoqianxu-ll/noframe/issues)
 
@@ -26,6 +27,8 @@
 ---
 
 NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创作中心、实时社交、管理后台与 Spring Boot 后端，覆盖写作、发布、互动、审核、通知与内容运营的完整链路。
+
+它同时也是一个「可被外部世界读到」的站点：支持 Webmention、动态分享卡片，并提供 MCP Server，让外部 AI 客户端可以直接检索和阅读站内内容。
 
 ## 目录
 
@@ -55,9 +58,11 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 > NOFRAME 想验证另一种可能——让个人站点本身，也成为一件作品。
 
 - **打破模板**：非对称布局、实验性排版、VueBits 着色器动效，首页不是列表，而是有呼吸感的空间。
-- **内容不止文章**：文章、作品、实验室、笔记各自独立，又有专栏、相册、归档、留言板与友链，共享同一套标签与搜索体系。
+- **内容不止文章**：文章、作品、实验室、笔记、代码片段与提问箱各自独立，又有专栏、相册、归档、留言板与友链，共享同一套标签与搜索体系。
+- **阅读是可交互的**：正文可以直接跑代码、划词问 AI、划线批注，也可以交给浏览器「听」。
 - **社区是活的**：好友、私信、群聊、已读回执、通知中心，基于 Netty 长连接与 RabbitMQ 构建。
-- **AI 是住客**：站内 AI 问答（RAG）、写作 / 整理 Agent、文章 AI 摘要与标签建议，都能在站内完成。
+- **AI 是住客**：站内 RAG 问答、写作 / 整理 Agent、AI 摘要与标签建议；外部 AI 也能通过 MCP Server 读取站点。
+- **对开放网络友好**：Webmention 接收与发送、动态 OG 分享图、RSS / Atom / Sitemap，让站点不只是孤岛。
 - **一个人也能维护**：Docker Compose 一键起站，Flyway 管理迁移，文档覆盖需求、架构、数据库、API、部署与安全检查。
 
 ## 界面预览
@@ -76,10 +81,17 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 
 - **创意首页**：VueBits 风格的极光、光轨、星速、点击火花与流光文字，暗色 / 亮色双主题，移动端自动降级。
 - **阅读体验**：Markdown 渲染、代码高亮、KaTeX 公式、Mermaid 图表、文章目录、阅读进度、上下篇导航、相关文章推荐、专栏归属与系列目录。
-- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab，可玩化沙箱）、笔记（Notes，双链 + 知识图谱）、专栏（Series）、相册（Gallery，灯箱浏览）、归档（Archive，按年月时间线）、留言板（Guestbook）、友链（Links）、关于（About）、数据面板（Stats / Now）、离线阅读（Offline）、小工具（Tools）。
-- **全站检索**：基于 Elasticsearch 的文章 / 笔记 / 作品全文检索，支持类型筛选、命中高亮，异常时自动回退 MySQL。
-- **互动能力**：邮箱验证码注册 / 登录、第三方 OAuth 登录、评论与回复、留言板（站长回复）、友链申请、点赞、收藏、个人中心。
-- **实时社交**：好友申请、私信、群聊、群主邀请、已读回执（可查看谁已读）、通知中心。
+- **可交互正文**：
+  - 代码块「运行」：`js` / `html` 代码在 `sandbox="allow-scripts"` iframe 中执行，捕获 console 输出；
+  - 划词工具条：选中正文即可「问 AI」或「划线批注」；
+  - 听文章：浏览器语音合成朗读正文，支持播放 / 暂停 / 语速 / 音色与进度；
+  - 我的批注：按文本偏移高亮，支持查看、编辑与删除。
+- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab，可玩化沙箱）、笔记（Notes，双链 + 知识图谱）、代码片段（Snippets）、专栏（Series）、相册（Gallery，灯箱浏览）、归档（Archive，按年月时间线）、留言板（Guestbook）、提问箱（Questions，匿名提问 / 站长回答）、友链（Links）、关于（About）、数据面板（Stats / Now）、离线阅读（Offline）、小工具（Tools）。
+- **全站检索**：基于 Elasticsearch 的文章 / 笔记 / 作品全文检索，支持类型筛选、命中高亮，异常时自动回退 MySQL；`Cmd/Ctrl + K` 命令面板可快速跳转、切主题、随机读文章并实时搜索。
+- **互动能力**：邮箱验证码注册 / 登录、第三方 OAuth 登录、评论与回复（Markdown、表情、@好友选择与高亮）、留言板（站长回复）、提问箱、友链申请、点赞、收藏、个人中心。
+- **订阅更新**：可订阅专栏或标签，新文章发布时收到站内通知。
+- **实时社交**：好友申请、私信、群聊、群主邀请、已读回执（可查看谁已读）、通知中心；页脚展示「此刻在线」人数与正在读的文章。
+- **个人名片**：个人主页可生成暖纸档案风分享卡，带纸张微动与橡皮章动画，支持下载 PNG、复制链接与系统分享，卡片内置可扫码进入站点的二维码。
 - **站内 AI**：AI 助手问答（语义检索 + 站内 RAG）、写作 / 整理 Agent 工作台。
 
 ### 创作中心
@@ -91,25 +103,31 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 
 ### 管理后台
 
-- **可视化仪表盘**：ECharts 访问趋势、内容分布、文章访问排行、最近评论与操作动态。
-- **内容管理**：文章、文章审核、分类、标签、作品、实验室、笔记、专栏、相册（含照片管理）。
-- **运营管理**：Banner（拖拽排序、定时上下线）、评论审核、留言板审核与站长回复、友链审核、通知公告、Newsletter 周报。
-- **审核通知中心**：右上角铃铛 + 未读角标，审核 / 申请 / 注册事件经 RabbitMQ + Netty WebSocket 实时推送，右侧滑出 3 秒 toast，点击直达对应审核页面。
+- **可视化仪表盘**：ECharts 访问趋势、内容分布、文章访问排行、最近评论、用户与操作动态。
+- **内容管理**：文章、文章审核、分类、标签、作品、实验室、笔记、专栏、相册（含照片管理）、代码片段。
+- **运营管理**：Banner（拖拽排序、定时上下线）、评论审核、留言板审核与站长回复、提问箱回答与审核、Webmention 审核、友链审核、通知公告、Newsletter 周报。
+- **审核中心**：统一审核工作台集中处理文章、头像、评论、留言与友链；审核 / 申请 / 注册事件经 RabbitMQ + Netty WebSocket 实时推送，右上角铃铛 + toast 直达对应页面。
 - **用户与文件**：用户管理、角色调整、头像审核、文件管理（引用检查）。
 - **系统设置**：站点配置、邮件 / OSS 配置、前台导航、后台动态菜单、登录与操作日志、Agent 审计、数据备份与导出、代理节点。
 
 ### 通知与邮件
 
-- **站内通知**：用户通知（审核结果、评论回复、点赞、协作邀请、聊天邀请等）+ 管理端审核通知，统一走 RabbitMQ 异步投递与 Netty WebSocket 实时推送。
-- **审核邮件**：文章 / 头像 / 评论 / 留言 / 友链等待审核事件，异步发送到管理员绑定邮箱。
+- **站内通知**：用户通知（审核结果、评论回复、@ 提醒、专栏 / 标签订阅更新、点赞、协作邀请、聊天邀请等）+ 管理端审核通知，统一走 RabbitMQ 异步投递与 Netty WebSocket 实时推送。
+- **审核邮件**：文章 / 头像 / 评论 / 留言 / 提问 / 友链等待审核事件，异步发送到管理员绑定邮箱。
 - **用户邮件**：评论 / 留言审核结果、留言收到站长回复时邮件通知用户；全部邮件使用统一的「暖纸编辑风」模板，自动适配移动端。
 - **订阅推送**：Newsletter 周报（邮件 + 异步队列）、PWA Web Push、文章发布 Webhook（飞书 / 钉钉）。
+
+### 开放网络与集成
+
+- **Webmention**：接收外部站点的提及 / 回复 / 点赞 / 转发，自动抓取验证并在文章页展示；文章发布时异步向外链发现并发送 Webmention。页面 `<head>` 声明接收端点，方便外部自动发现。
+- **动态 OG 分享图**：`/api/v1/og/article/{slug}.png` 用 Java2D 实时生成 1200×630 分享卡片（标题 / 摘要 / 作者 / 日期 / 分类），无封面文章自动作为 `og:image`。
+- **MCP Server**：`noframe-mcp/` 提供 stdio MCP 服务，外部 AI 客户端可搜索站点、读取文章 / 笔记 / 专栏 / 作品 / 实验室。
+- **Feed 与 SEO**：SSR 预渲染、Sitemap / Robots、RSS / Atom、页面级 meta 与 JSON-LD。
 
 ### 基础设施
 
 - Sa-Token 权限体系、TOTP 两步验证、Redis 验证码 / 缓存 / 接口限流、BCrypt 密码存储。
 - 阿里云 OSS 直传（未配置时回退本地存储）、文件引用检查、访问统计与阅读数据（时长 / 完读率）。
-- 动态 SEO：SSR 预渲染、Sitemap / Robots、RSS / Atom、页面级 meta 与结构化数据。
 - Netty WebSocket 长连接、RabbitMQ 异步消息、Flyway 版本化迁移、Docker / Nginx / HTTPS。
 - 工程保障：GitHub Actions CI / Playwright E2E / Lighthouse 预算、Actuator + Prometheus + Grafana 可观测性、备份与还原演练。
 
@@ -117,9 +135,10 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 
 | 层 | 技术选型 |
 | --- | --- |
-| 博客前台 `noframe-web` | Vue 3 · TypeScript 5.9 · Vite 6 · Tailwind CSS · shadcn-vue 风格组件 · VueBits / Three.js 动效 · Pinia · Playwright 预渲染 |
+| 博客前台 `noframe-web` | Vue 3 · TypeScript 5.9 · Vite 6 · Tailwind CSS · shadcn-vue 风格组件 · VueBits / Three.js 动效 · Pinia · Playwright 预渲染 · html-to-image |
 | 管理后台 `noframe-admin` | Vue 3 · TypeScript 5.9 · Vite 6 · Naive UI · ECharts · Iconify · Pinia |
-| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.5 · MyBatis-Plus · Flyway · Easy-Es · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK |
+| 后端服务 `noframe-server` | Java 17 · Spring Boot 3.5 · MyBatis-Plus · Flyway · Easy-Es · Sa-Token · Spring Validation · SpringDoc · Netty · RabbitMQ · 阿里云 OSS SDK · ZXing |
+| MCP Server `noframe-mcp` | Node.js · @modelcontextprotocol/sdk · Zod · stdio transport |
 | 数据与中间件 | MySQL 8 · Redis 7 · RabbitMQ 3.13 · Elasticsearch 7.17 |
 | 部署运维 | Docker Compose · Nginx · HTTPS · Shell 备份脚本 |
 
@@ -136,11 +155,14 @@ flowchart TB
     Admin <-->|"WebSocket :8090"| Netty
     Netty -- 内部推送 --> Server
     Server --> MySQL[("MySQL 8<br/>业务数据")]
-    Server --> Redis[("Redis 7<br/>缓存 / 验证码 / 限流")]
+    Server --> Redis[("Redis 7<br/>缓存 / 验证码 / 限流 / 在线状态")]
     Server --> MQ[("RabbitMQ<br/>聊天 / 通知 / 邮件 / 周报")]
     Server --> ES[("Elasticsearch 7.17<br/>全文检索 / 向量检索")]
     Server --> OSS[("阿里云 OSS<br/>图片 / 文件")]
     Server --> LLM["AI Provider<br/>Chat / Embedding"]
+    Server --> OG["OG / 二维码<br/>Java2D · ZXing"]
+    MCP["noframe-mcp<br/>MCP Server"] -- "公开 API" --> Server
+    ExternalAI["外部 AI 客户端"] -- "MCP stdio" --> MCP
 ```
 
 后端严格分层：`Controller` 只做参数校验与编排，业务规则收敛在 `Service`，数据访问由 `Mapper` 完成；DTO / VO / Entity 分离，关键业务使用 `@Transactional`。接口统一前缀 `/api/v1`，后台接口统一 `/api/v1/admin`，返回结构统一为 `{ code, message, data }`。
@@ -152,9 +174,9 @@ flowchart TB
 | 依赖 | 版本 | 说明 |
 | --- | --- | --- |
 | JDK | 17+ | 后端运行环境 |
-| Node.js | 22+ | 前台与后台构建（CI 使用 24） |
+| Node.js | 22+ | 前台、后台与 MCP 构建（CI 使用 24） |
 | MySQL | 8.0+ | 业务数据库 `noframe` |
-| Redis | 7+ | 验证码、缓存、会话、限流 |
+| Redis | 7+ | 验证码、缓存、会话、限流、在线状态 |
 | RabbitMQ | 3.13+ | 异步消息（聊天 / 通知 / 邮件 / 周报） |
 | Elasticsearch | 7.17.28 | 全文检索与向量检索（未启动时自动回退 MySQL） |
 | Docker | 可选 | 一键启动本地依赖 |
@@ -209,6 +231,14 @@ cd noframe-admin && npm install && npm run dev   # http://localhost:5174
 
 前台与后台的开发服务器都已代理 `/api`、`/uploads` 与 `/ws`，无需额外配置跨域。
 
+### 4. 可选：启动 MCP Server
+
+```bash
+cd noframe-mcp && npm install && npm start
+```
+
+默认连接 `https://noframe.bikeshare.online`，可通过 `NOFRAME_API_BASE` 指向本地或其他站点。Claude Desktop / Alma 的配置示例见 [noframe-mcp/README.md](noframe-mcp/README.md)。
+
 ### 默认账号
 
 | 端 | 账号 | 密码 | 角色 |
@@ -229,6 +259,9 @@ cd noframe-server && mvn test && mvn -DskipTests package
 # 前台 / 后台
 cd noframe-web && npm run build
 cd noframe-admin && npm run build
+
+# MCP Server 冒烟（需能访问目标站点）
+cd noframe-mcp && npm install && npm start
 
 # 可选：SEO 预渲染（需后端已启动）
 cd noframe-web && npm run prerender
@@ -254,6 +287,8 @@ Nginx 同时托管前台与后台，HTTPS 证书与备份策略见文档：
 - [部署指南](docs/deployment-guide.md)
 - [安全检查清单](docs/security-checklist.md)
 
+> OG 分享图依赖容器内中文字体，`noframe-server/Dockerfile` 已安装 `fonts-noto-cjk`；重建镜像后生效。
+
 ## 目录结构
 
 ```text
@@ -263,12 +298,13 @@ noframe/
 ├── noframe-server/     # Spring Boot 多模块后端
 │   ├── noframe-common/       # 公共基础（返回体、异常、分页、限流、工具）
 │   ├── noframe-media/        # 相册、实验室
-│   ├── noframe-core/         # 核心业务（用户认证、文章专栏、笔记、项目、搜索、AI、通知、站点、统计等）
+│   ├── noframe-core/         # 核心业务（用户认证、文章专栏、笔记、项目、搜索、AI、通知、站点、统计、二维码等）
 │   ├── noframe-content/      # 归档、Newsletter
-│   ├── noframe-community/    # 留言板、友链、互动
+│   ├── noframe-community/    # 留言板、提问箱、友链、互动
 │   ├── noframe-agent/        # 写作 / 整理 Agent
 │   ├── noframe-system/       # 前后台菜单、备份、代理、安全
 │   └── noframe-bootstrap/    # 启动入口、配置与 Flyway 迁移
+├── noframe-mcp/        # MCP Server（Node.js · stdio）
 ├── database/           # schema.sql / init-data.sql / 历史迁移留档
 ├── deploy/             # Docker Compose · Nginx · 备份脚本
 ├── docs/               # 需求、架构、数据库、API、部署、SEO 文档
@@ -295,6 +331,7 @@ noframe/
 | [语义检索与 RAG](docs/ai-rag-plan.md) | 向量索引、混合召回、站内问答与模型配置 |
 | [写作 / 整理 Agent](docs/ai-agent-plan.md) | 工具调用、预览确认与写操作审计 |
 | [实验室可玩化](docs/lab-playground-plan.md) | 沙箱运行、参数面板、文章嵌入与访客工具集 |
+| [MCP Server](noframe-mcp/README.md) | 外部 AI 客户端接入与工具清单 |
 | [项目展示文案](docs/vibecoding-work-showcase.md) | Vibe Coding 项目展示与过程记录 |
 
 ## 开发规范
