@@ -1,5 +1,10 @@
 # noframe-mcp
 
+[![npm version](https://img.shields.io/npm/v/noframe-mcp?logo=npm&color=CB3837)](https://www.npmjs.com/package/noframe-mcp)
+[![npm downloads](https://img.shields.io/npm/dm/noframe-mcp?color=CB3837)](https://www.npmjs.com/package/noframe-mcp)
+[![node](https://img.shields.io/node/v/noframe-mcp)](https://nodejs.org/)
+[![license](https://img.shields.io/npm/l/noframe-mcp)](./LICENSE)
+
 NOFRAME 的 **MCP (Model Context Protocol) Server**。它把 NOFRAME 站点的公开内容接口
 （文章 / 笔记 / 专栏 / 作品 / 实验室 / 标签）封装成标准 MCP 工具，让外部 AI 客户端
 ——例如 **Claude Desktop**、**Alma** 等——可以直接检索、读取站内内容。
@@ -11,9 +16,22 @@ NOFRAME 的 **MCP (Model Context Protocol) Server**。它把 NOFRAME 站点的�
 
 ## 安装
 
+从 npm 官方源安装（推荐，无需克隆仓库）：
+
+```bash
+npm install -g noframe-mcp
+# 或免安装直接用 npx
+npx -y noframe-mcp
+```
+
+> 📦 npm 包主页：<https://www.npmjs.com/package/noframe-mcp>
+
+也可以在本仓库内本地运行：
+
 ```bash
 cd noframe-mcp
 npm install
+npm start
 ```
 
 ## 环境变量
@@ -37,7 +55,27 @@ npm start
 
 ## 在 MCP 客户端中配置
 
-stdio 方式，`command` 用 `node`，`args` 指向本仓库中的 `src/index.js`（请替换为你本机的**绝对路径**）。
+stdio 方式。最省事的是用 `npx -y noframe-mcp`；也可以本机全局安装后用 `noframe-mcp`，或 `node` 指向仓库里的 `src/index.js`。
+
+### 通过 npm 包（推荐）
+
+```json
+{
+  "mcpServers": {
+    "noframe": {
+      "command": "npx",
+      "args": ["-y", "noframe-mcp"],
+      "env": {
+        "NOFRAME_API_BASE": "https://noframe.bikeshare.online"
+      }
+    }
+  }
+}
+```
+
+### 本机仓库路径（开发调试）
+
+`command` 用 `node`，`args` 指向本仓库中的 `src/index.js`（替换为**绝对路径**）。
 
 ### Claude Desktop（`claude_desktop_config.json`）
 
@@ -72,7 +110,7 @@ stdio 方式，`command` 用 `node`，`args` 指向本仓库中的 `src/index.js
 ```
 
 > 提示：`env` 可省略，此时使用默认的线上站点 `https://noframe.bikeshare.online`。
-> 若本机 `node` 不在 PATH 中，请把 `command` 换成 `node` 的绝对路径。
+> 若本机 `node` / `npx` 不在 PATH 中，请换成绝对路径。
 
 ## 工具清单
 

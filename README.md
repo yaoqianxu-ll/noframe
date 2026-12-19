@@ -17,6 +17,7 @@
 [![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![MCP](https://img.shields.io/badge/MCP-Server-6E56CF)](noframe-mcp/README.md)
+[![npm](https://img.shields.io/npm/v/noframe-mcp?logo=npm&color=CB3837)](https://www.npmjs.com/package/noframe-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yaoqianxu-ll/noframe/issues)
@@ -126,7 +127,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 - **Webmention**：接收外部站点的提及 / 回复 / 点赞 / 转发，自动抓取验证并在文章页展示；文章发布时异步向外链发现并发送 Webmention。页面 `<head>` 声明接收端点，方便外部自动发现。
 - **ActivityPub**：提供 WebFinger、Actor、Outbox、Followers 与带 HTTP Signature 验签的 Inbox，Mastodon 等联邦宇宙实例可直接搜索并关注站点，新文章发布会向关注者投递 Create 活动。
 - **动态 OG 分享图**：`/api/v1/og/article/{slug}.png` 用 Java2D 实时生成 1200×630 分享卡片（标题 / 摘要 / 作者 / 日期 / 分类），无封面文章自动作为 `og:image`。
-- **MCP Server**：`noframe-mcp/` 提供 stdio MCP 服务，外部 AI 客户端可搜索站点、读取文章 / 笔记 / 专栏 / 作品 / 实验室。
+- **MCP Server**：`noframe-mcp/` 提供 stdio MCP 服务，已发布到 npm（[`noframe-mcp`](https://www.npmjs.com/package/noframe-mcp)，`npx -y noframe-mcp` 即可使用）；外部 AI 客户端可搜索站点、读取文章 / 笔记 / 专栏 / 作品 / 实验室。
 - **Feed 与 SEO**：SSR 预渲染、Sitemap / Robots、RSS / Atom、页面级 meta 与 JSON-LD。
 
 ### 基础设施

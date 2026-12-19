@@ -11,13 +11,33 @@
     "start": "node src/index.js"
   },
   "files": [
-    "src"
+    "src",
+    "README.md"
   ],
   "keywords": [
     "mcp",
     "model-context-protocol",
-    "noframe"
+    "noframe",
+    "ai",
+    "claude",
+    "blog"
   ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaoqianxu-ll/noframe.git",
+    "directory": "noframe-mcp"
+  },
+  "homepage": "https://noframe.bikeshare.online",
+  "bugs": {
+    "url": "https://github.com/yaoqianxu-ll/noframe/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
