@@ -46,7 +46,9 @@ public class ImageOptimizationService {
                 .forEach(config -> values.put(config.getConfigKey(),
                         config.getConfigValue() == null ? "" : config.getConfigValue()));
 
-        boolean enabled = parseBoolean(values.get("image_optimization_enabled"), true);
+        // 默认关闭：图片优化会生成带 x-oss-process 的 webp 缩略图，可能牺牲原图画质，
+        // 需要时由管理员在「站点配置 → 图片优化」中显式开启。
+        boolean enabled = parseBoolean(values.get("image_optimization_enabled"), false);
         List<Integer> widths = parseWidths(values.get("image_optimization_widths"));
         return new ImageConfigVO(enabled, resolveHosts(storageConfigService.settings()), widths, OUTPUT_FORMAT);
     }
