@@ -17,6 +17,7 @@
 [![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![MCP](https://img.shields.io/badge/MCP-Server-6E56CF)](noframe-mcp/README.md)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoqianxu-ll/noframe/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yaoqianxu-ll/noframe/issues)
 
@@ -309,6 +310,7 @@ noframe/
 ├── deploy/             # Docker Compose · Nginx · 备份脚本
 ├── docs/               # 需求、架构、数据库、API、部署、SEO 文档
 ├── ALMA.md             # 项目智能体（Alma）协作规则与部署经验
+├── LICENSE             # MIT 开源协议
 └── README.md
 ```
 
@@ -357,4 +359,6 @@ noframe/
 
 ## 许可证
 
-本仓库当前未附带开源许可证，默认保留所有权利（All rights reserved）。如需商用或二次分发，请先通过 [Issue](https://github.com/yaoqianxu-ll/noframe/issues) 联系作者。
+本项目基于 [MIT License](LICENSE) 开源。
+
+Copyright © 2026 yaoqianxu
