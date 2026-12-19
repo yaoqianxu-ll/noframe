@@ -776,7 +776,7 @@ onBeforeUnmount(() => {
   resize: vertical;
   border: none;
   background: transparent;
-  padding: 16px;
+  padding: 16px 16px 54px;
   color: rgb(var(--paper-rgb));
   font-family: inherit;
   font-weight: inherit;
@@ -793,7 +793,7 @@ onBeforeUnmount(() => {
   z-index: 0;
   overflow: hidden;
   border: 0;
-  padding: 16px;
+  padding: 16px 16px 54px;
   box-sizing: border-box;
   font-family: inherit;
   font-weight: inherit;
@@ -837,23 +837,26 @@ onBeforeUnmount(() => {
 .editor {
   position: relative;
 }
+/* 表情按钮悬浮在输入框右下角，不额外占一行 */
 .editor-toolbar {
-  position: relative;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
 }
 .emoji-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  font-size: 17px;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
   line-height: 1;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
-  background: rgb(var(--paper-rgb) / 0.02);
+  background: rgb(var(--ink-rgb));
   color: rgb(var(--paper-rgb) / 0.7);
   transition: border-color 0.2s, background 0.2s;
 }
@@ -863,8 +866,8 @@ onBeforeUnmount(() => {
 }
 .emoji-panel {
   position: absolute;
+  right: 0;
   bottom: calc(100% + 8px);
-  left: 0;
   z-index: 20;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
