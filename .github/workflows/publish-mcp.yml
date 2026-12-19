@@ -1,0 +1,32 @@
+name: Publish noframe-mcp (GitHub Packages)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: 发布 @yaoqianxu-ll/noframe-mcp 到 GitHub Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@yaoqianxu-ll"
+
+      - name: 改为 GitHub Packages 作用域并发布
+        working-directory: noframe-mcp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm pkg set name="@yaoqianxu-ll/noframe-mcp"
+          npm pkg set publishConfig.registry="https://npm.pkg.github.com"
+          npm pkg set publishConfig.access="restricted"
+          npm publish --registry=https://npm.pkg.github.com
