@@ -37,6 +37,7 @@
           </div>
         </div>
         <div v-if="isSelf" class="self-actions">
+          <BaseButton variant="outline" @click="openShare">分享名片</BaseButton>
           <BaseButton variant="outline" @click="router.push('/profile')">编辑资料</BaseButton>
           <BaseButton @click="router.push('/studio')">创作中心</BaseButton>
         </div>
@@ -57,6 +58,13 @@
           </div>
         </template>
       </section>
+
+      <ProfileShareCard
+        :open="shareOpen"
+        :profile="profile"
+        :profile-url="profileUrl"
+        @close="shareOpen = false"
+      />
     </template>
     <div v-else class="state">
       <p class="eyebrow">NOT FOUND</p>
@@ -72,6 +80,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ArticleRow from '@/components/ArticleRow.vue'
 import LoginRequiredDialog from '@/components/LoginRequiredDialog.vue'
+import ProfileShareCard from '@/components/profile/ProfileShareCard.vue'
 import { getUserArticles, getUserProfile, type UserProfileVO } from '@/api/user'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
@@ -89,9 +98,17 @@ const loading = ref(false)
 const articlesLoading = ref(false)
 const error = ref('')
 const loginPromptOpen = ref(false)
+const shareOpen = ref(false)
 
 const userId = computed(() => Number(route.params.id))
 const isSelf = computed(() => !!auth.user && auth.user.id === userId.value)
+const profileUrl = computed(() =>
+  profile.value ? `${window.location.origin}/u/${profile.value.id}` : '',
+)
+
+function openShare() {
+  if (profile.value) shareOpen.value = true
+}
 const lastOnlineLabel = computed(() => {
   if (!profile.value) return ''
   return profile.value.lastOnlineTime
