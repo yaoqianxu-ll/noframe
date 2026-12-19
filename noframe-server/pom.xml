@@ -38,6 +38,7 @@
         <easy-es.version>3.0.2</easy-es.version>
         <!-- Easy-Es 3.x 基于 7.17.28 的 Elasticsearch Java Client，覆盖 Spring Boot BOM 默认的 8.x -->
         <elasticsearch-client.version>7.17.28</elasticsearch-client.version>
+        <zxing.version>3.5.3</zxing.version>
     </properties>
 
     <!-- 公共依赖由父 POM 统一继承，子模块只需声明彼此之间的依赖关系 -->

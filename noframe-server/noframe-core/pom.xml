@@ -26,5 +26,16 @@
             <artifactId>noframe-media</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 二维码生成（个人名片扫码入口） -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
     </dependencies>
 </project>

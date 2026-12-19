@@ -98,9 +98,9 @@
                 </div>
 
                 <div class="psc-bottomline">
-                  <div class="psc-barcode-wrap">
-                    <div class="psc-barcode" aria-hidden="true"></div>
-                    <span class="psc-barcode-serial">{{ serial }}</span>
+                  <div class="psc-qr-wrap">
+                    <img class="psc-qr" :src="qrSrc" alt="扫码访问 NOFRAME 首页" />
+                    <span class="psc-qr-caption">SCAN TO VISIT</span>
                   </div>
 
                   <div class="psc-sign">
@@ -197,6 +197,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Copy, Download, Share2, X } from 'lucide-vue-next'
 import { toPng } from 'html-to-image'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
+import { useSiteStore } from '@/stores/site'
 import type { UserProfileVO } from '@/api/user'
 
 const props = defineProps<{
@@ -209,6 +210,7 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 
 useBodyScrollLock(() => props.open)
 
+const site = useSiteStore()
 const cardRef = ref<HTMLDivElement | null>(null)
 const primaryRef = ref<HTMLButtonElement | null>(null)
 
@@ -246,6 +248,16 @@ const joinYear = computed(() => {
 })
 const serial = computed(
   () => `NF-${cardYear}-${String(props.profile?.id ?? 0).padStart(3, '0')}`,
+)
+
+// 二维码指向站点首页：优先使用后台配置的站点域名，未配置时回退当前 origin
+const siteHomeUrl = computed(() => {
+  const configured = site.basic?.site_domain?.trim()
+  if (configured) return configured.replace(/\/$/, '')
+  return typeof window !== 'undefined' ? window.location.origin : ''
+})
+const qrSrc = computed(
+  () => `/api/v1/qr?size=240&text=${encodeURIComponent(siteHomeUrl.value)}`,
 )
 
 const canShare = computed(
@@ -399,7 +411,9 @@ async function handleDownload() {
     try {
       const dataUrl = await toPng(el, {
         ...options,
-        filter: (node: HTMLElement) => node.tagName !== 'IMG',
+        // 跨域头像可能让导出失败：重试时只剔除头像图片，保留同源二维码
+        filter: (node: HTMLElement) =>
+          !(node.tagName === 'IMG' && node.classList.contains('psc-photo-img')),
       })
       triggerDownload(dataUrl)
     } catch {
@@ -665,7 +679,6 @@ async function handleDownload() {
   width: calc(100% - 12px);
   height: calc(100% - 12px);
   object-fit: cover;
-  filter: grayscale(1) contrast(1.06) sepia(0.18) brightness(0.98);
 }
 .psc-online-dot {
   position: absolute;
@@ -803,31 +816,25 @@ async function handleDownload() {
   gap: 18px;
   margin-top: 16px;
 }
-.psc-barcode-wrap {
+.psc-qr-wrap {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
 }
-.psc-barcode {
-  width: 108px;
-  height: 28px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--p-ink) 0 1.5px,
-    transparent 1.5px 3px,
-    var(--p-ink) 3px 5.5px,
-    transparent 5.5px 7px,
-    var(--p-ink) 7px 8px,
-    transparent 8px 11px,
-    var(--p-ink) 11px 14px,
-    transparent 14px 16px,
-    var(--p-ink) 16px 17px,
-    transparent 17px 20px
-  );
+.psc-qr {
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 3px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid rgb(27 23 18 / 0.75);
+  image-rendering: pixelated;
 }
-.psc-barcode-serial {
+.psc-qr-caption {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 8px;
+  font-size: 7px;
   letter-spacing: 0.18em;
   color: rgb(27 23 18 / 0.55);
 }
