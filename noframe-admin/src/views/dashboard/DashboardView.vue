@@ -21,30 +21,6 @@
         </div>
       </div>
 
-      <n-card class="review-card">
-        <template #header>
-          <div class="card-head">
-            <span>审核待办</span>
-            <span class="review-head-total">待审 <strong>{{ reviewTotal }}</strong></span>
-          </div>
-        </template>
-        <div class="review-grid">
-          <button
-            v-for="item in reviewItems"
-            :key="item.tab"
-            type="button"
-            class="review-block"
-            @click="goReview(item.tab)"
-          >
-            <div class="review-top">
-              <span class="review-label">{{ item.label }}</span>
-              <Icon :icon="item.icon" class="review-icon" :style="{ color: item.color }" />
-            </div>
-            <strong class="review-value">{{ item.count }}</strong>
-          </button>
-        </div>
-      </n-card>
-
       <div class="chart-grid">
         <n-card class="chart-card wide">
           <template #header>
@@ -152,7 +128,6 @@ import { NButton, NCard, NEmpty, NSpin, NTag, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import EChart from '@/components/EChart.vue'
 import { getDashboard, type DashboardVO } from '@/api/statistics'
-import { getReviewCounts, type ReviewCounts } from '@/api/reviewWorkbench'
 import { useAdminAuthStore } from '@/stores/auth'
 import { useAdminThemeStore } from '@/stores/theme'
 
@@ -192,21 +167,6 @@ const chartTheme = computed(() => theme.isDark
     })
 const loading = ref(true)
 const dashboard = ref<DashboardVO | null>(null)
-const reviewCounts = ref<ReviewCounts>({ article: 0, avatar: 0, comment: 0, guestbook: 0, friendlink: 0 })
-
-const reviewItems = computed(() => [
-  { tab: 'article', label: '文章', count: reviewCounts.value.article, icon: 'carbon:document-tasks', color: 'var(--a-primary)' },
-  { tab: 'avatar', label: '头像', count: reviewCounts.value.avatar, icon: 'carbon:user-avatar', color: 'var(--a-info)' },
-  { tab: 'comment', label: '评论', count: reviewCounts.value.comment, icon: 'carbon:chat', color: 'var(--a-ember)' },
-  { tab: 'guestbook', label: '留言', count: reviewCounts.value.guestbook, icon: 'carbon:forum', color: 'var(--a-purple)' },
-  { tab: 'friendlink', label: '友链', count: reviewCounts.value.friendlink, icon: 'carbon:link', color: 'var(--a-warning)' },
-])
-const reviewTotal = computed(() => reviewItems.value.reduce((sum, item) => sum + item.count, 0))
-
-function goReview(tab: string) {
-  router.push({ name: 'review-workbench', query: { tab } })
-}
-
 const today = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())
 
 const statCards = computed(() => [
@@ -372,15 +332,10 @@ function formatTime(value?: string) {
   return value.slice(5, 16)
 }
 
-async function loadReviewCounts() {
-  reviewCounts.value = await getReviewCounts()
-}
-
 async function load() {
   loading.value = true
   try {
-    const [dashboardData] = await Promise.all([getDashboard(), loadReviewCounts()])
-    dashboard.value = dashboardData
+    dashboard.value = await getDashboard()
   } catch (e) {
     message.error((e as Error).message)
   } finally {
@@ -447,64 +402,6 @@ onMounted(load)
   width: 100%;
   height: 2px;
   opacity: 0.7;
-}
-.review-card {
-  margin-bottom: 16px;
-}
-.review-head-total {
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--a-muted);
-}
-.review-head-total strong {
-  margin-left: 2px;
-  font-size: 14px;
-  color: var(--a-primary);
-}
-.review-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-.review-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--a-border);
-  border-radius: 10px;
-  background: var(--a-panel-2);
-  text-align: left;
-  cursor: pointer;
-  font-family: inherit;
-  transition: border-color 0.2s, background 0.2s, transform 0.2s;
-}
-.review-block:hover {
-  border-color: var(--a-border-3);
-  background: var(--a-panel);
-  transform: translateY(-1px);
-}
-.review-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.review-label {
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--a-muted);
-}
-.review-icon {
-  font-size: 18px;
-}
-.review-value {
-  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  color: var(--a-text);
 }
 .chart-grid {
   display: grid;
@@ -617,17 +514,9 @@ onMounted(load)
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .review-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .chart-grid,
   .lower-grid {
     grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 720px) {
-  .review-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>
