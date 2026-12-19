@@ -16,6 +16,8 @@ public class QuestionVO {
 
     private String nickname;
 
+    private String avatar;
+
     private String content;
 
     private String answerContent;

@@ -76,6 +76,7 @@ export function createGuestbookMessage(data: { content: string }) {
 export interface QuestionVO {
   id: number
   nickname: string
+  avatar?: string | null
   content: string
   answerContent?: string | null
   answerTime?: string | null

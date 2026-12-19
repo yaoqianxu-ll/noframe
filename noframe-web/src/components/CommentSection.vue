@@ -82,7 +82,15 @@
 
     <div v-else-if="comments.length" class="comment-list">
       <div v-for="comment in comments" :key="comment.id" class="comment-item">
-        <div class="comment-avatar">{{ (comment.nickname || 'N').slice(0, 1).toUpperCase() }}</div>
+        <div class="comment-avatar">
+          <img
+            v-if="comment.avatar"
+            :src="comment.avatar"
+            :alt="comment.nickname || '头像'"
+            loading="lazy"
+          />
+          <template v-else>{{ (comment.nickname || 'N').slice(0, 1).toUpperCase() }}</template>
+        </div>
         <div class="comment-body">
           <div class="comment-meta">
             <span class="comment-name">{{ comment.nickname || '匿名用户' }}</span>
@@ -154,7 +162,15 @@
 
           <div v-if="comment.replies?.length" class="replies">
             <div v-for="reply in comment.replies" :key="reply.id" class="reply-item">
-              <div class="comment-avatar small">{{ (reply.nickname || 'N').slice(0, 1).toUpperCase() }}</div>
+              <div class="comment-avatar small">
+                <img
+                  v-if="reply.avatar"
+                  :src="reply.avatar"
+                  :alt="reply.nickname || '头像'"
+                  loading="lazy"
+                />
+                <template v-else>{{ (reply.nickname || 'N').slice(0, 1).toUpperCase() }}</template>
+              </div>
               <div class="comment-body">
                 <div class="comment-meta">
                   <span class="comment-name">{{ reply.nickname || '匿名用户' }}</span>
@@ -742,12 +758,19 @@ img.mention-avatar {
   height: 38px;
   flex: none;
   border-radius: 999px;
+  overflow: hidden;
   background: rgb(var(--acid-rgb) / 0.1);
   border: 1px solid rgb(var(--acid-rgb) / 0.25);
   color: rgb(var(--acid-rgb));
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   font-weight: 600;
+}
+.comment-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .comment-avatar.small {
   width: 30px;

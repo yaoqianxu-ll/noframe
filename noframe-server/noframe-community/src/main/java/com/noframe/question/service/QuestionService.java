@@ -182,6 +182,12 @@ public class QuestionService {
         vo.setAnswerContent(question.getAnswerContent());
         vo.setAnswerTime(question.getAnswerTime());
         vo.setCreateTime(question.getCreateTime());
+        if (question.getUserId() != null) {
+            SysUser user = userMapper.selectById(question.getUserId());
+            if (user != null) {
+                vo.setAvatar(user.getAvatar());
+            }
+        }
         return vo;
     }
 

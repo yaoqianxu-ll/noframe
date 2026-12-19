@@ -53,7 +53,15 @@
       <div v-if="loading && questions.length === 0" class="state-text">问答加载中…</div>
       <div v-else-if="questions.length" class="message-list">
         <article v-for="question in questions" :key="question.id" class="message-item">
-          <div class="message-avatar">{{ (question.nickname || 'A').slice(0, 1).toUpperCase() }}</div>
+          <div class="message-avatar">
+            <img
+              v-if="question.avatar"
+              :src="question.avatar"
+              :alt="question.nickname || '头像'"
+              loading="lazy"
+            />
+            <template v-else>{{ (question.nickname || 'A').slice(0, 1).toUpperCase() }}</template>
+          </div>
           <div class="message-body">
             <div class="message-meta">
               <span class="message-name">{{ question.nickname || '匿名访客' }}</span>
@@ -331,12 +339,19 @@ onMounted(() => {
   height: 38px;
   flex: none;
   border-radius: 999px;
+  overflow: hidden;
   background: rgb(var(--acid-rgb) / 0.1);
   border: 1px solid rgb(var(--acid-rgb) / 0.25);
   color: rgb(var(--acid-rgb));
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   font-weight: 600;
+}
+.message-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .message-body {
   flex: 1;
