@@ -12,19 +12,28 @@
     </div>
 
     <div v-if="auth.isLoggedIn" class="comment-form">
-      <div class="editor">
-        <textarea
-          ref="commentTextarea"
-          v-model="content"
-          maxlength="2000"
-          placeholder="写下你的想法…（提交后需要审核）"
-          rows="4"
-          @input="updateMention('comment')"
-          @click="updateMention('comment')"
-          @keydown="handleMentionKeydown($event, 'comment')"
-          @blur="closeMention()"
-        />
-        <div v-if="mentionTarget === 'comment'" class="mention-panel">
+      <div ref="commentEditor" class="editor">
+        <div class="mention-input">
+          <!-- 背景镜像层：文本透明，仅渲染 @提及 高亮；真实文字由上层 textarea 显示 -->
+          <div ref="commentMirror" class="mention-mirror" aria-hidden="true" v-html="commentMirrorHtml"></div>
+          <textarea
+            ref="commentTextarea"
+            v-model="content"
+            maxlength="2000"
+            placeholder="写下你的想法…（提交后需要审核）"
+            rows="4"
+            @input="updateMention('comment')"
+            @click="updateMention('comment')"
+            @scroll="handleEditorScroll('comment')"
+            @keydown="handleMentionKeydown($event, 'comment')"
+            @blur="closeMention()"
+          />
+        </div>
+        <div
+          v-if="mentionTarget === 'comment'"
+          class="mention-panel"
+          :style="mentionPanelStyle"
+        >
           <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
           <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
           <p v-else-if="!mentionCandidates.length" class="mention-status">
@@ -102,19 +111,28 @@
           </button>
 
           <div v-if="replyTo === comment.id" class="reply-form">
-            <div class="editor">
-              <textarea
-                :ref="setReplyTextarea"
-                v-model="replyContent"
-                maxlength="2000"
-                rows="3"
-                placeholder="回复这条评论…"
-                @input="updateMention('reply')"
-                @click="updateMention('reply')"
-                @keydown="handleMentionKeydown($event, 'reply')"
-                @blur="closeMention()"
-              />
-              <div v-if="mentionTarget === 'reply'" class="mention-panel">
+            <div :ref="setReplyEditor" class="editor">
+              <div class="mention-input">
+                <!-- 背景镜像层：文本透明，仅渲染 @提及 高亮；真实文字由上层 textarea 显示 -->
+                <div :ref="setReplyMirror" class="mention-mirror" aria-hidden="true" v-html="replyMirrorHtml"></div>
+                <textarea
+                  :ref="setReplyTextarea"
+                  v-model="replyContent"
+                  maxlength="2000"
+                  rows="3"
+                  placeholder="回复这条评论…"
+                  @input="updateMention('reply')"
+                  @click="updateMention('reply')"
+                  @scroll="handleEditorScroll('reply')"
+                  @keydown="handleMentionKeydown($event, 'reply')"
+                  @blur="closeMention()"
+                />
+              </div>
+              <div
+                v-if="mentionTarget === 'reply'"
+                class="mention-panel"
+                :style="mentionPanelStyle"
+              >
                 <p v-if="friendsLoading" class="mention-status">好友加载中…</p>
                 <p v-else-if="friendsFailed" class="mention-status">好友加载失败</p>
                 <p v-else-if="!mentionCandidates.length" class="mention-status">
@@ -191,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
 import { createComment, getComments, type CommentVO } from '@/api/interaction'
@@ -199,6 +217,7 @@ import { listFriends, type FriendVO } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/lib/utils'
 import { renderCommentMarkdown } from '@/lib/commentMarkdown'
+import { buildMentionMirrorHtml } from '@/lib/mentionText'
 
 const props = defineProps<{ articleId: number; initialCount?: number }>()
 
@@ -225,10 +244,52 @@ const EMOJIS = [
 const emojiTarget = ref<'comment' | 'reply' | null>(null)
 const commentTextarea = ref<HTMLTextAreaElement | null>(null)
 const replyTextarea = ref<HTMLTextAreaElement | null>(null)
+const commentEditor = ref<HTMLElement | null>(null)
+const replyEditor = ref<HTMLElement | null>(null)
+const commentMirror = ref<HTMLElement | null>(null)
+const replyMirror = ref<HTMLElement | null>(null)
 
-// 回复框在 v-for 内，用函数 ref 取到当前唯一渲染的 textarea（避免 v-for 把 ref 收集成数组）
+// 回复框在 v-for 内，用函数 ref 取到当前唯一渲染的 textarea / 容器（避免 v-for 把 ref 收集成数组）
 function setReplyTextarea(el: Element | ComponentPublicInstance | null) {
   replyTextarea.value = el instanceof HTMLTextAreaElement ? el : null
+}
+function setReplyEditor(el: Element | ComponentPublicInstance | null) {
+  replyEditor.value = el instanceof HTMLElement ? el : null
+}
+function setReplyMirror(el: Element | ComponentPublicInstance | null) {
+  replyMirror.value = el instanceof HTMLElement ? el : null
+}
+
+/* ------------------------- 输入框 @ 实时高亮（镜像层） ------------------------- */
+
+// 镜像层镜像 textarea 的文本：普通文字透明，提及片段用 .mention-token 画高亮背景
+const commentMirrorHtml = computed(() => buildMentionMirrorHtml(content.value))
+const replyMirrorHtml = computed(() => buildMentionMirrorHtml(replyContent.value))
+
+// 与 textarea 的 padding 保持一致（CSS 里同为 16px）
+const EDITOR_PADDING = 16
+
+/** 同步镜像层的滚动位置与右侧滚动条占位，保证换行、滚动与 textarea 完全一致 */
+function syncMirror(el: HTMLTextAreaElement | null, mirror: HTMLElement | null) {
+  if (!el || !mirror) return
+  const scrollbar = Math.max(0, el.offsetWidth - el.clientWidth)
+  mirror.style.paddingRight = `${EDITOR_PADDING + scrollbar}px`
+  mirror.scrollTop = el.scrollTop
+}
+
+function syncMirrors() {
+  syncMirror(commentTextarea.value, commentMirror.value)
+  syncMirror(replyTextarea.value, replyMirror.value)
+}
+
+/** 输入框滚动时同步镜像层（高亮跟着文字走） */
+function handleEditorScroll(target: 'comment' | 'reply') {
+  if (target === 'comment') {
+    syncMirror(commentTextarea.value, commentMirror.value)
+  } else {
+    syncMirror(replyTextarea.value, replyMirror.value)
+  }
+  if (mentionTarget.value === target) updateMentionPanelPosition()
 }
 
 function renderContent(text: string) {
@@ -249,6 +310,13 @@ const friendsFailed = ref(false)
 const mentionTarget = ref<'comment' | 'reply' | null>(null)
 const mentionQuery = ref('')
 const mentionActiveIndex = ref(0)
+// 触发面板的 @ 在文本中的下标（用于把面板定位到 @ 所在行）
+const mentionAnchor = ref(0)
+const mentionPanelPos = ref({ top: 0, left: 0 })
+const mentionPanelStyle = computed(() => ({
+  top: `${mentionPanelPos.value.top}px`,
+  left: `${mentionPanelPos.value.left}px`,
+}))
 
 // 按昵称 / 用户名模糊过滤，最多展示 8 条
 const mentionCandidates = computed(() => {
@@ -324,7 +392,117 @@ function updateMention(target: 'comment' | 'reply') {
   }
   mentionTarget.value = target
   mentionQuery.value = query
+  mentionAnchor.value = caret - match[0].length
   void ensureFriendsLoaded()
+}
+
+/* ------------------------- @ 面板定位（贴着 @ 所在行） ------------------------- */
+
+let measureEl: HTMLDivElement | null = null
+
+/** 离屏测量容器：复制 textarea 的字体与换行宽度，用来量出某个字符的坐标 */
+function getMeasureEl(): HTMLDivElement {
+  if (!measureEl) {
+    measureEl = document.createElement('div')
+    measureEl.setAttribute('aria-hidden', 'true')
+    Object.assign(measureEl.style, {
+      position: 'absolute',
+      top: '0',
+      left: '-9999px',
+      zIndex: '-1',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+      overflow: 'hidden',
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'break-word',
+      wordBreak: 'break-word',
+      boxSizing: 'border-box',
+      border: '0',
+      padding: '0',
+    })
+    document.body.appendChild(measureEl)
+  }
+  return measureEl
+}
+
+interface CaretMetrics {
+  /** 字符相对文本内容左上角的水平偏移 */
+  x: number
+  /** 字符所在行相对文本内容顶部的垂直偏移 */
+  y: number
+  lineHeight: number
+  paddingLeft: number
+  paddingTop: number
+}
+
+/** 量出 textarea.value[index] 处的坐标与行高（考虑自动换行） */
+function measureCaret(el: HTMLTextAreaElement, index: number): CaretMetrics {
+  const style = getComputedStyle(el)
+  const paddingLeft = parseFloat(style.paddingLeft) || 0
+  const paddingTop = parseFloat(style.paddingTop) || 0
+  const paddingRight = parseFloat(style.paddingRight) || 0
+  const fontSize = parseFloat(style.fontSize) || 14
+  const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.4
+  const mirror = getMeasureEl()
+  mirror.style.fontFamily = style.fontFamily
+  mirror.style.fontSize = style.fontSize
+  mirror.style.fontWeight = style.fontWeight
+  mirror.style.fontStyle = style.fontStyle
+  mirror.style.letterSpacing = style.letterSpacing
+  mirror.style.lineHeight = style.lineHeight
+  mirror.style.wordSpacing = style.wordSpacing
+  mirror.style.textIndent = style.textIndent
+  mirror.style.width = `${Math.max(0, el.clientWidth - paddingLeft - paddingRight)}px`
+  const value = el.value
+  mirror.textContent = value.slice(0, Math.max(0, Math.min(index, value.length)))
+  const marker = document.createElement('span')
+  marker.textContent = '\u200b'
+  mirror.appendChild(marker)
+  const x = marker.offsetLeft
+  const y = marker.offsetTop
+  mirror.textContent = ''
+  return { x, y, lineHeight, paddingLeft, paddingTop }
+}
+
+/** 把面板定位到 @ 所在行的下一行、水平对齐 @（同样考虑滚动与视口翻转） */
+function updateMentionPanelPosition() {
+  const target = mentionTarget.value
+  if (!target) return
+  const el = mentionTextarea(target)
+  const editor = target === 'comment' ? commentEditor.value : replyEditor.value
+  if (!el || !editor) return
+  const metrics = measureCaret(el, mentionAnchor.value)
+  const elRect = el.getBoundingClientRect()
+  const editorRect = editor.getBoundingClientRect()
+  const editorWidth = editor.clientWidth || editorRect.width
+  const panelWidth = Math.min(300, editorWidth)
+  // @ 所在行（相对 textarea 左上角，已扣掉内部滚动偏移）
+  const anchorX = metrics.paddingLeft + metrics.x - el.scrollLeft
+  const lineTop = metrics.paddingTop + metrics.y - el.scrollTop
+  const lineBottom = lineTop + metrics.lineHeight
+  const baseLeft = elRect.left - editorRect.left
+  const baseTop = elRect.top - editorRect.top
+  let left = baseLeft + anchorX
+  left = Math.max(0, Math.min(left, Math.max(0, editorWidth - panelWidth)))
+  let top = baseTop + lineBottom + 6
+  const panelEl = editor.querySelector<HTMLElement>('.mention-panel')
+  const panelHeight = panelEl?.offsetHeight ?? 0
+  if (panelHeight > 0 && editorRect.top + top + panelHeight > window.innerHeight - 8) {
+    // 下方空间不足时翻到 @ 所在行上方；上下都放不下时贴着视口底部（允许越过编辑器顶部，至少不被裁掉）
+    const above = baseTop + lineTop - panelHeight - 6
+    top = above >= 0 ? above : window.innerHeight - 8 - panelHeight - editorRect.top
+  }
+  mentionPanelPos.value = { top: Math.round(top), left: Math.round(left) }
+}
+
+function handleWindowResize() {
+  syncMirrors()
+  updateMentionPanelPosition()
+}
+
+/** 页面滚动（例如懒加载图片撑开布局）时重新判断面板是否超出视口 */
+function handleWindowScroll() {
+  if (mentionTarget.value) updateMentionPanelPosition()
 }
 
 /** 生成插入文本：普通昵称用 @昵称，含空格/符号或超长时用 @"昵称"（昵称自带双引号则退回 username） */
@@ -497,15 +675,66 @@ async function submitReply(parentId: number) {
   }
 }
 
+let resizeObserver: ResizeObserver | null = null
+
+// 输入内容变化（含手打、选中好友、插入表情、重置）后刷新镜像层滚动与右侧占位
+watch(
+  [content, replyContent],
+  () => {
+    syncMirrors()
+  },
+  { flush: 'post' },
+)
+
+// 面板开关、过滤词、@ 位置、好友列表加载完成等都会影响面板尺寸 / 位置
+watch(
+  [mentionTarget, mentionAnchor, mentionQuery, mentionCandidates, friendsLoading, friendsFailed],
+  () => {
+    // 等模板 ref（面板本身）在本次刷新里就位后再量高度，便于判断是否需要上下翻转
+    void nextTick(updateMentionPanelPosition)
+  },
+  { flush: 'post' },
+)
+
+// 回复框按需挂载 / 卸载：观察它的尺寸变化并同步镜像层
+watch(
+  replyTextarea,
+  (el, prev) => {
+    if (resizeObserver) {
+      if (prev) resizeObserver.unobserve(prev)
+      if (el) resizeObserver.observe(el)
+    }
+    void nextTick(syncMirrors)
+  },
+  { flush: 'post' },
+)
+
 onMounted(() => {
   load()
   document.addEventListener('click', closeEmojiOnOutside)
   document.addEventListener('keydown', closeEmojiOnEsc)
+  window.addEventListener('resize', handleWindowResize)
+  window.addEventListener('scroll', handleWindowScroll, { passive: true })
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      syncMirrors()
+      updateMentionPanelPosition()
+    })
+    if (commentTextarea.value) resizeObserver.observe(commentTextarea.value)
+    if (replyTextarea.value) resizeObserver.observe(replyTextarea.value)
+  }
+  syncMirrors()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', closeEmojiOnOutside)
   document.removeEventListener('keydown', closeEmojiOnEsc)
+  window.removeEventListener('resize', handleWindowResize)
+  window.removeEventListener('scroll', handleWindowScroll)
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  measureEl?.remove()
+  measureEl = null
 })
 </script>
 
@@ -528,22 +757,66 @@ onBeforeUnmount(() => {
   font-size: 0.4em;
   vertical-align: super;
 }
-.comment-form textarea,
-.reply-form textarea {
-  width: 100%;
-  resize: vertical;
+/* 输入框外壳：边框与底色从 textarea 移到外壳上，让镜像层可以垫在 textarea 下方 */
+.mention-input {
+  position: relative;
   border: 1px solid rgb(var(--paper-rgb) / 0.14);
   background: rgb(var(--paper-rgb) / 0.02);
-  padding: 16px;
-  color: rgb(var(--paper-rgb));
-  font-size: 14px;
-  line-height: 1.7;
-  outline: none;
   transition: border-color 0.2s;
 }
-.comment-form textarea:focus,
-.reply-form textarea:focus {
+.mention-input:focus-within {
   border-color: rgb(var(--acid-rgb) / 0.5);
+}
+.comment-form textarea,
+.reply-form textarea {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border: none;
+  background: transparent;
+  padding: 16px;
+  color: rgb(var(--paper-rgb));
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: normal;
+  outline: none;
+  box-sizing: border-box;
+}
+/* 背景镜像层：文字透明，仅负责 @提及 的高亮背景；字体 / 换行 / 内边距必须与 textarea 完全一致 */
+.mention-mirror {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border: 0;
+  padding: 16px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: normal;
+  color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mention-mirror :deep(.mention-token) {
+  padding: 0 2px;
+  margin: 0 -2px;
+  border-radius: 3px;
+  border-bottom: 1px solid rgb(var(--acid-rgb) / 0.75);
+  background: rgb(var(--acid-rgb) / 0.2);
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .comment-form textarea::placeholder,
 .reply-form textarea::placeholder {
@@ -615,11 +888,9 @@ onBeforeUnmount(() => {
 .emoji-panel button:hover {
   background: rgb(var(--paper-rgb) / 0.1);
 }
-/* @ 好友选择面板：挂在 .editor 包裹层下，定位在输入框下方 */
+/* @ 好友选择面板：挂在 .editor 包裹层下，位置由 JS 计算（贴着 @ 所在行，见 updateMentionPanelPosition） */
 .mention-panel {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
   z-index: 30;
   width: min(300px, 100%);
   max-height: 220px;
@@ -802,6 +1073,16 @@ img.mention-avatar {
   line-height: 1.8;
   color: rgb(var(--paper-rgb) / 0.65);
   word-break: break-word;
+}
+/* 渲染后的 @提及 高亮（正文与代码块外的文本） */
+.comment-content :deep(.comment-mention) {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgb(var(--acid-rgb) / 0.12);
+  color: rgb(var(--acid-rgb));
+  font-weight: 500;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 /* Markdown 富文本排版（:deep 穿透 v-html 内容） */
 .comment-content :deep(p) {

@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell, FileCheck2, Heart, Megaphone, MessageCircle, MessageSquare, Share2, Users } from 'lucide-vue-next'
+import { AtSign, Bell, FileCheck2, Heart, Megaphone, MessageCircle, MessageSquare, Share2, Users } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import {
   getUnreadNotificationCount,
@@ -104,6 +104,8 @@ function meta(type: NotificationType) {
       return { icon: Heart, tone: 'acid' }
     case 'ARTICLE_COMMENT':
       return { icon: MessageCircle, tone: 'ember' }
+    case 'COMMENT_MENTION':
+      return { icon: AtSign, tone: 'acid' }
     default:
       return { icon: Bell, tone: 'muted' }
   }

@@ -81,6 +81,7 @@ import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRouter } from 'vue-router'
 import {
   ArrowUpRight,
+  AtSign,
   Bell,
   BellOff,
   FileCheck2,
@@ -132,6 +133,8 @@ function meta(type: NotificationType) {
       return { icon: Heart, tone: 'acid' }
     case 'ARTICLE_COMMENT':
       return { icon: MessageCircle, tone: 'ember' }
+    case 'COMMENT_MENTION':
+      return { icon: AtSign, tone: 'acid' }
     default:
       return { icon: Bell, tone: 'muted' }
   }
