@@ -129,6 +129,16 @@
             </div>
           </Transition>
         </div>
+        <button
+          v-if="auth.isLoggedIn"
+          type="button"
+          class="inspiration-entry"
+          aria-label="记录一条灵感"
+          title="记录一条灵感"
+          @click="openInspirationCapture"
+        >
+          <img src="/inspiration-icon.gif" alt="" width="30" height="30" />
+        </button>
         <Teleport to="body">
           <Transition name="chat-toast">
             <button
@@ -225,6 +235,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useRealtimeStore } from '@/stores/realtime'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
+import { INSPIRATION_CAPTURE_EVENT } from '@/api/inspirations'
 import type { ChatMessageVO } from '@/api/chat'
 
 const site = useSiteStore()
@@ -355,6 +366,11 @@ function onDocumentClick(event: MouseEvent) {
   if (!exploreWrap.value?.contains(event.target as Node)) {
     exploreOpen.value = false
   }
+}
+
+/** 头部头像右侧的灵感 GIF 图标：打开全局「记录一条灵感」快捷捕获弹窗 */
+function openInspirationCapture() {
+  window.dispatchEvent(new CustomEvent(INSPIRATION_CAPTURE_EVENT))
 }
 
 const navItems = computed(() => site.navItems)
@@ -683,6 +699,40 @@ onBeforeUnmount(() => {
 .avatar-wrap {
   position: relative;
 }
+.inspiration-entry {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s;
+}
+.inspiration-entry img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px rgb(var(--acid-rgb) / 0.16),
+    0 4px 12px rgb(0 0 0 / 0.28);
+  transition: box-shadow 0.22s, transform 0.22s;
+}
+.inspiration-entry:hover img,
+.inspiration-entry:focus-visible img {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow:
+    0 0 0 1px rgb(var(--acid-rgb) / 0.55),
+    0 0 18px rgb(var(--acid-rgb) / 0.28),
+    0 5px 14px rgb(0 0 0 / 0.3);
+}
+.inspiration-entry:active {
+  transform: scale(0.94);
+}
 .chat-toast {
   position: fixed;
   top: 92px;
@@ -961,6 +1011,36 @@ onBeforeUnmount(() => {
     place-items: center;
     width: 36px;
     height: 36px;
+  }
+}
+@media (max-width: 640px) {
+  .header-inner {
+    gap: 12px;
+  }
+  .logo {
+    gap: 8px;
+  }
+  .logo-text strong {
+    font-size: 14px;
+    letter-spacing: 0.08em;
+  }
+  .logo-text small {
+    display: none;
+  }
+  .header-actions {
+    gap: 7px;
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .inspiration-entry {
+    width: 32px;
+    height: 32px;
+  }
+  .inspiration-entry img {
+    width: 27px;
+    height: 27px;
   }
 }
 @media (min-width: 961px) {

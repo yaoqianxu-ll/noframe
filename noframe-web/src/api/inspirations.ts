@@ -66,6 +66,9 @@ export interface InspirationDraft {
 
 export const INSPIRATION_DRAFT_KEY = 'noframe_inspiration_draft'
 
+/** 打开全站快捷灵感捕获弹窗的全局事件（头部图标触发，弹窗组件监听） */
+export const INSPIRATION_CAPTURE_EVENT = 'noframe:open-inspiration-capture'
+
 export const INSPIRATION_TYPE_LABELS: Record<InspirationType, string> = {
   TEXT: '文字',
   LINK: '链接',

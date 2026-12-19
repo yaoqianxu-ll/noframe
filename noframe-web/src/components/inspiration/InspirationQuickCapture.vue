@@ -1,17 +1,5 @@
 <template>
-  <div class="quick-capture">
-    <button
-      type="button"
-      class="qc-trigger"
-      aria-label="记录一条灵感"
-      title="记录一条灵感"
-      @click="open"
-    >
-      <span class="qc-plus" aria-hidden="true">＋</span>
-      <span class="qc-label">灵感</span>
-    </button>
-
-    <Teleport to="body">
+  <Teleport to="body">
       <Transition name="qc-fade">
         <div v-if="visible" class="qc-mask" role="dialog" aria-modal="true" aria-label="快速记录灵感" @click.self="close">
           <div class="qc-card">
@@ -70,12 +58,11 @@
           </div>
         </div>
       </Transition>
-    </Teleport>
-  </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -85,6 +72,7 @@ import ImageUploadField from '@/components/studio/ImageUploadField.vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useToast } from '@/composables/useToast'
 import {
+  INSPIRATION_CAPTURE_EVENT,
   INSPIRATION_CONTENT_LIMIT,
   createInspiration,
   detectInspirationType,
@@ -149,7 +137,12 @@ watch(visible, (isVisible) => {
   }
 })
 
+onMounted(() => {
+  window.addEventListener(INSPIRATION_CAPTURE_EVENT, open)
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener(INSPIRATION_CAPTURE_EVENT, open)
   window.removeEventListener('keydown', onKeydown)
 })
 
@@ -184,43 +177,6 @@ function goInbox() {
 </script>
 
 <style scoped>
-.quick-capture {
-  pointer-events: none;
-}
-.qc-trigger {
-  position: fixed;
-  right: 24px;
-  bottom: 152px;
-  z-index: 68;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid rgb(var(--acid-rgb) / 0.5);
-  border-radius: 999px;
-  background: rgb(var(--ink-rgb) / 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
-  color: rgb(var(--acid-rgb));
-  pointer-events: auto;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
-}
-.qc-trigger:hover {
-  transform: translateY(-2px);
-  background: rgb(var(--acid-rgb) / 0.12);
-}
-.qc-plus {
-  font-size: 16px;
-  line-height: 1;
-}
-.qc-label {
-  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-}
-
 .qc-mask {
   position: fixed;
   inset: 0;
