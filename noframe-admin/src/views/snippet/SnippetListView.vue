@@ -33,6 +33,7 @@
         :loading="loading"
         :pagination="pagination"
         :bordered="false"
+        :scroll-x="1040"
         :row-key="(row: SnippetVO) => row.id"
         style="margin-top: 16px"
       />

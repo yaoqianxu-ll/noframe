@@ -32,6 +32,7 @@
         :loading="loading"
         :pagination="pagination"
         :bordered="false"
+        :scroll-x="1200"
         :row-key="(row: AdminCommentVO) => row.id"
         style="margin-top: 16px"
       />

@@ -32,6 +32,7 @@
         :loading="loading"
         :pagination="pagination"
         :bordered="false"
+        :scroll-x="1240"
         :row-key="(row: AdminQuestionVO) => row.id"
         style="margin-top: 16px"
       />

@@ -32,6 +32,7 @@
         :loading="loading"
         :pagination="pagination"
         :bordered="false"
+        :scroll-x="1240"
         :row-key="(row: AdminGuestbookVO) => row.id"
         style="margin-top: 16px"
       />
