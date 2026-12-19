@@ -35,6 +35,14 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
       },
+      '/.well-known': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/ap': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
       '/ws': {
         target: wsTarget,
         changeOrigin: true,
@@ -62,6 +70,14 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/atom.xml': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/.well-known': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+      '/ap': {
         target: apiTarget,
         changeOrigin: true,
       },

@@ -87,7 +87,8 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
   - 划词工具条：选中正文即可「问 AI」或「划线批注」；
   - 听文章：浏览器语音合成朗读正文，支持播放 / 暂停 / 语速 / 音色与进度；
   - 我的批注：按文本偏移高亮，支持查看、编辑与删除。
-- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab，可玩化沙箱）、笔记（Notes，双链 + 知识图谱）、代码片段（Snippets）、专栏（Series）、相册（Gallery，灯箱浏览）、归档（Archive，按年月时间线）、留言板（Guestbook）、提问箱（Questions，匿名提问 / 站长回答）、友链（Links）、关于（About）、数据面板（Stats / Now）、离线阅读（Offline）、小工具（Tools）。
+- **内容矩阵**：文章（Journal）、作品（Works）、实验室（Lab，可玩化沙箱）、笔记（Notes，双链 + 知识图谱）、代码片段（Snippets）、专栏（Series）、相册（Gallery，灯箱浏览）、归档（Archive，按年月时间线）、留言板（Guestbook）、提问箱（Questions，匿名提问 / 站长回答）、友链（Links）、关于（About）、数据面板（Stats / Now）、离线阅读（Offline）、小工具（Tools）、灵感箱（Inspiration，一句话 / 链接 / 图片随手记录，AI 扩成写作提纲）。
+- **PWA**：可安装到桌面，支持系统分享目标把链接与图片直接存进灵感箱，离线缓存与 Web Push 保持可用。
 - **全站检索**：基于 Elasticsearch 的文章 / 笔记 / 作品全文检索，支持类型筛选、命中高亮，异常时自动回退 MySQL；`Cmd/Ctrl + K` 命令面板可快速跳转、切主题、随机读文章并实时搜索。
 - **互动能力**：邮箱验证码注册 / 登录、第三方 OAuth 登录、评论与回复（Markdown、表情、@好友选择与高亮）、留言板（站长回复）、提问箱、友链申请、点赞、收藏、个人中心。
 - **订阅更新**：可订阅专栏或标签，新文章发布时收到站内通知。
@@ -101,6 +102,8 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 - 文章提交审核 → 管理员审核 → 发布，支持预约发布；普通用户与管理员权限严格隔离。
 - 6 位邀请码协作，文章可一键分享到聊天会话。
 - 专栏归属与专栏内排序，文章 AI 摘要 / SEO 描述 / 标签建议一键生成并回填。
+- 发布前 AI 审稿：从错别字、标题、SEO 与可读性四个维度打分并给出修改建议。
+- 内容迁移：Markdown / ZIP 全量导出（含 YAML frontmatter），支持 Obsidian 仓库 ZIP 导入为草稿。
 
 ### 管理后台
 
@@ -109,7 +112,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 - **运营管理**：Banner（拖拽排序、定时上下线）、评论审核、留言板审核与站长回复、提问箱回答与审核、Webmention 审核、友链审核、通知公告、Newsletter 周报。
 - **审核中心**：统一审核工作台集中处理文章、头像、评论、留言与友链；审核 / 申请 / 注册事件经 RabbitMQ + Netty WebSocket 实时推送，右上角铃铛 + toast 直达对应页面。
 - **用户与文件**：用户管理、角色调整、头像审核、文件管理（引用检查）。
-- **系统设置**：站点配置、邮件 / OSS 配置、前台导航、后台动态菜单、登录与操作日志、Agent 审计、数据备份与导出、代理节点。
+- **系统设置**：站点配置、邮件 / OSS 配置、前台导航、后台动态菜单、登录与操作日志、Agent 审计、数据备份与导出、代理节点、站长日报（每日访问量 / 热门文章 / 待审内容 / 异常，站内通知 + 邮件）。
 
 ### 通知与邮件
 
@@ -121,6 +124,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 ### 开放网络与集成
 
 - **Webmention**：接收外部站点的提及 / 回复 / 点赞 / 转发，自动抓取验证并在文章页展示；文章发布时异步向外链发现并发送 Webmention。页面 `<head>` 声明接收端点，方便外部自动发现。
+- **ActivityPub**：提供 WebFinger、Actor、Outbox、Followers 与带 HTTP Signature 验签的 Inbox，Mastodon 等联邦宇宙实例可直接搜索并关注站点，新文章发布会向关注者投递 Create 活动。
 - **动态 OG 分享图**：`/api/v1/og/article/{slug}.png` 用 Java2D 实时生成 1200×630 分享卡片（标题 / 摘要 / 作者 / 日期 / 分类），无封面文章自动作为 `og:image`。
 - **MCP Server**：`noframe-mcp/` 提供 stdio MCP 服务，外部 AI 客户端可搜索站点、读取文章 / 笔记 / 专栏 / 作品 / 实验室。
 - **Feed 与 SEO**：SSR 预渲染、Sitemap / Robots、RSS / Atom、页面级 meta 与 JSON-LD。
@@ -128,7 +132,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 ### 基础设施
 
 - Sa-Token 权限体系、TOTP 两步验证、Redis 验证码 / 缓存 / 接口限流、BCrypt 密码存储。
-- 阿里云 OSS 直传（未配置时回退本地存储）、文件引用检查、访问统计与阅读数据（时长 / 完读率）。
+- 阿里云 OSS 直传（未配置时回退本地存储）、OSS 缩略图与响应式 `srcset`、文件引用检查、访问统计与阅读数据（时长 / 完读率）。
 - Netty WebSocket 长连接、RabbitMQ 异步消息、Flyway 版本化迁移、Docker / Nginx / HTTPS。
 - 工程保障：GitHub Actions CI / Playwright E2E / Lighthouse 预算、Actuator + Prometheus + Grafana 可观测性、备份与还原演练。
 
@@ -333,6 +337,7 @@ noframe/
 | [语义检索与 RAG](docs/ai-rag-plan.md) | 向量索引、混合召回、站内问答与模型配置 |
 | [写作 / 整理 Agent](docs/ai-agent-plan.md) | 工具调用、预览确认与写操作审计 |
 | [实验室可玩化](docs/lab-playground-plan.md) | 沙箱运行、参数面板、文章嵌入与访客工具集 |
+| [增长与写作体验功能](docs/growth-features-plan.md) | 灵感箱、站长日报、内容迁移、AI 审稿、图片优化、PWA 与 ActivityPub |
 | [MCP Server](noframe-mcp/README.md) | 外部 AI 客户端接入与工具清单 |
 | [项目展示文案](docs/vibecoding-work-showcase.md) | Vibe Coding 项目展示与过程记录 |
 

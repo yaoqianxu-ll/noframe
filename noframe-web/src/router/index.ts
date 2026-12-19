@@ -38,6 +38,7 @@ const router = createRouter({
         { path: 'offline', name: 'offline', component: () => import('@/views/stats/OfflineView.vue') },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchView.vue') },
         { path: 'tools', name: 'tools', component: () => import('@/views/tools/ToolsView.vue') },
+        { path: 'inspiration', name: 'inspiration', component: () => import('@/views/inspiration/InspirationView.vue'), meta: { requiresAuth: true } },
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
         { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue') },
@@ -55,6 +56,7 @@ const router = createRouter({
         { path: '', name: 'studio', component: () => import('@/views/studio/StudioView.vue'), meta: { requiresAuth: true } },
         { path: 'agents', name: 'studio-agent', component: () => import('@/views/studio/StudioAgentView.vue'), meta: { requiresAuth: true } },
         { path: 'edit/:id?', name: 'studio-edit', component: () => import('@/views/studio/StudioEditView.vue'), meta: { requiresAuth: true } },
+        { path: 'transfer', name: 'studio-transfer', component: () => import('@/views/studio/ContentTransferView.vue'), meta: { requiresAuth: true } },
       ],
     },
     {
@@ -118,6 +120,7 @@ const visitPageTypes: Record<string, string> = {
   offline: 'about',
   search: 'search',
   tools: 'other',
+  inspiration: 'other',
   ask: 'other',
 }
 
@@ -149,10 +152,12 @@ router.afterEach((to) => {
     offline: 'Offline · 离线阅读',
     search: 'Search · 搜索',
     tools: 'Tools · 小工具',
+    inspiration: 'Inspiration · 灵感箱',
     ask: 'Ask · 站内 AI 问答',
     studio: 'Studio · 创作中心',
     'studio-agent': 'Studio · Agent 工作台',
     'studio-edit': 'Studio · 写文章',
+    'studio-transfer': 'Studio · 内容迁移',
     chat: 'Chat · 消息',
     notifications: '通知中心',
     login: '登录',

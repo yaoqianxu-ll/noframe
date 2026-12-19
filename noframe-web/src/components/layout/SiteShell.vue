@@ -33,6 +33,8 @@
 
     <SiteFooter />
     <AiMascotButton />
+    <InspirationQuickCapture v-if="auth.isLoggedIn" />
+    <PwaInstallPrompt />
   </div>
 </template>
 
@@ -43,6 +45,8 @@ import { X } from 'lucide-vue-next'
 import SiteHeader from './SiteHeader.vue'
 import SiteFooter from './SiteFooter.vue'
 import AiMascotButton from '@/components/AiMascotButton.vue'
+import InspirationQuickCapture from '@/components/inspiration/InspirationQuickCapture.vue'
+import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue'
 import ClickSpark from '@/components/bits/ClickSpark.vue'
 import { useSiteStore } from '@/stores/site'
 import { useAuthStore } from '@/stores/auth'

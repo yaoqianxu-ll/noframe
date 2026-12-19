@@ -1,9 +1,18 @@
-/* NOFRAME Service Worker：PWA 离线缓存 + Web Push */
-const SHELL_CACHE = 'noframe-shell-v2'
-const STATIC_CACHE = 'noframe-static-v2'
-const PAGE_CACHE = 'noframe-pages-v2'
-const SITE_CONFIG_CACHE = 'noframe-site-config-v2'
-const CACHE_NAMES = [SHELL_CACHE, STATIC_CACHE, PAGE_CACHE, SITE_CONFIG_CACHE]
+/* NOFRAME Service Worker：PWA 离线缓存 + Web Push + 分享目标 */
+const SHELL_CACHE = 'noframe-shell-v3'
+const STATIC_CACHE = 'noframe-static-v3'
+const PAGE_CACHE = 'noframe-pages-v3'
+const SITE_CONFIG_CACHE = 'noframe-site-config-v3'
+const SHARE_CACHE = 'noframe-share-v1'
+const CACHE_NAMES = [SHELL_CACHE, STATIC_CACHE, PAGE_CACHE, SITE_CONFIG_CACHE, SHARE_CACHE]
+
+// 分享目标暂存：manifest 的 share_target 会 POST 到这里，解析后写入 Cache，再由灵感箱页面读取
+const SHARE_TARGET_PATH = '/share-target'
+const SHARE_REDIRECT_PATH = '/inspiration?shared=1'
+const SHARE_PAYLOAD_URL = '/__share_payload__'
+const SHARE_IMAGE_URL = '/__share_image__'
+const SHARE_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+const SHARE_TEXT_LIMIT = 4000
 
 const PRECACHE_URLS = [
   '/',
@@ -95,12 +104,60 @@ async function networkFirstApi(request) {
   }
 }
 
+function shareText(value) {
+  if (typeof value !== 'string') return ''
+  return value.trim().slice(0, SHARE_TEXT_LIMIT)
+}
+
+/**
+ * 处理系统分享：把 title / text / url 与图片暂存到 Cache，然后 303 跳到灵感箱。
+ * 无论解析成功与否都重定向，避免用户停在空白页。
+ */
+async function handleShareTarget(request) {
+  try {
+    const form = await request.formData()
+    const cache = await caches.open(SHARE_CACHE)
+
+    const payload = {
+      title: shareText(form.get('title')),
+      text: shareText(form.get('text')),
+      url: shareText(form.get('url')),
+      sharedAt: Date.now(),
+    }
+    await cache.put(SHARE_PAYLOAD_URL, new Response(JSON.stringify(payload), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    }))
+
+    const file = form.get('image')
+    const isBlob = file && typeof file === 'object' && typeof file.size === 'number'
+    if (isBlob && file.size > 0 && file.size <= SHARE_IMAGE_MAX_BYTES) {
+      const safeName = encodeURIComponent(file.name || `shared-${Date.now()}.jpg`)
+      await cache.put(SHARE_IMAGE_URL, new Response(file, {
+        headers: {
+          'Content-Type': file.type || 'image/jpeg',
+          'x-file-name': safeName,
+        },
+      }))
+    } else {
+      await cache.delete(SHARE_IMAGE_URL)
+    }
+  } catch (error) {
+    // 解析失败也放行，前端会展示空表单
+  }
+  return Response.redirect(new URL(SHARE_REDIRECT_PATH, self.location.origin).toString(), 303)
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
+  const url = new URL(request.url)
+  // 分享目标：必须最先拦截 POST，否则会被下面的 GET 判断直接放过
+  if (url.origin === self.location.origin && url.pathname === SHARE_TARGET_PATH && request.method === 'POST') {
+    event.respondWith(handleShareTarget(request))
+    return
+  }
   if (request.method !== 'GET') {
     return
   }
-  const url = new URL(request.url)
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') {
     return
   }

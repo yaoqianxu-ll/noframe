@@ -116,6 +116,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    location /.well-known/webfinger {
+        proxy_pass http://noframe_server;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /ap/ {
+        proxy_pass http://noframe_server;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location / {
         proxy_pass http://noframe_web;
         proxy_set_header Host $host;

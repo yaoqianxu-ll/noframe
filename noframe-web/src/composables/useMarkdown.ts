@@ -118,6 +118,12 @@ function createMarked(feature: MarkdownFeatures, runnableCode: boolean, wikiLink
         const lineClass = feature.lineHighlight ? ' line-numbers' : ''
         return `<div class="code-block">${toolbar}<pre class="${lineClass.trim()}"><code class="hljs language-${language}">${lines}</code></pre></div>`
       },
+      image({ href, title, text }) {
+        const src = escapeHtml(href || '')
+        const alt = escapeHtml(text || '')
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
+        return `<img src="${src}" alt="${alt}"${titleAttr} loading="lazy" decoding="async" />`
+      },
     },
   })
   return instance
@@ -242,6 +248,7 @@ const PURIFY_CONFIG = {
     'mphantom', 'menclose', 'mglyph', 'munder', 'mover', 'munderover', 'svg', 'path', 'line', 'g', 'rect',
   ],
   ADD_ATTR: [
+    'loading', 'decoding', 'srcset', 'sizes',
     'id', 'target', 'rel', 'encoding', 'xmlns', 'mathvariant', 'stretchy', 'fence', 'separator',
     'lspace', 'rspace', 'displaystyle', 'scriptlevel', 'accent', 'accentunder', 'columnalign',
     'columnspacing', 'rowspacing', 'columnlines', 'rowlines', 'frame', 'framespacing', 'equalrows',

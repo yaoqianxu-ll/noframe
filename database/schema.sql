@@ -1029,4 +1029,63 @@ CREATE TABLE `blog_webmention` (
     KEY `idx_blog_webmention_article_status` (`article_id`, `status`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'Webmention 提及表';
 
+DROP TABLE IF EXISTS `blog_inspiration`;
+CREATE TABLE `blog_inspiration` (
+    `id`            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`       BIGINT        NOT NULL COMMENT '所属用户 ID',
+    `type`          VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT '类型：TEXT 文本 / LINK 链接 / IMAGE 图片',
+    `content`       VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '文本内容（≤2000）',
+    `url`           VARCHAR(1000) DEFAULT NULL COMMENT '链接（可空）',
+    `image_url`     VARCHAR(1000) DEFAULT NULL COMMENT '图片地址（可空）',
+    `source`        VARCHAR(32)   NOT NULL DEFAULT 'WEB' COMMENT '来源：WEB / SHARE / TELEGRAM',
+    `status`        TINYINT       NOT NULL DEFAULT 0 COMMENT '状态：0 收件箱 / 1 已整理 / 2 已归档',
+    `outline`       TEXT          DEFAULT NULL COMMENT 'AI 生成的写作提纲（Markdown，可空）',
+    `outline_title` VARCHAR(200)  DEFAULT NULL COMMENT 'AI 拟定的文章标题（可空）',
+    `article_id`    BIGINT        DEFAULT NULL COMMENT '转为文章后的文章 ID（可空）',
+    `create_time`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_blog_inspiration_user_status` (`user_id`, `status`),
+    KEY `idx_blog_inspiration_user_create` (`user_id`, `create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '灵感收集箱表';
+
+DROP TABLE IF EXISTS `sys_daily_digest`;
+CREATE TABLE `sys_daily_digest` (
+    `id`                   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `digest_date`          DATE         NOT NULL COMMENT '日报日期（唯一）',
+    `visit_count`          BIGINT       NOT NULL DEFAULT 0 COMMENT '当日访问量',
+    `unique_visitor_count` BIGINT       NOT NULL DEFAULT 0 COMMENT '当日独立访客数（按 IP 去重）',
+    `top_articles`         TEXT         COMMENT '热门文章 JSON：[{id,title,viewCount}]',
+    `pending_articles`     INT          NOT NULL DEFAULT 0 COMMENT '待审核文章数',
+    `pending_comments`     INT          NOT NULL DEFAULT 0 COMMENT '待审核评论数',
+    `pending_guestbook`    INT          NOT NULL DEFAULT 0 COMMENT '待审核留言数',
+    `pending_questions`    INT          NOT NULL DEFAULT 0 COMMENT '待审核提问数',
+    `pending_webmentions`  INT          NOT NULL DEFAULT 0 COMMENT '待验证 Webmention 数',
+    `error_count`          INT          NOT NULL DEFAULT 0 COMMENT '近 24 小时异常数（失败登录 + 失败/异常操作日志）',
+    `content_html`         MEDIUMTEXT   COMMENT '渲染后的日报正文 HTML',
+    `summary`              VARCHAR(500) NOT NULL DEFAULT '' COMMENT '纯文本摘要',
+    `sent_email`           TINYINT      NOT NULL DEFAULT 0 COMMENT '邮件是否发送成功：1是 0否',
+    `create_time`          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_sys_daily_digest_date` (`digest_date`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '站长日报表';
+
+DROP TABLE IF EXISTS `blog_ap_follower`;
+CREATE TABLE `blog_ap_follower` (
+    `id`                   BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `actor_id`             VARCHAR(1000) NOT NULL COMMENT '关注者 actor 地址（唯一）',
+    `inbox_url`            VARCHAR(1000) DEFAULT NULL COMMENT '关注者收件箱地址',
+    `shared_inbox_url`     VARCHAR(1000) DEFAULT NULL COMMENT '关注者所属实例的共享收件箱（优先投递）',
+    `username`             VARCHAR(255)  DEFAULT NULL COMMENT '从 actor 地址解析出的用户名',
+    `domain`               VARCHAR(255)  DEFAULT NULL COMMENT '从 actor 地址解析出的实例域名',
+    `status`               TINYINT       NOT NULL DEFAULT 0 COMMENT '状态：0待确认 1关注中 2已拒绝',
+    `follow_activity_json` TEXT          DEFAULT NULL COMMENT '原始 Follow 活动 JSON',
+    `create_time`          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_blog_ap_follower_actor_id` (`actor_id`(768)),
+    KEY `idx_blog_ap_follower_status` (`status`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'ActivityPub 关注者表';
+
 SET FOREIGN_KEY_CHECKS = 1;

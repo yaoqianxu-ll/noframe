@@ -91,7 +91,7 @@
       </header>
 
       <div v-if="article.cover" class="article-cover container-nf">
-        <img :src="article.cover" :alt="article.title" />
+        <img ref="coverEl" :src="article.cover" :alt="article.title" />
       </div>
 
       <section v-if="article.seriesId && article.seriesTitle" class="series-block container-nf">
@@ -319,6 +319,7 @@ import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
 import { getOfflineItem } from '@/utils/offline'
+import { applyResponsiveImage, enhanceResponsiveImages } from '@/lib/imageOptimization'
 
 const route = useRoute()
 const router = useRouter()
@@ -347,6 +348,7 @@ const editorCollaborators = computed(() => collaborators.value.filter((person) =
 
 const contentRef = computed(() => article.value?.content)
 const contentEl = ref<HTMLElement | null>(null)
+const coverEl = ref<HTMLImageElement | null>(null)
 const annotationsRef = ref<InstanceType<typeof ArticleAnnotations> | null>(null)
 const { html, toc } = useMarkdown(contentRef, { runnableCode: true })
 useLabEmbeds(contentEl, html)
@@ -356,6 +358,18 @@ watch(html, async () => {
   clearCodeRuns()
   await nextTick()
   await renderMermaidBlocks(contentEl.value)
+  // 为正文图片补上懒加载与 OSS 响应式 srcset
+  void enhanceResponsiveImages(contentEl.value)
+}, { flush: 'post' })
+
+// 文章渲染完成（loading 结束、正文与封面 DOM 已挂载）后再统一优化图片：
+// 正文补懒加载 / OSS 响应式 srcset，封面单图补响应式属性（封面通常是首屏 LCP，不加 lazy）。
+// 用 loading 作为就绪信号，避免在骨架屏阶段拿到空的 coverEl / contentEl。
+watch(() => (loading.value ? null : article.value), async (current) => {
+  if (!current) return
+  await nextTick()
+  void enhanceResponsiveImages(contentEl.value)
+  await applyResponsiveImage(coverEl.value)
 }, { flush: 'post' })
 
 async function handleContentClick(event: MouseEvent) {

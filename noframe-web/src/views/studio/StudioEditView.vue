@@ -191,6 +191,16 @@
           <button class="copy-link" type="button" @click="copyArticleLink">复制文章链接</button>
           <button class="copy-link" type="button" @click="openVersions">版本历史</button>
         </div>
+
+        <InspirationWritingPanel @apply="applyInspiration" />
+
+        <ArticleReviewPanel
+          :title="form.title"
+          :content="form.content"
+          :summary="form.summary"
+          :seo-title="form.seoTitle"
+          :seo-description="form.seoDescription"
+        />
       </aside>
     </div>
 
@@ -261,6 +271,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import StudioMarkdownEditor from '@/components/studio/StudioMarkdownEditor.vue'
 import ImageUploadField from '@/components/studio/ImageUploadField.vue'
+import InspirationWritingPanel from '@/components/studio/InspirationWritingPanel.vue'
+import ArticleReviewPanel from '@/components/studio/ArticleReviewPanel.vue'
+import { readInspirationDraft, clearInspirationDraft } from '@/api/inspirations'
 import {
   createStudioArticle,
   generateArticleInvite,
@@ -534,6 +547,41 @@ function toggleTag(id: number) {
   form.tagIds = list
 }
 
+/** 写作页侧栏灵感面板：把 AI 提纲按需填进标题 / 正文 */
+function applyInspiration(payload: { title?: string; outline: string }) {
+  const outline = (payload.outline || '').trim()
+  const nextTitle = (payload.title || '').trim()
+  if (!outline && !nextTitle) {
+    flash('没有可带入的内容', true)
+    return
+  }
+  if (!form.title.trim() && nextTitle) form.title = nextTitle
+  if (outline) {
+    const current = form.content || ''
+    form.content = current.trim() ? `${current.replace(/\s+$/, '')}\n\n${outline}` : outline
+  }
+  flash('已把灵感提纲带入正文')
+}
+
+/** 从灵感箱跳转过来时，把 sessionStorage 里的草稿填进空白的写作页 */
+function restoreInspirationDraft() {
+  const draft = readInspirationDraft()
+  if (!draft) return
+  clearInspirationDraft()
+  if (form.title.trim() || (form.content || '').trim()) return
+  const outline = (draft.outline || '').trim()
+  const body = (draft.content || '').trim()
+  if (!form.title.trim()) {
+    form.title = (draft.title || '').trim() || body.slice(0, 60)
+  }
+  if (!(form.content || '').trim()) {
+    form.content = outline || body
+  }
+  if (outline || body) {
+    flash('已带入灵感内容，继续补充细节吧')
+  }
+}
+
 async function loadOptions() {
   try {
     const [categoryList, tagList] = await Promise.all([listStudioCategories(), listStudioTags()])
@@ -662,6 +710,7 @@ async function removeCollaborator(userId: number) {
 onMounted(async () => {
   await loadOptions()
   await loadArticle()
+  restoreInspirationDraft()
   autoSaveTimer = window.setInterval(() => { void autoSaveDraft() }, 20000)
 })
 

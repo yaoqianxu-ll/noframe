@@ -46,6 +46,7 @@ const router = createRouter({
         { path: 'system/agents', name: 'agent-audits', component: () => import('@/views/agent/AgentAuditView.vue'), meta: { title: 'Agent 审计' } },
         { path: 'system/backup', name: 'backup', component: () => import('@/views/system/BackupView.vue'), meta: { title: '数据备份' } },
         { path: 'system/proxy', name: 'proxy', component: () => import('@/views/system/ProxyView.vue'), meta: { title: '代理节点' } },
+        { path: 'system/digest', name: 'daily-digest', component: () => import('@/views/system/DailyDigestView.vue'), meta: { title: '站长日报' } },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
