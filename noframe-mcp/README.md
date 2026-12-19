@@ -26,6 +26,9 @@ npx -y noframe-mcp
 
 > 📦 npm 包主页：<https://www.npmjs.com/package/noframe-mcp>
 
+也可以在 GitHub Packages 找到它：`@yaoqianxu-ll/noframe-mcp`
+（`npm install @yaoqianxu-ll/noframe-mcp --registry=https://npm.pkg.github.com`，需配置 GitHub token，推荐优先用 npm 官方源）。
+
 也可以在本仓库内本地运行：
 
 ```bash
