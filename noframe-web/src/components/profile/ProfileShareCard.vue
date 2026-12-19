@@ -18,44 +18,55 @@
             @mousemove="onMove"
             @mouseleave="onLeave"
           >
-            <!-- layered background -->
-            <div class="psc-aurora" aria-hidden="true">
-              <span class="psc-blob psc-blob--acid"></span>
-              <span class="psc-blob psc-blob--teal"></span>
-              <span class="psc-blob psc-blob--violet"></span>
-              <span class="psc-watermark">{{ initial }}</span>
-            </div>
-            <div class="psc-grid" aria-hidden="true"></div>
-            <div class="psc-noise" aria-hidden="true"></div>
-            <div class="psc-scanwrap" aria-hidden="true"><span class="psc-scanline"></span></div>
-            <div class="psc-borderflow" aria-hidden="true"></div>
-            <div class="psc-spotlight" aria-hidden="true"></div>
+            <!-- paper fibre / grain -->
+            <div class="psc-grain" aria-hidden="true"></div>
+            <!-- subtle aging vignette -->
+            <div class="psc-age" aria-hidden="true"></div>
+            <!-- corner crop marks -->
+            <span class="psc-crop psc-crop--tl" aria-hidden="true"></span>
+            <span class="psc-crop psc-crop--tr" aria-hidden="true"></span>
+            <span class="psc-crop psc-crop--bl" aria-hidden="true"></span>
+            <span class="psc-crop psc-crop--br" aria-hidden="true"></span>
+            <!-- warm cursor light on the paper -->
+            <div class="psc-glow" aria-hidden="true"></div>
 
             <!-- content -->
-            <div class="psc-content">
+            <div class="psc-inner">
+              <!-- header -->
               <header class="psc-top">
                 <div class="psc-brand">
                   <span class="psc-brand-mark" aria-hidden="true"></span>
                   <span class="psc-brand-word">NOFRAME</span>
+                  <span class="psc-brand-sub">PERSONAL RECORD</span>
                 </div>
-                <div class="psc-cardmeta">
-                  <span class="psc-personal-label">PERSONAL CARD</span>
+                <div class="psc-filemeta">
+                  <span class="psc-file-label">FILE NO.</span>
                   <span class="psc-serial">{{ serial }}</span>
                 </div>
               </header>
 
+              <!-- main -->
               <div class="psc-main">
-                <div class="psc-avatar" :class="{ online: isOnline }">
-                  <span class="psc-avatar-fallback">{{ initial }}</span>
-                  <img
-                    v-if="profile?.avatar"
-                    :src="profile?.avatar"
-                    :alt="displayName"
-                    class="psc-avatar-img"
-                  />
-                  <span v-if="isOnline" class="psc-online-dot" aria-hidden="true"></span>
-                </div>
+                <!-- passport photo -->
+                <figure class="psc-photo">
+                  <div class="psc-photo-frame">
+                    <span class="psc-photo-fallback">{{ initial }}</span>
+                    <img
+                      v-if="profile?.avatar"
+                      :src="profile?.avatar"
+                      :alt="displayName"
+                      class="psc-photo-img"
+                    />
+                    <span v-if="isOnline" class="psc-online-dot" aria-hidden="true"></span>
+                  </div>
+                  <figcaption class="psc-photo-caption">PORTRAIT</figcaption>
+                </figure>
+
+                <!-- identity -->
                 <div class="psc-identity">
+                  <p class="psc-kicker">
+                    MEMBER PROFILE<span class="psc-kicker-cn"> / 个人档案</span>
+                  </p>
                   <h2 id="psc-name" class="psc-name">{{ displayName }}</h2>
                   <p class="psc-handle">
                     <span>@{{ profile?.username }}</span>
@@ -63,10 +74,13 @@
                   </p>
                   <p class="psc-bio">{{ bioText }}</p>
                 </div>
+
+                <span class="psc-edge" aria-hidden="true">NOFRAME · DIGITAL LAB</span>
               </div>
 
-              <div class="psc-stats">
-                <div class="psc-stats-group">
+              <!-- footer -->
+              <div class="psc-footer">
+                <div class="psc-stats">
                   <div class="psc-stat">
                     <span class="psc-stat-label">ARTICLES</span>
                     <span class="psc-stat-value">{{ articleCount }}</span>
@@ -77,12 +91,72 @@
                   </div>
                   <div class="psc-stat">
                     <span class="psc-stat-label">STATUS</span>
-                    <span class="psc-stat-value" :class="{ online: isOnline }">{{ onlineText }}</span>
+                    <span class="psc-stat-value" :class="{ online: isOnline }">
+                      <span v-if="isOnline" class="psc-status-dot" aria-hidden="true"></span>{{ onlineText }}
+                    </span>
                   </div>
                 </div>
-                <div class="psc-footer-mark">NOFRAME · DIGITAL LAB</div>
+
+                <div class="psc-bottomline">
+                  <div class="psc-barcode-wrap">
+                    <div class="psc-barcode" aria-hidden="true"></div>
+                    <span class="psc-barcode-serial">{{ serial }}</span>
+                  </div>
+
+                  <div class="psc-sign">
+                    <svg
+                      class="psc-sign-svg"
+                      viewBox="0 0 140 44"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="none"
+                        stroke="#1b1712"
+                        stroke-opacity="0.85"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        vector-effect="non-scaling-stroke"
+                        d="M6 30 C 16 10, 24 36, 34 22 C 42 12, 46 34, 56 24 C 64 16, 70 32, 80 20 C 90 10, 96 30, 108 20 C 116 13, 124 22, 134 12"
+                      />
+                    </svg>
+                    <span class="psc-sign-label">SIGNATURE</span>
+                  </div>
+
+                  <span class="psc-lab-mark">DIGITAL LAB / {{ cardYear }}</span>
+                </div>
               </div>
             </div>
+
+            <!-- rubber stamp -->
+            <div class="psc-stamp" aria-hidden="true">
+              <span class="psc-stamp-line">NOFRAME</span>
+              <span class="psc-stamp-line psc-stamp-line--mid">MEMBER</span>
+              <span class="psc-stamp-line">{{ cardYear }}</span>
+            </div>
+
+            <!-- rough-edge filter for the stamp -->
+            <svg class="psc-svg-defs" aria-hidden="true" focusable="false">
+              <defs>
+                <filter id="psc-rough">
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.9"
+                    numOctaves="2"
+                    seed="7"
+                    result="noise"
+                  />
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="noise"
+                    scale="1.6"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                  />
+                </filter>
+              </defs>
+            </svg>
           </div>
 
           <!-- ==================== ACTIONS ==================== -->
@@ -144,7 +218,9 @@ const copied = ref(false)
 const exportError = ref('')
 
 const cardYear = new Date().getFullYear()
-const MAX_TILT = 7
+/* 纸张微动：极轻微旋转与平移 */
+const MAX_ROTATE = 0.6
+const MAX_SHIFT = 2
 
 /* -------------------- derived display values -------------------- */
 const displayName = computed(
@@ -156,7 +232,7 @@ const initial = computed(() => {
 })
 const bioText = computed(() => {
   const bio = props.profile?.bio?.trim()
-  return bio || '这个人很神秘，还没有写简介。'
+  return bio || '还没有写简介。'
 })
 const locationText = computed(() => props.profile?.location?.trim() || '')
 const articleCount = computed(() => props.profile?.articleCount ?? 0)
@@ -176,7 +252,7 @@ const canShare = computed(
   () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
 )
 
-/* -------------------- 3D tilt + cursor spotlight -------------------- */
+/* -------------------- paper micro-motion + warm light -------------------- */
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -190,10 +266,10 @@ function onMove(event: MouseEvent) {
   if (rect.width === 0 || rect.height === 0) return
   const px = (event.clientX - rect.left) / rect.width
   const py = (event.clientY - rect.top) / rect.height
-  const rotateX = (0.5 - py) * MAX_TILT * 2
-  const rotateY = (px - 0.5) * MAX_TILT * 2
-  el.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`)
-  el.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`)
+  const rotate = (px - 0.5) * 2 * MAX_ROTATE
+  const shift = (py - 0.5) * 2 * MAX_SHIFT
+  el.style.setProperty('--rot', `${rotate.toFixed(2)}deg`)
+  el.style.setProperty('--ty', `${shift.toFixed(2)}px`)
   el.style.setProperty('--mx', `${(px * 100).toFixed(2)}%`)
   el.style.setProperty('--my', `${(py * 100).toFixed(2)}%`)
   tilting.value = true
@@ -203,8 +279,8 @@ function onLeave() {
   const el = cardRef.value
   tilting.value = false
   if (!el) return
-  el.style.setProperty('--rx', '0deg')
-  el.style.setProperty('--ry', '0deg')
+  el.style.setProperty('--rot', '0deg')
+  el.style.setProperty('--ty', '0px')
   el.style.setProperty('--mx', '50%')
   el.style.setProperty('--my', '50%')
 }
@@ -306,13 +382,13 @@ async function handleDownload() {
   exporting.value = true
   exportError.value = ''
   tilting.value = false
-  // 取消 3D 倾斜与动画后再导出，避免旋转/漂浮被截入图片
+  // 取消纸张微动与印章动画后再导出，避免旋转/位移被截入图片
   await nextTick()
 
   const options = {
     pixelRatio: 2,
     cacheBust: true,
-    backgroundColor: '#0b0c0a',
+    backgroundColor: '#f3ecdb',
   }
 
   try {
@@ -337,12 +413,6 @@ async function handleDownload() {
 </script>
 
 <style scoped>
-@property --psc-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
 .psc-overlay {
   position: fixed;
   inset: 0;
@@ -351,7 +421,7 @@ async function handleDownload() {
   place-items: center;
   padding: 24px 16px;
   overflow-y: auto;
-  background: rgb(6 7 6 / 0.72);
+  background: rgb(18 15 11 / 0.62);
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
 }
@@ -361,410 +431,501 @@ async function handleDownload() {
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  width: min(720px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
   margin: auto;
 }
 
-/* ============ card shell ============ */
+/* ============ card shell : warm archive paper ============ */
 .psc-card {
-  --p-paper: 242 239 233;
-  --p-acid: 200 255 46;
-  --p-teal: 31 191 154;
-  --p-violet: 168 132 255;
-  --p-base: 11 12 10;
+  --p-paper: #f3ecdb;
+  --p-paper-hi: #fbf6ea;
+  --p-paper-lo: #e6dabd;
+  --p-ink: #1b1712;
+  --p-ember: #c23a2b;
+  --p-acid: #b9e11f;
   --mx: 50%;
   --my: 50%;
-  --rx: 0deg;
-  --ry: 0deg;
+  --rot: 0deg;
+  --ty: 0px;
   position: relative;
   width: 100%;
-  min-height: 360px;
-  color: rgb(var(--p-paper));
-  background: #0b0c0a;
-  border: 1px solid rgb(var(--p-acid) / 0.32);
-  border-radius: 24px;
+  min-height: 430px;
+  color: var(--p-ink);
+  background:
+    radial-gradient(120% 110% at 18% -5%, var(--p-paper-hi) 0%, var(--p-paper) 52%, var(--p-paper-lo) 100%);
+  border: 1px solid rgb(27 23 18 / 0.14);
+  border-radius: 10px;
   box-shadow:
-    0 0 0 1px rgb(var(--p-acid) / 0.06),
-    0 24px 70px -28px rgb(var(--p-acid) / 0.22),
-    0 50px 120px -40px rgb(0 0 0 / 0.92),
-    inset 0 1px 0 rgb(var(--p-paper) / 0.06);
-  transform: perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    0 1px 0 rgb(255 255 255 / 0.6) inset,
+    0 2px 4px rgb(20 15 8 / 0.28),
+    0 26px 50px -30px rgb(15 11 6 / 0.7),
+    0 46px 90px -50px rgb(15 11 6 / 0.6);
+  transform: rotate(var(--rot)) translateY(var(--ty));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .psc-card.is-tilting {
-  transition: transform 0.1s ease-out;
+  transition: transform 0.16s ease-out;
 }
 .psc-card.is-exporting {
   transform: none !important;
-  transform-style: flat !important;
   transition: none !important;
 }
 .psc-card.is-exporting * {
   animation: none !important;
   transition: none !important;
 }
-.psc-card.is-exporting .psc-spotlight {
+.psc-card.is-exporting .psc-glow {
   opacity: 0 !important;
 }
 
-/* ============ aurora / watermark (clipped) ============ */
-.psc-aurora {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  transform: translateZ(0);
-  pointer-events: none;
-}
-.psc-blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(54px);
-  opacity: 0.55;
-  will-change: transform;
-}
-.psc-blob--acid {
-  width: 300px;
-  height: 300px;
-  top: -80px;
-  left: -60px;
-  background: radial-gradient(circle at 30% 30%, rgb(var(--p-acid) / 0.9), transparent 68%);
-  animation: psc-float-a 14s ease-in-out infinite;
-}
-.psc-blob--teal {
-  width: 320px;
-  height: 320px;
-  right: -70px;
-  top: -40px;
-  background: radial-gradient(circle at 60% 40%, rgb(var(--p-teal) / 0.75), transparent 70%);
-  animation: psc-float-b 17s ease-in-out infinite;
-}
-.psc-blob--violet {
-  width: 340px;
-  height: 340px;
-  bottom: -140px;
-  left: 28%;
-  background: radial-gradient(circle at 50% 50%, rgb(var(--p-violet) / 0.55), transparent 72%);
-  animation: psc-float-c 20s ease-in-out infinite;
-}
-@keyframes psc-float-a {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(40px, 30px, 0) scale(1.12); }
-}
-@keyframes psc-float-b {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-36px, 26px, 0) scale(1.08); }
-}
-@keyframes psc-float-c {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(28px, -28px, 0) scale(1.14); }
-}
-
-.psc-watermark {
-  position: absolute;
-  right: -26px;
-  bottom: -70px;
-  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 340px;
-  font-weight: 700;
-  line-height: 1;
-  color: rgb(var(--p-acid) / 1);
-  opacity: 0.06;
-  filter: blur(1.5px);
-  user-select: none;
-}
-
-/* ============ grid / noise ============ */
-.psc-grid {
+/* ============ paper grain / aging ============ */
+.psc-grain {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgb(var(--p-paper) / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--p-paper) / 0.05) 1px, transparent 1px);
-  background-size: 34px 34px;
-  -webkit-mask-image: radial-gradient(circle at 42% 34%, #000 0%, transparent 82%);
-  mask-image: radial-gradient(circle at 42% 34%, #000 0%, transparent 82%);
-  opacity: 0.7;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.28'/%3E%3C/svg%3E");
 }
-.psc-noise {
+.psc-age {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(90% 120% at 100% 100%, rgb(120 90 40 / 0.08), transparent 58%),
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.35), transparent 46%);
 }
 
-/* ============ scanline ============ */
-.psc-scanwrap {
+/* ============ corner crop marks ============ */
+.psc-crop {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
+  width: 15px;
+  height: 15px;
   pointer-events: none;
+  color: rgb(27 23 18 / 0.45);
 }
-.psc-scanline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 42%;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgb(var(--p-acid) / 0.06) 46%,
-    rgb(var(--p-acid) / 0.16) 50%,
-    rgb(var(--p-acid) / 0.06) 54%,
-    transparent
-  );
-  animation: psc-scan 6.5s linear infinite;
+.psc-crop--tl {
+  top: 12px;
+  left: 12px;
+  border-top: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
 }
-@keyframes psc-scan {
-  0% { transform: translateY(-120%); }
-  100% { transform: translateY(320%); }
+.psc-crop--tr {
+  top: 12px;
+  right: 12px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
 }
-
-/* ============ conic border flow ============ */
-.psc-borderflow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.4px;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--psc-angle),
-    transparent 0deg,
-    rgb(var(--p-acid) / 0.9) 40deg,
-    rgb(var(--p-teal) / 0.6) 90deg,
-    transparent 140deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: psc-spin 5.5s linear infinite;
+.psc-crop--bl {
+  bottom: 12px;
+  left: 12px;
+  border-bottom: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
 }
-@keyframes psc-spin {
-  to { --psc-angle: 360deg; }
+.psc-crop--br {
+  bottom: 12px;
+  right: 12px;
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
 }
 
-/* ============ cursor spotlight / holo sheen ============ */
-.psc-spotlight {
+/* ============ warm cursor light ============ */
+.psc-glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.35s ease;
-  mix-blend-mode: screen;
-  background:
-    radial-gradient(
-      260px circle at var(--mx) var(--my),
-      rgb(var(--p-acid) / 0.16),
-      transparent 62%
-    ),
-    radial-gradient(
-      560px circle at var(--mx) var(--my),
-      rgb(255 255 255 / 0.06),
-      transparent 58%
-    );
+  mix-blend-mode: soft-light;
+  background: radial-gradient(
+    300px circle at var(--mx) var(--my),
+    rgb(255 249 232 / 0.95),
+    transparent 62%
+  );
 }
-.psc-card.is-tilting .psc-spotlight {
-  opacity: 1;
+.psc-card.is-tilting .psc-glow {
+  opacity: 0.9;
 }
 
 /* ============ content ============ */
-.psc-content {
+.psc-inner {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  min-height: 360px;
-  padding: 30px 34px 28px;
-  transform: translateZ(34px);
-  transform-style: preserve-3d;
+  min-height: 430px;
+  padding: 30px 36px 26px;
+  box-sizing: border-box;
 }
+
+/* ---- header ---- */
 .psc-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid rgb(27 23 18 / 0.7);
 }
 .psc-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 .psc-brand-mark {
-  width: 15px;
-  height: 15px;
-  border-radius: 3px;
-  background: rgb(var(--p-acid));
-  box-shadow: 0 0 14px rgb(var(--p-acid) / 0.7);
-  transform: translateZ(14px);
+  width: 13px;
+  height: 13px;
+  background: var(--p-ink);
 }
 .psc-brand-word {
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
+  color: var(--p-ink);
 }
-.psc-cardmeta {
+.psc-brand-sub {
+  margin-left: 2px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  color: rgb(27 23 18 / 0.5);
+}
+.psc-filemeta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 5px;
+  gap: 3px;
   text-align: right;
 }
-.psc-personal-label {
+.psc-file-label {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 9px;
-  letter-spacing: 0.34em;
-  color: rgb(var(--p-paper) / 0.42);
+  font-size: 8px;
+  letter-spacing: 0.28em;
+  color: rgb(27 23 18 / 0.45);
 }
 .psc-serial {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: rgb(var(--p-acid) / 0.85);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--p-ink);
 }
 
+/* ---- main ---- */
 .psc-main {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 26px;
-  margin: 34px 0 30px;
+  gap: 30px;
   flex: 1;
+  margin: 26px 0 22px;
+  padding-right: 16px;
 }
-.psc-avatar {
-  position: relative;
+
+/* passport photo */
+.psc-photo {
   flex: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.psc-photo-frame {
+  position: relative;
+  width: 104px;
+  height: 124px;
+  padding: 6px;
+  box-sizing: border-box;
+  background: #fbf9f3;
+  border: 1px solid rgb(27 23 18 / 0.85);
+  box-shadow:
+    0 1px 2px rgb(20 15 8 / 0.18),
+    0 6px 14px -8px rgb(20 15 8 / 0.5);
   display: grid;
   place-items: center;
-  width: 100px;
-  height: 100px;
-  border-radius: 999px;
   overflow: hidden;
-  border: 2px solid rgb(var(--p-acid) / 0.55);
-  background: rgb(var(--p-acid) / 0.12);
-  color: rgb(var(--p-acid));
-  box-shadow:
-    0 0 0 4px rgb(var(--p-acid) / 0.08),
-    0 0 30px rgb(var(--p-acid) / 0.25);
-  transform: translateZ(50px);
 }
-.psc-avatar-fallback {
+.psc-photo-fallback {
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 40px;
+  font-size: 46px;
   font-weight: 700;
   line-height: 1;
+  color: rgb(27 23 18 / 0.82);
 }
-.psc-avatar-img {
+.psc-photo-img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
   object-fit: cover;
+  filter: grayscale(1) contrast(1.06) sepia(0.18) brightness(0.98);
 }
 .psc-online-dot {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 999px;
-  background: rgb(var(--p-acid));
-  border: 2.5px solid #0b0c0a;
-  box-shadow: 0 0 12px rgb(var(--p-acid) / 0.9);
+  background: var(--p-acid);
+  border: 1.5px solid #fbf9f3;
+  box-shadow: 0 0 0 1px rgb(27 23 18 / 0.35);
 }
+.psc-photo-caption {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  color: rgb(27 23 18 / 0.5);
+}
+
+/* identity */
 .psc-identity {
   min-width: 0;
-  transform: translateZ(24px);
+  flex: 1;
+}
+.psc-kicker {
+  margin: 0 0 6px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgb(27 23 18 / 0.55);
+}
+.psc-kicker-cn {
+  letter-spacing: 0.1em;
+  color: rgb(27 23 18 / 0.4);
 }
 .psc-name {
   margin: 0;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 34px;
+  font-size: 44px;
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.02;
   letter-spacing: -0.02em;
+  color: var(--p-ink);
   word-break: break-word;
-  background: linear-gradient(120deg, rgb(var(--p-paper)) 12%, rgb(var(--p-acid)) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  /* riso 套色不准：绿色 / 朱红色轻微偏移 */
+  text-shadow:
+    -1.2px 0.8px 0 rgb(194 58 43 / 0.36),
+    1.2px -0.8px 0 rgb(150 200 30 / 0.36);
 }
 .psc-handle {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
-  letter-spacing: 0.08em;
-  color: rgb(var(--p-paper) / 0.5);
+  letter-spacing: 0.06em;
+  color: rgb(27 23 18 / 0.62);
 }
 .psc-loc {
   margin-left: 14px;
-  color: rgb(var(--p-paper) / 0.62);
+  color: rgb(27 23 18 / 0.5);
 }
 .psc-bio {
-  max-width: 420px;
-  margin: 14px 0 0;
+  max-width: 430px;
+  margin: 12px 0 0;
+  padding-bottom: 6px;
   font-size: 13px;
-  line-height: 1.7;
-  color: rgb(var(--p-paper) / 0.62);
+  line-height: 1.5;
+  color: rgb(27 23 18 / 0.82);
+  border-bottom: 1px dotted rgb(27 23 18 / 0.45);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-/* ============ bottom stats ============ */
+/* vertical edge label */
+.psc-edge {
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  letter-spacing: 0.34em;
+  color: rgb(27 23 18 / 0.34);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---- footer ---- */
+.psc-footer {
+  flex: none;
+  padding-top: 14px;
+  border-top: 1.5px dashed rgb(27 23 18 / 0.4);
+}
 .psc-stats {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  padding-top: 20px;
-  border-top: 1px solid rgb(var(--p-paper) / 0.12);
-  transform: translateZ(18px);
-}
-.psc-stats-group {
-  display: flex;
   flex-wrap: wrap;
-  gap: 28px;
+  gap: 40px;
 }
 .psc-stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 .psc-stat-label {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
-  letter-spacing: 0.2em;
-  color: rgb(var(--p-paper) / 0.36);
+  letter-spacing: 0.22em;
+  color: rgb(27 23 18 / 0.5);
 }
 .psc-stat-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1;
-  color: rgb(var(--p-paper) / 0.92);
+  color: var(--p-ink);
 }
-.psc-stat-value.online {
-  color: rgb(var(--p-acid));
-  text-shadow: 0 0 14px rgb(var(--p-acid) / 0.6);
+.psc-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--p-acid);
+  box-shadow: 0 0 0 1px rgb(27 23 18 / 0.4);
 }
-.psc-footer-mark {
-  flex: none;
+
+.psc-bottomline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 16px;
+}
+.psc-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.psc-barcode {
+  width: 108px;
+  height: 28px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--p-ink) 0 1.5px,
+    transparent 1.5px 3px,
+    var(--p-ink) 3px 5.5px,
+    transparent 5.5px 7px,
+    var(--p-ink) 7px 8px,
+    transparent 8px 11px,
+    var(--p-ink) 11px 14px,
+    transparent 14px 16px,
+    var(--p-ink) 16px 17px,
+    transparent 17px 20px
+  );
+}
+.psc-barcode-serial {
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 8px;
   letter-spacing: 0.18em;
-  color: rgb(var(--p-paper) / 0.32);
+  color: rgb(27 23 18 / 0.55);
+}
+
+.psc-sign {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  max-width: 190px;
+  border-bottom: 1px solid rgb(27 23 18 / 0.5);
+  padding-bottom: 2px;
+}
+.psc-sign-svg {
+  width: 100%;
+  height: 34px;
+  display: block;
+}
+.psc-sign-svg path {
+  fill: none;
+  stroke: rgb(27 23 18 / 0.82);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.psc-sign-label {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 7px;
+  letter-spacing: 0.24em;
+  color: rgb(27 23 18 / 0.4);
+}
+
+.psc-lab-mark {
+  flex: none;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: rgb(27 23 18 / 0.4);
   white-space: nowrap;
+}
+
+/* ============ rubber stamp ============ */
+.psc-stamp {
+  position: absolute;
+  right: 44px;
+  bottom: 88px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 16px 7px;
+  color: var(--p-ember);
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(194 58 43 / 0.5) inset;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: 0.14em;
+  text-align: center;
+  opacity: 0.82;
+  transform: rotate(-8deg);
+  mix-blend-mode: multiply;
+  filter: url(#psc-rough);
+  pointer-events: none;
+  animation: psc-stamp-press 0.52s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.12s both;
+}
+.psc-stamp-line {
+  font-size: 15px;
+}
+.psc-stamp-line--mid {
+  font-size: 10px;
+  letter-spacing: 0.34em;
+}
+@keyframes psc-stamp-press {
+  0% {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.3);
+  }
+  100% {
+    opacity: 0.82;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+.psc-card.is-exporting .psc-stamp {
+  opacity: 0.82;
+  transform: rotate(-8deg) scale(1);
+}
+
+.psc-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 /* ============ actions ============ */
@@ -782,12 +943,12 @@ async function handleDownload() {
   gap: 8px;
   min-height: 42px;
   padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid rgb(200 255 46 / 0.22);
-  background: rgb(20 22 18 / 0.72);
+  border-radius: 8px;
+  border: 1px solid rgb(242 239 233 / 0.24);
+  background: rgb(28 24 18 / 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: rgb(242 239 233 / 0.82);
+  color: rgb(242 239 233 / 0.85);
   font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -795,7 +956,7 @@ async function handleDownload() {
   transition: border-color 0.2s, color 0.2s, background-color 0.2s, transform 0.15s;
 }
 .psc-btn:hover {
-  border-color: rgb(200 255 46 / 0.55);
+  border-color: rgb(200 255 46 / 0.6);
   color: rgb(200 255 46);
 }
 .psc-btn:active {
@@ -806,28 +967,25 @@ async function handleDownload() {
   opacity: 0.6;
 }
 .psc-btn--primary {
-  border-color: rgb(200 255 46);
-  background: rgb(200 255 46);
-  color: #0b0c0a;
+  border-color: rgb(185 225 31);
+  background: rgb(185 225 31);
+  color: #1b1712;
   font-weight: 600;
 }
 .psc-btn--primary:hover {
-  color: #0b0c0a;
-  filter: brightness(1.06);
+  color: #1b1712;
+  filter: brightness(1.05);
 }
 .psc-btn--primary:disabled {
   filter: none;
 }
-.psc-btn--primary:hover {
-  border-color: rgb(200 255 46);
-}
 .psc-btn--ghost {
-  border-color: rgb(242 239 233 / 0.18);
+  border-color: rgb(242 239 233 / 0.2);
   background: transparent;
-  color: rgb(242 239 233 / 0.6);
+  color: rgb(242 239 233 / 0.65);
 }
 .psc-btn--ghost:hover {
-  border-color: rgb(200 255 46 / 0.5);
+  border-color: rgb(200 255 46 / 0.55);
   color: rgb(200 255 46);
 }
 .psc-btn:focus-visible {
@@ -858,7 +1016,7 @@ async function handleDownload() {
 .psc-fade-enter-from .psc-card,
 .psc-fade-leave-to .psc-card {
   opacity: 0;
-  transform: translateY(16px) scale(0.96);
+  transform: translateY(16px) scale(0.97);
 }
 
 /* ============ responsive ============ */
@@ -866,35 +1024,55 @@ async function handleDownload() {
   .psc-overlay {
     padding: 18px 10px;
   }
-  .psc-content {
+  .psc-card,
+  .psc-inner {
     min-height: 0;
+  }
+  .psc-inner {
     padding: 22px 20px 20px;
+  }
+  .psc-top {
+    flex-wrap: wrap;
+    gap: 10px;
   }
   .psc-main {
     gap: 18px;
-    margin: 26px 0 24px;
+    margin: 20px 0 18px;
+    padding-right: 0;
   }
-  .psc-avatar {
-    width: 76px;
-    height: 76px;
+  .psc-photo-frame {
+    width: 84px;
+    height: 100px;
   }
-  .psc-avatar-fallback {
-    font-size: 30px;
+  .psc-photo-fallback {
+    font-size: 36px;
   }
   .psc-name {
-    font-size: 26px;
+    font-size: 30px;
   }
-  .psc-watermark {
-    font-size: 220px;
-    bottom: -40px;
+  .psc-edge {
+    display: none;
   }
   .psc-stats {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 26px;
+  }
+  .psc-bottomline {
+    flex-wrap: wrap;
     gap: 14px;
   }
-  .psc-stats-group {
-    gap: 20px;
+  .psc-sign {
+    max-width: none;
+    order: 3;
+    flex-basis: 100%;
+  }
+  /* 移动端把印章放到 FILE NO. 右侧的留白处，避免压住正文/签名/落款 */
+  .psc-stamp {
+    top: 46px;
+    right: 14px;
+    bottom: auto;
+    transform: rotate(-8deg) scale(0.76);
+    animation: none;
+    opacity: 0.82;
   }
   .psc-btn {
     padding: 0 14px;
@@ -908,12 +1086,12 @@ async function handleDownload() {
     transform: none !important;
     transition: none;
   }
-  .psc-blob,
-  .psc-scanline,
-  .psc-borderflow {
+  .psc-stamp {
     animation: none;
+    opacity: 0.82;
+    transform: rotate(-8deg) scale(1);
   }
-  .psc-spotlight {
+  .psc-glow {
     display: none;
   }
   .psc-fade-enter-active,
