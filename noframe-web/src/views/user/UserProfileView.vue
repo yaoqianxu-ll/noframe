@@ -1,6 +1,18 @@
 <template>
   <div class="container-nf profile-page">
-    <div v-if="loading" class="state">正在读取主页…</div>
+    <LoginRequiredDialog
+      :open="loginPromptOpen"
+      title="登录后查看个人主页"
+      description="个人主页仅对登录用户开放，登录后即可查看该用户的主页资料与已发布文章。"
+      :redirect="route.fullPath"
+      @close="loginPromptOpen = false"
+    />
+    <div v-if="!auth.isLoggedIn" class="state login-gate-state">
+      <p class="eyebrow">LOGIN REQUIRED</p>
+      <p class="login-gate-text">个人主页仅对登录用户开放</p>
+      <BaseButton @click="loginPromptOpen = true">去登录</BaseButton>
+    </div>
+    <div v-else-if="loading" class="state">正在读取主页…</div>
     <div v-else-if="error" class="state error">{{ error }}</div>
     <template v-else-if="profile">
       <header class="profile-hero">
@@ -59,6 +71,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ArticleRow from '@/components/ArticleRow.vue'
+import LoginRequiredDialog from '@/components/LoginRequiredDialog.vue'
 import { getUserArticles, getUserProfile, type UserProfileVO } from '@/api/user'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
@@ -72,9 +85,10 @@ const articles = ref<ArticleVO[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = 10
-const loading = ref(true)
+const loading = ref(false)
 const articlesLoading = ref(false)
 const error = ref('')
+const loginPromptOpen = ref(false)
 
 const userId = computed(() => Number(route.params.id))
 const isSelf = computed(() => !!auth.user && auth.user.id === userId.value)
@@ -102,6 +116,10 @@ function loadMore() {
 }
 
 async function load() {
+  if (!auth.isLoggedIn) {
+    loading.value = false
+    return
+  }
   loading.value = true
   error.value = ''
   try {
@@ -114,7 +132,13 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  if (!auth.isLoggedIn) {
+    loginPromptOpen.value = true
+    return
+  }
+  void load()
+})
 </script>
 
 <style scoped>
@@ -130,6 +154,17 @@ onMounted(load)
 }
 .state.error {
   color: var(--ember);
+}
+.login-gate-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.login-gate-text {
+  margin: 0;
+  font-size: 13px;
+  color: rgb(var(--paper-rgb) / 0.55);
 }
 .profile-hero {
   display: flex;

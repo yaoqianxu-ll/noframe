@@ -249,6 +249,13 @@
         :user-id="profileUserId"
         @close="profileOpen = false"
       />
+      <LoginRequiredDialog
+        :open="loginPromptOpen"
+        title="登录后继续"
+        description="登录后即可查看作者主页、点赞收藏、划线批注并参与讨论。"
+        :redirect="route.fullPath"
+        @close="loginPromptOpen = false"
+      />
 
       <section v-if="related.length" class="related container-nf">
         <div class="related-head">
@@ -284,6 +291,7 @@ import OfflineSaveButton from '@/components/OfflineSaveButton.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
 import ArticleCollaboratorsDialog from '@/components/journal/ArticleCollaboratorsDialog.vue'
 import UserProfileDialog from '@/components/user/UserProfileDialog.vue'
+import LoginRequiredDialog from '@/components/LoginRequiredDialog.vue'
 import {
   getAdjacentArticles,
   getArticleBySlug,
@@ -333,6 +341,7 @@ const collaborators = ref<ArticleCollaboratorVO[]>([])
 const collaboratorsOpen = ref(false)
 const profileOpen = ref(false)
 const profileUserId = ref<number | null>(null)
+const loginPromptOpen = ref(false)
 
 const editorCollaborators = computed(() => collaborators.value.filter((person) => person.role !== 'OWNER'))
 
@@ -522,11 +531,11 @@ async function load() {
 
 function requireLogin(): boolean {
   if (auth.isLoggedIn) return true
-  router.push({ name: 'login', query: { redirect: route.fullPath } })
+  loginPromptOpen.value = true
   return false
 }
 
-/** 划词工具条点了「划线批注」：未登录先去登录，登录后交给批注组件弹输入框 */
+/** 划词工具条点了「划线批注」：未登录先弹登录提示，登录后回到文章页再划线 */
 function handleAnnotateRequest(selection: AnnotationSelection) {
   if (!requireLogin()) return
   annotationsRef.value?.beginAnnotate(selection)
@@ -571,7 +580,7 @@ async function toggleFavorite() {
 function openAuthorProfile() {
   if (!article.value?.authorId) return
   if (!auth.isLoggedIn) {
-    void router.push({ name: 'login', query: { redirect: route.fullPath } })
+    loginPromptOpen.value = true
     return
   }
   profileUserId.value = article.value.authorId
