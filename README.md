@@ -363,6 +363,16 @@ noframe/
 3. 提交前跑通对应端的构建与测试（`mvn test`、`npm run build`）。
 4. 提交信息使用中文并保持单一职责，PR 描述中说明动机与验证方式。
 
+## Star History
+
+<a href="https://www.star-history.com/?repos=Renly1994%2Fxiaotang-daozai&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&legend=top-left" />
+ </picture>
+</a>
+
 ## 许可证
 
 本项目基于 [MIT License](LICENSE) 开源。
