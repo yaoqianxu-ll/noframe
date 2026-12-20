@@ -82,7 +82,7 @@
     <div v-else class="article-list">
       <article v-for="article in articles" :key="article.id" class="article-row" @click="edit(article)">
         <div class="cover">
-          <img v-if="article.cover" :src="article.cover" :alt="article.title" />
+          <img v-if="article.cover" :src="article.cover" :alt="article.title" loading="lazy" decoding="async" />
           <span v-else>{{ article.title.slice(0, 1) }}</span>
         </div>
         <div class="row-main">

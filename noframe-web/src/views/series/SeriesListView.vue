@@ -27,7 +27,7 @@
           class="series-card group"
         >
           <div class="series-cover">
-            <img v-if="series.cover" :src="series.cover" :alt="series.title" />
+            <img v-if="series.cover" :src="series.cover" :alt="series.title" loading="lazy" decoding="async" />
             <span v-else class="series-initial">{{ (series.title || 'S').slice(0, 1) }}</span>
           </div>
           <div class="series-info">

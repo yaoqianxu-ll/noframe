@@ -189,7 +189,7 @@
                       :to="`/journal/${message.articleSlug}`"
                       class="article-card"
                     >
-                      <img v-if="message.articleCover" :src="message.articleCover" alt="" />
+                      <img v-if="message.articleCover" :src="message.articleCover" alt="" loading="lazy" decoding="async" />
                       <div>
                         <span class="article-label">SHARED ARTICLE</span>
                         <strong>{{ message.articleTitle || '文章' }}</strong>
