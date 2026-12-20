@@ -47,6 +47,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 - [文档索引](#文档索引)
 - [开发规范](#开发规范)
 - [参与贡献](#参与贡献)
+- [Star History](#star-history)
 - [许可证](#许可证)
 
 ## 在线站点
@@ -365,11 +366,11 @@ noframe/
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=Renly1994%2Fxiaotang-daozai&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=yaoqianxu-ll%2Fnoframe&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=yaoqianxu-ll/noframe&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=yaoqianxu-ll/noframe&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=yaoqianxu-ll/noframe&type=date&legend=top-left" />
  </picture>
 </a>
 
