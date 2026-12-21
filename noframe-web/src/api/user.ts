@@ -18,6 +18,11 @@ export function getUserProfile(id: number) {
   return request<UserProfileVO>({ url: `/users/${id}` })
 }
 
+/** 公开名片数据（无需登录） */
+export function getPublicCard(id: number) {
+  return request<UserProfileVO>({ url: `/cards/${id}` })
+}
+
 export function getUserArticles(id: number, params: { page?: number; pageSize?: number } = {}) {
   return request<PageResult<ArticleVO>>({ url: `/users/${id}/articles`, params })
 }

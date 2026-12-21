@@ -11,6 +11,7 @@ import {
   pageChatMessages,
   sendChatMessage,
   shareArticleToChat,
+  shareCardToChat,
   type ChatMemberVO,
   type ChatMessageVO,
   type ChatReadEvent,
@@ -25,6 +26,7 @@ function previewOf(message: ChatMessageVO) {
   if (message.msgType === 'VIDEO') return '[视频]'
   if (message.msgType === 'LOCATION') return `[位置] ${message.content || ''}`.trim()
   if (message.msgType === 'ARTICLE') return `[文章] ${message.articleTitle || ''}`.trim()
+  if (message.msgType === 'PROFILE_CARD') return '[名片] ' + (message.cardNickname || message.content || '')
   return message.content || ''
 }
 
@@ -294,6 +296,17 @@ export const useChatStore = defineStore('chat', () => {
     return message
   }
 
+  async function shareCard(cardUserId: number, target: { roomId?: number; userId?: number }) {
+    const message = await shareCardToChat({ cardUserId, ...target })
+    if (target.roomId) {
+      if (target.roomId !== activeRoomId.value) {
+        await openRoom(target.roomId)
+      }
+      applyIncomingMessage(message)
+    }
+    return message
+  }
+
   async function createGroup(name: string, memberIds: number[]) {
     const room = await createChatRoom({ name, memberIds })
     upsertRoom(room)
@@ -398,6 +411,7 @@ export const useChatStore = defineStore('chat', () => {
     sendMessage,
     removeMessage,
     shareArticle,
+    shareCard,
     createGroup,
     startPrivate,
     invite,

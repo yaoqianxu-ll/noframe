@@ -704,7 +704,7 @@ CREATE TABLE `chat_message` (
     `id`            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
     `room_id`       BIGINT        NOT NULL COMMENT '聊天室 ID',
     `sender_id`     BIGINT        NOT NULL COMMENT '发送人 ID',
-    `msg_type`      VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT '类型：TEXT/IMAGE/ARTICLE/VOICE/VIDEO/LOCATION/SYSTEM',
+    `msg_type`      VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT '类型：TEXT/IMAGE/ARTICLE/PROFILE_CARD/VOICE/VIDEO/LOCATION/SYSTEM',
     `content`       TEXT COMMENT '文本内容',
     `article_id`    BIGINT        DEFAULT NULL COMMENT '分享的文章 ID',
     `client_msg_id` VARCHAR(64)   DEFAULT NULL COMMENT '客户端消息 ID（幂等）',

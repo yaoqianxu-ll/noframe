@@ -54,6 +54,15 @@ public class UserProfileService {
         return vo;
     }
 
+    /**
+     * 获取公开名片：复用主页信息，但名片只需要在线状态，故清空最后在线时间。
+     */
+    public UserProfileVO getPublicCard(Long userId) {
+        UserProfileVO vo = getProfile(userId);
+        vo.setLastOnlineTime(null);
+        return vo;
+    }
+
     public PageResult<ArticleVO> pagePublishedArticles(Long userId, long page, long pageSize) {
         requireUser(userId);
         return articleService.pagePublishedByUser(userId, page, pageSize);

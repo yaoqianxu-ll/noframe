@@ -36,6 +36,17 @@ public class ChatMessageVO {
 
     private String articleSlug;
 
+    /** PROFILE_CARD 消息携带的名片信息 */
+    private Long cardUserId;
+
+    private String cardNickname;
+
+    private String cardUsername;
+
+    private String cardAvatar;
+
+    private String cardBio;
+
     private String clientMsgId;
 
     private String extra;

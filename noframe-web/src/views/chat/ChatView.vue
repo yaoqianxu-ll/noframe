@@ -197,6 +197,32 @@
                       </div>
                       <ArrowUpRight :size="16" class="article-arrow" />
                     </RouterLink>
+                    <div v-else-if="message.msgType === 'PROFILE_CARD'" class="profile-card-wrap">
+                      <RouterLink :to="`/card/${message.cardUserId}`" class="profile-card">
+                        <ChatAvatar
+                          :src="message.cardAvatar"
+                          :name="message.cardNickname || message.content"
+                          :size="46"
+                        />
+                        <div class="profile-card-main">
+                          <span class="profile-card-label">NOFRAME · PERSONAL RECORD</span>
+                          <strong>{{ message.cardNickname || message.content }}</strong>
+                          <span class="profile-card-handle">@{{ message.cardUsername }}</span>
+                          <p v-if="message.cardBio" class="profile-card-bio">{{ message.cardBio }}</p>
+                        </div>
+                        <ArrowUpRight :size="16" class="profile-card-arrow" />
+                      </RouterLink>
+                      <button
+                        type="button"
+                        class="profile-card-forward"
+                        title="转发名片"
+                        :disabled="!message.cardUserId"
+                        @click="openCardForward(message)"
+                      >
+                        <Share2 :size="12" />
+                        <span>转发</span>
+                      </button>
+                    </div>
                     <div v-else-if="message.msgType === 'VOICE'" class="bubble voice-bubble">
                       <VoiceMessageBubble
                         :src="safeMediaUrl(message.content)"
@@ -396,6 +422,11 @@
       :location="locationTarget"
       @close="locationViewOpen = false"
     />
+    <ShareProfileCardDialog
+      :open="cardForwardOpen"
+      :card="cardForwardTarget"
+      @close="cardForwardOpen = false"
+    />
   </div>
 </template>
 
@@ -414,6 +445,7 @@ import {
   MoreVertical,
   Plus,
   Send,
+  Share2,
   UserPlus,
   Video as VideoIcon,
 } from 'lucide-vue-next'
@@ -422,6 +454,7 @@ import ChatAvatar from '@/components/chat/ChatAvatar.vue'
 import CreateRoomDialog from '@/components/chat/CreateRoomDialog.vue'
 import InviteFriendsDialog from '@/components/chat/InviteFriendsDialog.vue'
 import ShareArticleDialog from '@/components/chat/ShareArticleDialog.vue'
+import ShareProfileCardDialog from '@/components/profile/ShareProfileCardDialog.vue'
 import ReadReceiptDialog from '@/components/chat/ReadReceiptDialog.vue'
 import ChatMemberDialog from '@/components/chat/ChatMemberDialog.vue'
 import ImagePreviewDialog from '@/components/chat/ImagePreviewDialog.vue'
@@ -461,6 +494,14 @@ const infoOpen = ref(false)
 const createOpen = ref(false)
 const inviteOpen = ref(false)
 const shareOpen = ref(false)
+const cardForwardOpen = ref(false)
+const cardForwardTarget = ref<{
+  userId: number
+  nickname: string
+  username: string
+  avatar?: string
+  bio?: string
+} | null>(null)
 const receiptOpen = ref(false)
 const receiptMessage = ref<ChatMessageVO | null>(null)
 const memberOpen = ref(false)
@@ -774,6 +815,18 @@ function openImagePreview(message: ChatMessageVO) {
 function openReceipt(message: ChatMessageVO) {
   receiptMessage.value = message
   receiptOpen.value = true
+}
+
+function openCardForward(message: ChatMessageVO) {
+  if (!message.cardUserId) return
+  cardForwardTarget.value = {
+    userId: message.cardUserId,
+    nickname: message.cardNickname || message.content || '名片',
+    username: message.cardUsername || '',
+    avatar: message.cardAvatar,
+    bio: message.cardBio,
+  }
+  cardForwardOpen.value = true
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -1949,6 +2002,85 @@ onBeforeUnmount(() => {
 .article-arrow {
   flex: none;
   color: rgb(var(--paper-rgb) / 0.3);
+}
+/* 名片气泡：档案卡样式 */
+.profile-card-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+}
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgb(var(--paper-rgb) / 0.16);
+  background: linear-gradient(135deg, rgb(var(--paper-rgb) / 0.06), rgb(var(--paper-rgb) / 0.02));
+  transition: border-color 0.2s, background 0.2s;
+}
+.profile-card:hover {
+  border-color: rgb(var(--acid-rgb) / 0.45);
+  background: rgb(var(--acid-rgb) / 0.04);
+}
+.profile-card-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.profile-card-label {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 7px;
+  letter-spacing: 0.14em;
+  color: rgb(var(--acid-rgb) / 0.7);
+}
+.profile-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+}
+.profile-card-handle {
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  color: rgb(var(--paper-rgb) / 0.38);
+}
+.profile-card-bio {
+  margin: 2px 0 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  font-size: 10px;
+  color: rgb(var(--paper-rgb) / 0.35);
+}
+.profile-card-arrow {
+  flex: none;
+  color: rgb(var(--paper-rgb) / 0.3);
+}
+.profile-card-forward {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 4px;
+  padding: 4px 10px;
+  font-family: 'JetBrains Mono', 'Microsoft YaHei UI', 'Microsoft YaHei', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--paper-rgb) / 0.5);
+  border: 1px solid rgb(var(--paper-rgb) / 0.14);
+  transition: color 0.2s, border-color 0.2s;
+}
+.profile-card-forward:hover {
+  color: rgb(var(--acid-rgb));
+  border-color: rgb(var(--acid-rgb) / 0.4);
+}
+.profile-card-forward:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .own-meta {
   display: flex;

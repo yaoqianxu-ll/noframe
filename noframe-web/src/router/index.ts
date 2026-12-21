@@ -43,6 +43,7 @@ const router = createRouter({
         { path: 'me/posts', name: 'my-posts', component: () => import('@/views/user/MyPostsView.vue'), meta: { requiresAuth: true } },
         { path: 'friends', name: 'friends', component: () => import('@/views/user/FriendsView.vue'), meta: { requiresAuth: true } },
         { path: 'u/:id', name: 'user-profile', component: () => import('@/views/user/UserProfileView.vue') },
+        { path: 'card/:id', name: 'user-card', component: () => import('@/views/user/UserCardView.vue') },
       ],
     },
     {
@@ -169,6 +170,7 @@ router.afterEach((to) => {
     'my-posts': '我的发布',
     friends: '我的好友',
     'user-profile': '个人主页',
+    'user-card': '个人名片',
     'newsletter-unsubscribe': '退订周报',
     'oauth-callback': '第三方登录',
   }

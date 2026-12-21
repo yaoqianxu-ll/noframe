@@ -2,7 +2,7 @@ import { request } from './http'
 
 export type ChatRoomType = 'GROUP' | 'PRIVATE'
 export type ChatMemberRole = 'OWNER' | 'ADMIN' | 'MEMBER'
-export type ChatMsgType = 'TEXT' | 'IMAGE' | 'ARTICLE' | 'VOICE' | 'VIDEO' | 'LOCATION' | 'SYSTEM'
+export type ChatMsgType = 'TEXT' | 'IMAGE' | 'ARTICLE' | 'VOICE' | 'VIDEO' | 'LOCATION' | 'SYSTEM' | 'PROFILE_CARD'
 
 export interface ChatVoiceExtra {
   duration?: number
@@ -69,6 +69,12 @@ export interface ChatMessageVO {
   articleSummary?: string
   articleCover?: string
   articleSlug?: string
+  // 名片消息（PROFILE_CARD）附带的名片摘要字段
+  cardUserId?: number
+  cardNickname?: string
+  cardUsername?: string
+  cardAvatar?: string
+  cardBio?: string
   clientMsgId?: string
   extra?: string
   createTime: string
@@ -133,6 +139,10 @@ export function openPrivateChat(userId: number) {
 
 export function shareArticleToChat(data: { articleId: number; roomId?: number; userId?: number }) {
   return request<ChatMessageVO>({ url: '/chat/share-article', method: 'POST', data })
+}
+
+export function shareCardToChat(data: { cardUserId: number; roomId?: number; userId?: number }) {
+  return request<ChatMessageVO>({ url: '/chat/share-card', method: 'POST', data })
 }
 
 export function getOnlineUsers(userIds: number[]) {

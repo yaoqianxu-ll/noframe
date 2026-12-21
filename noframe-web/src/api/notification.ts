@@ -10,6 +10,7 @@ export type NotificationType =
   | 'ARTICLE_LIKE'
   | 'ARTICLE_COMMENT'
   | 'COMMENT_MENTION'
+  | 'PROFILE_CARD_SHARE'
 
 export interface NotificationVO {
   id: number

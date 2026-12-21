@@ -86,6 +86,7 @@ import {
   BellOff,
   FileCheck2,
   Heart,
+  IdCard,
   Megaphone,
   MessageCircle,
   MessageSquare,
@@ -135,6 +136,8 @@ function meta(type: NotificationType) {
       return { icon: MessageCircle, tone: 'ember' }
     case 'COMMENT_MENTION':
       return { icon: AtSign, tone: 'acid' }
+    case 'PROFILE_CARD_SHARE':
+      return { icon: IdCard, tone: 'acid' }
     default:
       return { icon: Bell, tone: 'muted' }
   }

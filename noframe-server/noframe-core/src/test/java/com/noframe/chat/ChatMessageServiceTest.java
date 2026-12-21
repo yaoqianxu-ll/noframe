@@ -10,6 +10,7 @@ import com.noframe.chat.mapper.ChatRoomMapper;
 import com.noframe.chat.mapper.ChatRoomMemberMapper;
 import com.noframe.common.exception.BusinessException;
 import com.noframe.notification.service.NotificationService;
+import com.noframe.user.entity.SysUser;
 import com.noframe.user.mapper.SysUserMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -109,5 +110,28 @@ class ChatMessageServiceTest {
     void unknownMessageTypeRejected() {
         assertThrows(BusinessException.class, () -> service.validateSend(ROOM_ID, USER_ID, "FILE",
                 "https://cdn.example.com/a.pdf", null, null));
+    }
+
+    @Test
+    void profileCardWithValidExtraPasses() {
+        SysUser cardUser = new SysUser();
+        cardUser.setId(9L);
+        cardUser.setStatus(1);
+        when(userMapper.selectById(9L)).thenReturn(cardUser);
+        assertDoesNotThrow(() -> service.validateSend(ROOM_ID, USER_ID, "PROFILE_CARD",
+                "小明", null, "{\"userId\":9}"));
+    }
+
+    @Test
+    void profileCardWithoutExtraRejected() {
+        assertThrows(BusinessException.class, () -> service.validateSend(ROOM_ID, USER_ID, "PROFILE_CARD",
+                "小明", null, null));
+    }
+
+    @Test
+    void profileCardWithMissingUserRejected() {
+        when(userMapper.selectById(99L)).thenReturn(null);
+        assertThrows(BusinessException.class, () -> service.validateSend(ROOM_ID, USER_ID, "PROFILE_CARD",
+                "小明", null, "{\"userId\":99}"));
     }
 }

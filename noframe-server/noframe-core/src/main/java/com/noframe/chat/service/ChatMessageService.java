@@ -49,7 +49,7 @@ public class ChatMessageService {
     private static final long MAX_VOICE_SIZE = 20L * 1024 * 1024;
     private static final long MAX_VIDEO_SIZE = 100L * 1024 * 1024;
     private static final Set<String> MESSAGE_TYPES =
-            Set.of("TEXT", "IMAGE", "ARTICLE", "VOICE", "VIDEO", "LOCATION");
+            Set.of("TEXT", "IMAGE", "ARTICLE", "PROFILE_CARD", "VOICE", "VIDEO", "LOCATION");
     private static final Set<String> MEDIA_TYPES = Set.of("IMAGE", "VOICE", "VIDEO");
     private static final Pattern SAFE_MEDIA_URL = Pattern.compile("^(https?://|/uploads/).+", Pattern.CASE_INSENSITIVE);
 
@@ -117,9 +117,16 @@ public class ChatMessageService {
                 .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
         java.util.Set<Long> articleIds = messages.stream().map(ChatMessage::getArticleId)
                 .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        // 名片消息携带的 userId 一并批量查询，避免逐条 N+1
+        java.util.Set<Long> cardUserIds = messages.stream()
+                .filter(message -> "PROFILE_CARD".equals(message.getMsgType()))
+                .map(message -> parseCardUserId(message.getExtra()))
+                .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        java.util.Set<Long> userIds = new java.util.HashSet<>(senderIds);
+        userIds.addAll(cardUserIds);
         java.util.Map<Long, SysUser> users = new java.util.HashMap<>();
-        if (!senderIds.isEmpty()) {
-            userMapper.selectBatchIds(senderIds).forEach(user -> users.put(user.getId(), user));
+        if (!userIds.isEmpty()) {
+            userMapper.selectBatchIds(userIds).forEach(user -> users.put(user.getId(), user));
         }
         java.util.Map<Long, BlogArticle> articles = new java.util.HashMap<>();
         if (!articleIds.isEmpty()) {
@@ -148,6 +155,19 @@ public class ChatMessageService {
                     "ARTICLE", article.getId(), "/journal/" + article.getSlug());
         }
         return message;
+    }
+
+    /**
+     * 分享个人名片到聊天室 / 私聊：校验名片用户后以 PROFILE_CARD 类型发送消息。
+     */
+    @Transactional
+    public ChatMessageVO shareCard(Long cardUserId, Long roomId, Long userId) {
+        SysUser cardUser = requireCardUser(cardUserId);
+        String displayName = StringUtils.hasText(cardUser.getNickname())
+                ? cardUser.getNickname()
+                : (StringUtils.hasText(cardUser.getUsername()) ? cardUser.getUsername() : "用户");
+        String extra = objectMapper.createObjectNode().put("userId", cardUser.getId()).toString();
+        return send(roomId, userId, "PROFILE_CARD", displayName, null, null, extra);
     }
 
     public List<ChatMemberVO> readers(Long roomId, Long messageId, Long userId) {
@@ -248,6 +268,9 @@ public class ChatMessageService {
             String title = article != null ? article.getTitle() : content;
             return truncate("[文章] " + (title == null ? "" : title));
         }
+        if ("PROFILE_CARD".equals(msgType)) {
+            return truncate("[名片] " + (content == null ? "" : content));
+        }
         return truncate(content == null ? "" : content);
     }
 
@@ -287,6 +310,7 @@ public class ChatMessageService {
                 }
             }
             case "LOCATION" -> validateLocation(extra);
+            case "PROFILE_CARD" -> validateProfileCard(extra);
             default -> {
                 if (articleId == null) {
                     throw new BusinessException("分享文章不能为空");
@@ -369,6 +393,45 @@ public class ChatMessageService {
         }
     }
 
+    private void validateProfileCard(String extra) {
+        JsonNode node = parseExtra(extra);
+        if (node == null) {
+            throw new BusinessException("名片用户不存在或已禁用");
+        }
+        JsonNode userIdNode = node.get("userId");
+        if (userIdNode == null || !userIdNode.isNumber() || userIdNode.asLong() <= 0) {
+            throw new BusinessException("名片用户不存在或已禁用");
+        }
+        requireCardUser(userIdNode.asLong());
+    }
+
+    /**
+     * 校验名片用户存在且未禁用，供 chat 与外部复用。
+     */
+    public SysUser requireCardUser(Long cardUserId) {
+        if (cardUserId == null || cardUserId <= 0) {
+            throw new BusinessException("名片用户不存在或已禁用");
+        }
+        SysUser user = userMapper.selectById(cardUserId);
+        if (user == null || user.getStatus() == null || user.getStatus() != 1) {
+            throw new BusinessException("名片用户不存在或已禁用");
+        }
+        return user;
+    }
+
+    private Long parseCardUserId(String extra) {
+        JsonNode node = parseExtraQuietly(extra);
+        if (node == null) {
+            return null;
+        }
+        JsonNode userIdNode = node.get("userId");
+        if (userIdNode == null || !userIdNode.isNumber()) {
+            return null;
+        }
+        long id = userIdNode.asLong();
+        return id > 0 ? id : null;
+    }
+
     private String textValue(JsonNode node, String field) {
         if (node == null) {
             return "";
@@ -391,7 +454,8 @@ public class ChatMessageService {
     }
 
     private String normalizeExtra(String msgType, String extra) {
-        if (!Set.of("VOICE", "VIDEO", "LOCATION").contains(msgType) || !StringUtils.hasText(extra)) {
+        if (!Set.of("VOICE", "VIDEO", "LOCATION", "PROFILE_CARD").contains(msgType)
+                || !StringUtils.hasText(extra)) {
             return "";
         }
         JsonNode node = parseExtra(extra);
@@ -456,6 +520,20 @@ public class ChatMessageService {
                 vo.setArticleSummary(article.getSummary());
                 vo.setArticleCover(article.getCover());
                 vo.setArticleSlug(article.getSlug());
+            }
+        }
+        if ("PROFILE_CARD".equals(message.getMsgType())) {
+            Long cardUserId = parseCardUserId(message.getExtra());
+            if (cardUserId != null) {
+                vo.setCardUserId(cardUserId);
+                SysUser cardUser = users != null ? users.get(cardUserId)
+                        : userMapper.selectById(cardUserId);
+                if (cardUser != null) {
+                    vo.setCardNickname(cardUser.getNickname());
+                    vo.setCardUsername(cardUser.getUsername());
+                    vo.setCardAvatar(cardUser.getAvatar());
+                    vo.setCardBio(cardUser.getBio());
+                }
             }
         }
         return vo;

@@ -1,13 +1,14 @@
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="!isModal">
     <Transition name="psc-fade">
       <div
         v-if="open"
         class="psc-overlay"
+        :class="{ 'psc-overlay--inline': !isModal }"
         role="dialog"
         aria-modal="true"
         aria-labelledby="psc-name"
-        @click.self="close"
+        @click.self="isModal && close()"
       >
         <div class="psc-stage">
           <!-- ==================== THE CARD ==================== -->
@@ -171,6 +172,10 @@
               <Download :size="15" aria-hidden="true" />
               <span>{{ exporting ? '生成中…' : '下载图片' }}</span>
             </button>
+            <button type="button" class="psc-btn" @click="openSend">
+              <Send :size="15" aria-hidden="true" />
+              <span>发送给好友</span>
+            </button>
             <button type="button" class="psc-btn" @click="copyLink">
               <Check v-if="copied" :size="15" aria-hidden="true" />
               <Copy v-else :size="15" aria-hidden="true" />
@@ -180,7 +185,7 @@
               <Share2 :size="15" aria-hidden="true" />
               <span>系统分享</span>
             </button>
-            <button type="button" class="psc-btn psc-btn--ghost" @click="close">
+            <button v-if="isModal" type="button" class="psc-btn psc-btn--ghost" @click="close">
               <X :size="15" aria-hidden="true" />
               <span>关闭</span>
             </button>
@@ -190,26 +195,42 @@
       </div>
     </Transition>
   </Teleport>
+
+  <!-- 发送名片弹窗（modal / page 模式都可再次转发给好友） -->
+  <ShareProfileCardDialog :open="sendOpen" :card="sendCard" @close="sendOpen = false" />
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { Check, Copy, Download, Share2, X } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { Check, Copy, Download, Send, Share2, X } from 'lucide-vue-next'
 import { toPng } from 'html-to-image'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useSiteStore } from '@/stores/site'
+import { useAuthStore } from '@/stores/auth'
+import ShareProfileCardDialog from '@/components/profile/ShareProfileCardDialog.vue'
 import type { UserProfileVO } from '@/api/user'
 
-const props = defineProps<{
-  open: boolean
-  profile: UserProfileVO | null
-  profileUrl: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    profile: UserProfileVO | null
+    profileUrl: string
+    mode?: 'modal' | 'page'
+  }>(),
+  {
+    mode: 'modal',
+  },
+)
 
 const emit = defineEmits<{ (e: 'close'): void }>()
 
-useBodyScrollLock(() => props.open)
+const isModal = computed(() => (props.mode || 'modal') === 'modal')
 
+useBodyScrollLock(() => props.open && isModal.value)
+
+const router = useRouter()
+const auth = useAuthStore()
 const site = useSiteStore()
 const cardRef = ref<HTMLDivElement | null>(null)
 const primaryRef = ref<HTMLButtonElement | null>(null)
@@ -218,6 +239,29 @@ const exporting = ref(false)
 const tilting = ref(false)
 const copied = ref(false)
 const exportError = ref('')
+
+/* -------------------- 发送名片弹窗 -------------------- */
+const sendOpen = ref(false)
+const sendCard = computed(() => {
+  const p = props.profile
+  if (!p) return null
+  return {
+    userId: p.id,
+    nickname: p.nickname || p.username,
+    username: p.username,
+    avatar: p.avatar,
+    bio: p.bio,
+  }
+})
+
+function openSend() {
+  if (!auth.isLoggedIn) {
+    void router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
+    return
+  }
+  if (!props.profile) return
+  sendOpen.value = true
+}
 
 const cardYear = new Date().getFullYear()
 /* 纸张微动：极轻微旋转与平移 */
@@ -256,8 +300,14 @@ const siteHomeUrl = computed(() => {
   if (configured) return configured.replace(/\/$/, '')
   return typeof window !== 'undefined' ? window.location.origin : ''
 })
+// 二维码优先指向名片公开页，没有公开地址时回退站点首页
+const qrText = computed(() => {
+  const target = props.profileUrl?.trim()
+  if (target) return target
+  return siteHomeUrl.value
+})
 const qrSrc = computed(
-  () => `/api/v1/qr?size=240&text=${encodeURIComponent(siteHomeUrl.value)}`,
+  () => `/api/v1/qr?size=240&text=${encodeURIComponent(qrText.value)}`,
 )
 
 const canShare = computed(
@@ -309,6 +359,8 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   () => props.open,
   (open) => {
+    // 仅弹层模式接管键盘 / 焦点 / 状态复位，页面模式常驻不接管
+    if (!isModal.value) return
     if (open) {
       window.addEventListener('keydown', onKeydown)
       void nextTick(() => primaryRef.value?.focus())
@@ -317,6 +369,7 @@ watch(
       // 复位状态，避免下次打开残留
       exportError.value = ''
       copied.value = false
+      sendOpen.value = false
       onLeave()
     }
   },
@@ -438,6 +491,21 @@ async function handleDownload() {
   background: rgb(18 15 11 / 0.62);
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
+}
+
+/* 页面模式：嵌在公开名片页中，作为普通占位而非浮层 */
+.psc-overlay--inline {
+  position: static;
+  display: block;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: visible;
+}
+.psc-overlay--inline .psc-stage {
+  width: min(860px, 100%);
+  margin: 0 auto;
 }
 
 .psc-stage {

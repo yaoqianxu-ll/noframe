@@ -84,11 +84,13 @@ import ProfileShareCard from '@/components/profile/ProfileShareCard.vue'
 import { getUserArticles, getUserProfile, type UserProfileVO } from '@/api/user'
 import type { ArticleVO } from '@/api/content'
 import { useAuthStore } from '@/stores/auth'
+import { useSiteStore } from '@/stores/site'
 import { formatDate, formatDateTime } from '@/lib/utils'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const site = useSiteStore()
 const profile = ref<UserProfileVO | null>(null)
 const articles = ref<ArticleVO[]>([])
 const total = ref(0)
@@ -102,9 +104,13 @@ const shareOpen = ref(false)
 
 const userId = computed(() => Number(route.params.id))
 const isSelf = computed(() => !!auth.user && auth.user.id === userId.value)
-const profileUrl = computed(() =>
-  profile.value ? `${window.location.origin}/u/${profile.value.id}` : '',
-)
+// 名片公开页地址：优先站点配置域名，回退当前 origin
+const profileUrl = computed(() => {
+  if (!profile.value) return ''
+  const configured = site.basic?.site_domain?.trim()
+  const base = (configured || window.location.origin).replace(/\/$/, '')
+  return `${base}/card/${profile.value.id}`
+})
 
 function openShare() {
   if (profile.value) shareOpen.value = true

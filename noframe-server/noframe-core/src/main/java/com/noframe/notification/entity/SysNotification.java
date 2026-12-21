@@ -17,7 +17,7 @@ public class SysNotification extends BaseEntity {
 
     private Long userId;
 
-    /** SYSTEM / ANNOUNCEMENT / ARTICLE_REVIEW / ARTICLE_COLLAB / CHAT_INVITE / ARTICLE_SHARE */
+    /** SYSTEM / ANNOUNCEMENT / ARTICLE_REVIEW / ARTICLE_COLLAB / CHAT_INVITE / ARTICLE_SHARE / PROFILE_CARD_SHARE */
     private String type;
 
     private String title;

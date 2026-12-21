@@ -14,7 +14,7 @@ import lombok.Data;
 public class ChatMessageRequest {
 
     @NotBlank(message = "消息类型不能为空")
-    @Pattern(regexp = "TEXT|IMAGE|ARTICLE|VOICE|VIDEO|LOCATION", message = "消息类型不正确")
+    @Pattern(regexp = "TEXT|IMAGE|ARTICLE|PROFILE_CARD|VOICE|VIDEO|LOCATION", message = "消息类型不正确")
     private String msgType;
 
     @Size(max = 2000, message = "消息内容不能超过2000个字符")

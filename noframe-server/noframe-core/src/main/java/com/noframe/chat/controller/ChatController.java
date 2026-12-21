@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
 import com.noframe.article.entity.BlogArticle;
 import com.noframe.chat.dto.ArticleShareRequest;
+import com.noframe.chat.dto.CardShareRequest;
 import com.noframe.chat.dto.ChatInviteRequest;
 import com.noframe.chat.dto.ChatMessageRequest;
 import com.noframe.chat.dto.ChatPrivateRequest;
@@ -22,12 +23,14 @@ import com.noframe.common.exception.BusinessException;
 import com.noframe.common.result.Result;
 import com.noframe.friend.service.FriendService;
 import com.noframe.notification.service.NotificationService;
+import com.noframe.user.entity.SysUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -164,6 +167,37 @@ public class ChatController {
                     "好友向你分享了文章《" + article.getTitle() + "》",
                     "ARTICLE", article.getId(), "/journal/" + article.getSlug());
         }
+        return Result.ok(message);
+    }
+
+    @PostMapping("/share-card")
+    @Operation(summary = "分享个人名片到聊天室 / 私聊")
+    public Result<ChatMessageVO> shareCard(@Valid @RequestBody CardShareRequest request) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser cardUser = messageService.requireCardUser(request.getCardUserId());
+        String cardName = StringUtils.hasText(cardUser.getNickname())
+                ? cardUser.getNickname()
+                : (StringUtils.hasText(cardUser.getUsername()) ? cardUser.getUsername() : "用户");
+        if (request.getRoomId() != null) {
+            ChatMessageVO message = messageService.shareCard(request.getCardUserId(), request.getRoomId(), userId);
+            pushService.pushToRoom(request.getRoomId(), new WsEnvelope("CHAT_MESSAGE", message));
+            return Result.ok(message);
+        }
+        if (request.getUserId() == null) {
+            throw new BusinessException("请选择聊天室或好友");
+        }
+        if (request.getUserId().equals(userId)) {
+            throw new BusinessException("不能分享给自己");
+        }
+        if (!friendService.areFriends(userId, request.getUserId())) {
+            throw new BusinessException("只能分享给好友");
+        }
+        ChatRoomVO room = roomService.createPrivate(userId, request.getUserId());
+        ChatMessageVO message = messageService.shareCard(request.getCardUserId(), room.getId(), userId);
+        pushService.pushToRoom(room.getId(), new WsEnvelope("CHAT_MESSAGE", message));
+        notificationService.create(request.getUserId(), "PROFILE_CARD_SHARE", "名片分享",
+                "好友向你分享了「" + cardName + "」的个人名片",
+                "USER", request.getCardUserId(), "/card/" + request.getCardUserId());
         return Result.ok(message);
     }
 
