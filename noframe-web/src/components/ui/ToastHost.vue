@@ -25,7 +25,7 @@ const toast = useToast()
   position: fixed;
   top: 92px;
   left: 50%;
-  z-index: 200;
+  z-index: 3000;
   display: flex;
   width: min(420px, calc(100vw - 32px));
   transform: translateX(-50%);

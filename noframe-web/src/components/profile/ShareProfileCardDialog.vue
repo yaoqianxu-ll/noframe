@@ -22,7 +22,7 @@
             </div>
           </div>
 
-          <template v-if="card">
+          <template v-if="card && !sent">
             <div class="target-tabs">
               <button type="button" :class="{ active: targetTab === 'rooms' }" @click="switchTab('rooms')">
                 聊天室 <span>{{ rooms.length }}</span>
@@ -85,9 +85,12 @@
 
           <p v-if="sharing" class="sharing-tip">正在发送…</p>
           <p v-if="error" class="error">{{ error }}</p>
-          <div v-if="sent" class="success-banner">
-            <CheckCircle2 :size="16" />
-            <span>{{ sentLabel }}</span>
+          <div v-if="sent" class="success-banner" role="status" aria-live="polite">
+            <CheckCircle2 :size="18" />
+            <div>
+              <strong>发送成功</strong>
+              <span>{{ sentLabel }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -191,9 +194,9 @@ async function send(target: { roomId?: number; userId?: number }, successLabel: 
     await chat.shareCard(props.card.userId, target)
     sent.value = true
     sentLabel.value = successLabel
-    toast.success(successLabel)
+    toast.success(successLabel, 3200)
     emit('sent')
-    window.setTimeout(() => emit('close'), 1100)
+    window.setTimeout(() => emit('close'), 1500)
   } catch (err) {
     const message = (err as Error).message || '发送失败'
     error.value = message
@@ -394,13 +397,30 @@ header button {
 .success-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 14px 22px 0;
-  padding: 10px 12px;
-  border: 1px solid rgb(var(--acid-rgb) / 0.4);
-  background: rgb(var(--acid-rgb) / 0.06);
+  gap: 12px;
+  margin: 18px 22px 8px;
+  padding: 16px 14px;
+  border: 1px solid rgb(var(--acid-rgb) / 0.5);
+  background: rgb(var(--acid-rgb) / 0.08);
   color: rgb(var(--acid-rgb));
   font-size: 12px;
+}
+.success-banner > svg {
+  flex: none;
+}
+.success-banner div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.success-banner strong {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+.success-banner span {
+  color: rgb(var(--paper-rgb) / 0.62);
 }
 .fade-enter-active,
 .fade-leave-active {
