@@ -33,12 +33,12 @@
         <java.version>17</java.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <sa-token.version>1.46.0</sa-token.version>
-        <springdoc.version>2.10.1</springdoc.version>
+        <springdoc.version>2.10.2</springdoc.version>
         <aliyun-oss.version>3.18.5</aliyun-oss.version>
         <easy-es.version>3.0.2</easy-es.version>
         <!-- Easy-Es 3.x 基于 7.17.28 的 Elasticsearch Java Client，覆盖 Spring Boot BOM 默认的 8.x -->
         <elasticsearch-client.version>7.17.28</elasticsearch-client.version>
-        <zxing.version>3.5.3</zxing.version>
+        <zxing.version>3.5.4</zxing.version>
     </properties>
 
     <!-- 公共依赖由父 POM 统一继承，子模块只需声明彼此之间的依赖关系 -->
