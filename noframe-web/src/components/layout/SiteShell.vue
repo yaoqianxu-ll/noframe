@@ -171,27 +171,26 @@ onMounted(async () => {
 .site-shell--film { --film-top: 76px; }
 .site-shell--film.has-announcement { --film-top: 110px; }
 .site-shell--film :deep(.site-header) {
-  --paper-rgb: 242 239 233;
-  --ink-rgb: 11 11 12;
-  --acid-rgb: 200 255 46;
-  background: linear-gradient(to bottom, rgb(9 10 8 / 0.58), rgb(9 10 8 / 0.12) 62%, transparent);
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--ink-rgb) / 0.58),
+    rgb(var(--ink-rgb) / 0.12) 62%,
+    transparent
+  );
   backdrop-filter: none;
   border-bottom-color: transparent;
 }
 .site-shell--film :deep(.site-header.scrolled) {
-  background: rgb(11 11 12 / 0.86);
+  background: rgb(var(--ink-rgb) / 0.86);
   backdrop-filter: blur(18px);
-  border-bottom-color: rgb(242 239 233 / 0.1);
+  border-bottom-color: rgb(var(--paper-rgb) / 0.1);
 }
 .site-shell--film .announcement {
   position: relative;
   z-index: 55;
-  --paper-rgb: 242 239 233;
-  --ink-rgb: 11 11 12;
-  --acid-rgb: 200 255 46;
-  background: transparent;
-  border-bottom-color: transparent;
+  background: rgb(var(--ink-rgb) / 0.48);
+  border-bottom-color: rgb(var(--paper-rgb) / 0.08);
   backdrop-filter: none;
-  text-shadow: 0 1px 10px rgb(0 0 0 / 0.34);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.18);
 }
 </style>

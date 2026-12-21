@@ -425,8 +425,9 @@ onBeforeUnmount(() => {
   z-index: 50;
   border-bottom: 1px solid transparent;
   background: rgb(var(--ink-rgb) / 0.55);
+  color: rgb(var(--paper-rgb));
   backdrop-filter: blur(18px);
-  transition: border-color 0.3s, background 0.3s;
+  transition: border-color 0.3s, background 0.3s, color 0.3s;
 }
 .site-header.scrolled {
   border-bottom-color: rgb(var(--paper-rgb) / 0.1);
@@ -472,6 +473,7 @@ onBeforeUnmount(() => {
   line-height: 1.1;
 }
 .logo-text strong {
+  color: rgb(var(--paper-rgb));
   font-family: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
   letter-spacing: 0.14em;
