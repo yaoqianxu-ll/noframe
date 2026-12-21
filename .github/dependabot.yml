@@ -50,13 +50,16 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
-  # GitHub Actions 的 major 升级通常伴随运行时变化，保留自动提醒但限制数量
+  # GitHub Actions 的 major 升级通常伴随运行时变化，与其它生态一样只自动提 minor / patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /noframe-server
@@ -67,6 +70,8 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # 构建镜像固定 Java 17：maven 新标签会绑定 temurin-27，自动升级会破坏项目基线
+      - dependency-name: "maven"
 
   - package-ecosystem: docker
     directory: /noframe-web
