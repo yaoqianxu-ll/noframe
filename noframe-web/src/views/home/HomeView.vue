@@ -1,199 +1,101 @@
 <template>
   <div>
-    <section class="hero">
-      <div class="hero-bg" aria-hidden="true">
-        <div class="hero-sun" />
-        <Aurora
-          class="hero-layer"
-          :color-stops="auroraStops"
-          :speed="0.35"
-          :height="theme.isDark ? 0.44 : 0.52"
-          :amplitude="0.95"
-          :blend="0.6"
-          :layers="2"
-          :glow="theme.isDark ? 0.5 : 0.64"
-          :brightness="theme.isDark ? 0.95 : 1"
-          :opacity="theme.isDark ? 0.14 : 0.18"
-          :light-mode="!theme.isDark"
-          direction="top"
-          :mouse-interaction="false"
-          :intro="true"
-        />
-        <LightRays
-          class="hero-layer hero-rays"
-          rays-origin="top-center"
-          :rays-color="raysColor"
-          :rays-speed="0.32"
-          :light-spread="theme.isDark ? 0.45 : 0.62"
-          :ray-length="2.2"
-          :ray-density="1.35"
-          :ray-sharpness="theme.isDark ? 0.65 : 0.5"
-          :glow="theme.isDark ? 0.35 : 0.55"
-          :haze="theme.isDark ? 0.08 : 0.02"
-          :atmosphere="theme.isDark ? 0.7 : 0.32"
-          :intensity="theme.isDark ? 0.9 : 0.95"
-          :saturation="theme.isDark ? 0.3 : 0.6"
-          :fade-distance="1.25"
-          :opacity="theme.isDark ? 0.8 : 0.62"
-          :light-mode="!theme.isDark"
-          :follow-mouse="false"
-          :cursor-shadow="false"
-          :click-pulse="false"
-        />
-        <Particles
-          class="hero-layer"
-          :particle-count="theme.isDark ? 200 : 180"
-          :particle-spread="13"
-          :speed="theme.isDark ? 0.05 : 0.055"
-          :particle-colors="particleColors"
-          :particle-base-size="theme.isDark ? 58 : 46"
-          :size-randomness="1.1"
-          :glow="theme.isDark ? 0.6 : 0.25"
-          :twinkle="theme.isDark ? 0.4 : 0.65"
-          :opacity="theme.isDark ? 0.9 : 0.8"
-          :light-mode="!theme.isDark"
-          :move-particles-on-hover="theme.isDark"
-          :connections="false"
-          :click-burst="false"
-          :depth-of-field="theme.isDark ? 0.35 : 0.28"
-          :camera-distance="18"
-          :intro="true"
-        />
-        <div class="hero-rings">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div class="hero-halftone" />
-        <div class="hero-grid" />
-        <div class="hero-vignette" />
-      </div>
-      <div class="container-nf hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow hero-eyebrow">{{ home.eyebrow }}</p>
-          <h1 class="hero-title">
-            <span class="block">{{ home.title }}</span>
-            <span class="block hero-outline">{{ home.titleAccent }}<span class="text-acid">.</span></span>
-          </h1>
-          <p class="hero-desc">{{ home.description }}</p>
-          <p class="hero-focus">
-            <span class="hero-focus-dot" aria-hidden="true" />
-            <span class="hero-focus-label">FOCUS</span>
-            <TextType class="hero-type" :words="home.focusWords" />
-          </p>
-          <div class="hero-actions">
-            <RouterLink
-              v-if="!isExternalHomeLink(home.primaryLink)"
-              :to="home.primaryLink"
-              class="hero-btn hero-btn--acid"
-            >
-              {{ home.primaryLabel }}
-              <ArrowUpRight :size="16" />
-            </RouterLink>
-            <a
-              v-else
-              :href="home.primaryLink"
-              class="hero-btn hero-btn--acid"
-              :target="opensNewTab(home.primaryLink) ? '_blank' : undefined"
-              :rel="opensNewTab(home.primaryLink) ? 'noopener noreferrer' : undefined"
-            >
-              {{ home.primaryLabel }}
-              <ArrowUpRight :size="16" />
-            </a>
-            <RouterLink
-              v-if="!isExternalHomeLink(home.secondaryLink)"
-              :to="home.secondaryLink"
-              class="hero-btn hero-btn--ghost"
-            >
-              {{ home.secondaryLabel }}
-            </RouterLink>
-            <a
-              v-else
-              :href="home.secondaryLink"
-              class="hero-btn hero-btn--ghost"
-              :target="opensNewTab(home.secondaryLink) ? '_blank' : undefined"
-              :rel="opensNewTab(home.secondaryLink) ? 'noopener noreferrer' : undefined"
-            >
-              {{ home.secondaryLabel }}
-            </a>
-          </div>
-          <div class="hero-stats">
-            <div><strong>{{ articleTotal }}</strong><span>篇文章</span></div>
-            <div><strong>{{ projects.length }}</strong><span>个作品</span></div>
-            <div><strong>{{ labs.length }}</strong><span>项实验</span></div>
-          </div>
-        </div>
-
-        <div class="hero-visual">
-          <div class="hero-stage">
-            <span class="stage-float-hint">
-              {{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}
-            </span>
-            <div class="stage-body">
-              <component
-                :is="SpatialScene"
-                v-if="shouldMountScene"
-                :items="sceneItems"
-                :particle-count="home.sceneParticles"
-                :is-dark="theme.isDark"
-                @select="openSceneItem"
-                @unavailable="handleSceneUnavailable"
-              />
-              <HomeSpatialFallback
-                v-else
-                :items="sceneItems"
-                :loading="loading"
-                @select="openSceneItem"
-              />
-            </div>
-          </div>
-
-          <div
-            v-if="banners.length"
-            class="hero-banner"
-            @mouseenter="pauseCarousel"
-            @mouseleave="resumeCarousel"
+    <section class="mh-hero">
+      <video
+        ref="heroVideo"
+        class="mh-media"
+        poster="/videos/hero-astra-poster.jpg"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        aria-hidden="true"
+      >
+        <source src="/videos/hero-astra.webm" type="video/webm" />
+        <source src="/videos/hero-astra.mp4" type="video/mp4" />
+      </video>
+      <span class="mh-shade" aria-hidden="true" />
+      <span class="mh-grain" aria-hidden="true" />
+      <div class="container-nf mh-inner">
+        <p class="mh-kicker">A PERSONAL DIGITAL LABORATORY</p>
+        <h1 class="mh-title">{{ site.siteName }}</h1>
+        <p class="mh-cn">{{ home.description }}</p>
+        <p class="mh-sub">这里没有固定的栏目。文章、作品、实验室和笔记，被放进同一个持续生长的工作台。</p>
+        <div class="mh-actions">
+          <RouterLink
+            v-if="!isExternalHomeLink(home.primaryLink)"
+            :to="home.primaryLink"
+            class="mh-btn"
           >
-            <button
-              type="button"
-              class="hero-banner-main"
-              @click="openBanner(banners[activeBanner])"
-            >
-              <span class="hero-banner-thumb" aria-hidden="true">
-                <picture>
-                  <source
-                    media="(max-width: 768px)"
-                    :srcset="banners[activeBanner].mobileImageUrl || banners[activeBanner].imageUrl"
-                  />
-                  <img :src="banners[activeBanner].imageUrl" alt="" />
-                </picture>
-              </span>
-              <span class="hero-banner-copy">
-                <span class="hero-banner-eyebrow">
-                  FEATURED VISUAL / {{ String(activeBanner + 1).padStart(2, '0') }}
-                </span>
-                <strong>{{ banners[activeBanner].title }}</strong>
-              </span>
-              <ArrowUpRight :size="17" class="hero-banner-arrow" aria-hidden="true" />
-            </button>
-            <div class="hero-banner-indexes" aria-label="切换首页视觉">
-              <button
-                v-for="(banner, index) in banners"
-                :key="banner.id"
-                type="button"
-                :class="{ active: index === activeBanner }"
-                :aria-label="`Banner ${index + 1}`"
-                :aria-current="index === activeBanner ? 'true' : undefined"
-                @click.stop="activeBanner = index"
-              />
-            </div>
-          </div>
+            {{ home.primaryLabel }}
+            <ArrowUpRight :size="15" />
+          </RouterLink>
+          <a
+            v-else
+            :href="home.primaryLink"
+            class="mh-btn"
+            :target="opensNewTab(home.primaryLink) ? '_blank' : undefined"
+            :rel="opensNewTab(home.primaryLink) ? 'noopener noreferrer' : undefined"
+          >
+            {{ home.primaryLabel }}
+            <ArrowUpRight :size="15" />
+          </a>
+          <RouterLink
+            v-if="!isExternalHomeLink(home.secondaryLink)"
+            :to="home.secondaryLink"
+            class="mh-link"
+          >
+            {{ home.secondaryLabel }}
+          </RouterLink>
+          <a
+            v-else
+            :href="home.secondaryLink"
+            class="mh-link"
+            :target="opensNewTab(home.secondaryLink) ? '_blank' : undefined"
+            :rel="opensNewTab(home.secondaryLink) ? 'noopener noreferrer' : undefined"
+          >
+            {{ home.secondaryLabel }}
+          </a>
+          <span class="mh-vol">VOL. {{ currentYear }} / OPEN STUDIO</span>
         </div>
       </div>
 
-      <div class="hero-bottom container-nf">
-        <span class="eyebrow">SCROLL TO EXPLORE ↓</span>
-        <span class="hero-coord">31.23° N / 121.47° E</span>
+      <div class="container-nf mh-bottom">
+        <nav class="mh-chapters" aria-label="快速入口">
+          <RouterLink to="/journal"><i aria-hidden="true" />JOURNAL <b>01</b></RouterLink>
+          <RouterLink to="/works">WORKS <b>02</b></RouterLink>
+          <RouterLink to="/lab">LAB <b>03</b></RouterLink>
+          <RouterLink to="/notes">NOTES <b>04</b></RouterLink>
+        </nav>
+        <span class="mh-hint">MOVE TO EXPLORE <i aria-hidden="true" /></span>
+      </div>
+    </section>
+
+    <section class="mh-field container-nf">
+      <div class="mh-field-head">
+        <div>
+          <p class="eyebrow">CONTENT INDEX</p>
+          <h2 class="mh-field-title">所有东西，被放进同一张图。</h2>
+        </div>
+        <p class="mh-field-hint">{{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}</p>
+      </div>
+      <div class="mh-field-stage">
+        <component
+          :is="SpatialScene"
+          v-if="shouldMountScene"
+          :items="sceneItems"
+          :particle-count="Math.min(home.sceneParticles, 280)"
+          :is-dark="theme.isDark"
+          @select="openSceneItem"
+          @unavailable="handleSceneUnavailable"
+        />
+        <HomeSpatialFallback
+          v-else
+          :items="sceneItems"
+          :loading="loading"
+          @select="openSceneItem"
+        />
       </div>
     </section>
 
@@ -467,10 +369,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin } from 'lucide-vue-next'
-import Aurora from '@/components/bits/vuebits/Aurora.vue'
 import LightRays from '@/components/bits/vuebits/LightRays.vue'
-import Particles from '@/components/bits/vuebits/Particles.vue'
-import TextType from '@/components/bits/TextType.vue'
 import MarqueeStrip from '@/components/bits/MarqueeStrip.vue'
 import HyperspeedCanvas from '@/components/bits/HyperspeedCanvas.vue'
 import { useThemeStore } from '@/stores/theme'
@@ -494,13 +393,10 @@ const site = useSiteStore()
 const theme = useThemeStore()
 const router = useRouter()
 const home = computed(() => resolveHomeConfig(site.config.homepage))
-const auroraStops = computed(() =>
-  theme.isDark ? ['#c8ff2e', '#1fbf9a', '#c8ff2e'] : ['#b8ef3a', '#2dd4bf', '#fde047'],
-)
+const currentYear = new Date().getFullYear()
+const heroVideo = ref<HTMLVideoElement | null>(null)
 const raysColor = computed(() => (theme.isDark ? '#f2ffd8' : '#9ad612'))
-const particleColors = computed(() =>
-  theme.isDark ? ['#c8ff2e', '#e9ffbe'] : ['#5c7a00', '#0f766e', '#b45309'],
-)
+
 
 const loading = ref(true)
 const banners = ref<BannerVO[]>([])
@@ -526,6 +422,7 @@ const sceneFailed = ref(false)
 let webglSupported: boolean | null = null
 let reducedMotionQuery: MediaQueryList | null = null
 let capabilityTimer: ReturnType<typeof setTimeout> | undefined
+let heroObserver: IntersectionObserver | null = null
 let unmounted = false
 
 const sceneItems = computed<SpatialItem[]>(() => {
@@ -688,6 +585,25 @@ onMounted(async () => {
   window.addEventListener('resize', scheduleSceneCapabilityCheck, { passive: true })
   evaluateSceneCapability()
 
+  const video = heroVideo.value
+  if (video) {
+    video.playbackRate = 0.8
+    if (reducedMotionQuery.matches) {
+      video.pause()
+    } else {
+      video.play().catch(() => undefined)
+      heroObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (!heroVideo.value) return
+          if (entry.isIntersecting) heroVideo.value.play().catch(() => undefined)
+          else heroVideo.value.pause()
+        },
+        { threshold: 0.05 },
+      )
+      heroObserver.observe(video)
+    }
+  }
+
   const [bannerData, articleData, projectData, labData, albumData, messageData, seriesData] =
     await Promise.all([
       getBanners('home').catch(() => [] as BannerVO[]),
@@ -715,6 +631,8 @@ onBeforeUnmount(() => {
   unmounted = true
   if (bannerTimer) clearInterval(bannerTimer)
   if (capabilityTimer) clearTimeout(capabilityTimer)
+  heroObserver?.disconnect()
+  heroObserver = null
   reducedMotionQuery?.removeEventListener('change', evaluateSceneCapability)
   window.removeEventListener('resize', scheduleSceneCapabilityCheck)
 })
@@ -2037,5 +1955,187 @@ onBeforeUnmount(() => {
   .hero-banner-arrow {
     transition: none;
   }
+}
+
+/* ==========================================================================
+   Murmur 式视频首屏（新版）
+   ========================================================================== */
+.mh-hero {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--film-top, 76px));
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: #090b09;
+  color: #f5f1e8;
+}
+.mh-media {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  filter: contrast(1.08) saturate(1.24) brightness(0.96);
+}
+.mh-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 70% 74% at 66% 32%, transparent 0%, rgb(6 8 6 / 0.1) 60%, rgb(6 8 6 / 0.48) 100%),
+    linear-gradient(to top, rgb(5 7 5 / 0.64) 0%, rgb(5 7 5 / 0.14) 40%, rgb(5 7 5 / 0.02) 70%, rgb(5 7 5 / 0.28) 100%),
+    linear-gradient(90deg, rgb(5 7 5 / 0.58) 0%, rgb(5 7 5 / 0.18) 34%, transparent 64%);
+}
+.mh-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+}
+.mh-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  padding-top: calc(var(--film-top, 76px) + clamp(48px, 8vh, 96px));
+  padding-bottom: clamp(96px, 16vh, 172px);
+}
+.mh-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  color: rgb(245 241 232 / 0.68);
+}
+.mh-kicker::before {
+  content: '';
+  width: 34px;
+  height: 1px;
+  background: rgb(200 255 46 / 0.8);
+}
+.mh-title {
+  margin: 0;
+  font-family: 'Bodoni Moda', 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  font-weight: 500;
+  font-size: clamp(72px, 13.6vw, 208px);
+  line-height: 0.84;
+  letter-spacing: -0.055em;
+  color: #f7f1e5;
+  text-shadow: 0 4px 30px rgb(0 0 0 / 0.18);
+  text-wrap: balance;
+}
+.mh-cn {
+  margin: 22px 0 0;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  font-weight: 600;
+  font-size: clamp(17px, 1.45vw, 24px);
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  color: rgb(245 241 232 / 0.92);
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.35);
+}
+.mh-sub {
+  margin: 20px 0 0;
+  max-width: 38em;
+  font-size: 13px;
+  line-height: 1.9;
+  color: rgb(245 241 232 / 0.74);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.3);
+}
+.mh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 32px;
+}
+.mh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 17px;
+  border: 1px solid rgb(245 241 232 / 0.38);
+  border-radius: 999px;
+  color: #f5f1e8;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.mh-btn:hover { background: #c8ff2e; border-color: #c8ff2e; color: #0b0e0a; }
+.mh-btn:focus-visible,
+.mh-link:focus-visible,
+.mh-chapters a:focus-visible { outline: 2px solid #c8ff2e; outline-offset: 3px; }
+.mh-link {
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(245 241 232 / 0.4);
+  color: #f5f1e8;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+.mh-link:hover { border-color: #c8ff2e; color: #c8ff2e; }
+.mh-vol { margin-left: 4px; font-size: 10px; letter-spacing: 0.18em; color: rgb(245 241 232 / 0.46); }
+.mh-bottom {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.mh-chapters { display: flex; align-items: center; pointer-events: auto; }
+.mh-chapters a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-left: 1px solid rgb(245 241 232 / 0.2);
+  color: rgb(245 241 232 / 0.6);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+.mh-chapters a:first-child { padding-left: 0; border-left: 0; }
+.mh-chapters a:hover { color: #c8ff2e; }
+.mh-chapters i { width: 3px; height: 3px; border-radius: 50%; background: #c8ff2e; }
+.mh-chapters b { font-weight: 400; color: rgb(245 241 232 / 0.3); }
+.mh-hint { display: inline-flex; align-items: center; gap: 16px; font-size: 10px; letter-spacing: 0.16em; color: rgb(245 241 232 / 0.5); }
+.mh-hint i { position: relative; display: block; width: 44px; height: 1px; overflow: hidden; background: rgb(245 241 232 / 0.3); }
+.mh-hint i::after { content: ''; position: absolute; top: 0; left: 0; width: 14px; height: 1px; background: #c8ff2e; animation: mh-slide 2.4s ease-in-out infinite; }
+@keyframes mh-slide { 0% { transform: translateX(-14px); } 50%, 100% { transform: translateX(44px); } }
+.mh-field { margin-top: clamp(64px, 9vh, 104px); }
+.mh-field-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.mh-field-title { margin: 8px 0 0; font-family: 'Noto Serif SC', 'Songti SC', serif; font-weight: 900; font-size: clamp(30px, 3.8vw, 58px); line-height: 1.08; letter-spacing: -0.03em; }
+.mh-field-hint { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.12em; color: rgb(var(--paper-rgb) / 0.54); white-space: nowrap; }
+.mh-field-stage { position: relative; height: clamp(430px, 62vh, 640px); overflow: hidden; border: 1px solid rgb(var(--paper-rgb) / 0.14); background: rgb(var(--surface-2-rgb) / 0.4); }
+@media (max-width: 900px) {
+  .mh-hero { min-height: 100svh; margin-top: calc(-1 * var(--film-top, 76px)); }
+  .mh-inner { padding-top: calc(var(--film-top, 76px) + 48px); padding-bottom: 110px; }
+  .mh-title { font-size: clamp(58px, 17vw, 128px); }
+  .mh-cn { font-size: 16px; letter-spacing: 0.06em; }
+  .mh-sub { max-width: 30em; font-size: 12px; }
+  .mh-actions { margin-top: 26px; }
+  .mh-bottom { display: none; }
+  .mh-field-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .mh-field-hint { white-space: normal; }
+  .mh-field-stage { height: 480px; }
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .mh-media { transform: none; }
 }
 </style>
