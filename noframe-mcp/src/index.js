@@ -118,17 +118,18 @@ function formatTags(tags) {
 /** 站内内容链接。 */
 function contentLink(type, slug) {
   if (!slug) return null;
+  const encodedSlug = encodeURIComponent(String(slug));
   switch (String(type || "").toUpperCase()) {
     case "ARTICLE":
-      return `${API_BASE}/journal/${slug}`;
+      return `${API_BASE}/journal/${encodedSlug}`;
     case "NOTE":
-      return `${API_BASE}/notes/${slug}`;
+      return `${API_BASE}/notes/${encodedSlug}`;
     case "PROJECT":
-      return `${API_BASE}/works/${slug}`;
+      return `${API_BASE}/works/${encodedSlug}`;
     case "LAB":
-      return `${API_BASE}/lab/${slug}`;
+      return `${API_BASE}/lab/${encodedSlug}`;
     case "SERIES":
-      return `${API_BASE}/series/${slug}`;
+      return `${API_BASE}/series/${encodedSlug}`;
     default:
       return null;
   }
