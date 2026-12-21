@@ -1,21 +1,23 @@
 <template>
   <div>
     <section class="mh-hero">
-      <video
-        ref="heroVideo"
-        class="mh-media"
-        poster="/videos/hero-3d-poster.jpg"
-        autoplay
-        muted
-        loop
-        playsinline
-        preload="metadata"
-        aria-hidden="true"
-      >
-        <source src="/videos/hero-3d.webm" type="video/webm" />
-        <source src="/videos/hero-3d.mp4" type="video/mp4" />
-      </video>
-      <span class="mh-shade" aria-hidden="true" />
+      <div class="mh-scene" aria-hidden="true">
+        <component
+          :is="SpatialScene"
+          v-if="shouldMountScene"
+          :items="sceneItems"
+          :particle-count="Math.min(home.sceneParticles, 280)"
+          :is-dark="theme.isDark"
+          @select="openSceneItem"
+          @unavailable="handleSceneUnavailable"
+        />
+        <HomeSpatialFallback
+          v-else
+          :items="sceneItems"
+          :loading="loading"
+          @select="openSceneItem"
+        />
+      </div>
       <span class="mh-grain" aria-hidden="true" />
       <div class="container-nf mh-inner">
         <p class="mh-kicker">A PERSONAL DIGITAL LABORATORY</p>
@@ -69,33 +71,6 @@
           <RouterLink to="/notes">NOTES <b>04</b></RouterLink>
         </nav>
         <span class="mh-hint">MOVE TO EXPLORE <i aria-hidden="true" /></span>
-      </div>
-    </section>
-
-    <section class="mh-field container-nf">
-      <div class="mh-field-head">
-        <div>
-          <p class="eyebrow">CONTENT INDEX</p>
-          <h2 class="mh-field-title">所有东西，被放进同一张图。</h2>
-        </div>
-        <p class="mh-field-hint">{{ shouldMountScene ? home.sceneHint : '内容索引 · 点击直达' }}</p>
-      </div>
-      <div class="mh-field-stage">
-        <component
-          :is="SpatialScene"
-          v-if="shouldMountScene"
-          :items="sceneItems"
-          :particle-count="Math.min(home.sceneParticles, 280)"
-          :is-dark="theme.isDark"
-          @select="openSceneItem"
-          @unavailable="handleSceneUnavailable"
-        />
-        <HomeSpatialFallback
-          v-else
-          :items="sceneItems"
-          :loading="loading"
-          @select="openSceneItem"
-        />
       </div>
     </section>
 
@@ -394,7 +369,6 @@ const theme = useThemeStore()
 const router = useRouter()
 const home = computed(() => resolveHomeConfig(site.config.homepage))
 const currentYear = new Date().getFullYear()
-const heroVideo = ref<HTMLVideoElement | null>(null)
 const raysColor = computed(() => (theme.isDark ? '#f2ffd8' : '#9ad612'))
 
 
@@ -422,7 +396,6 @@ const sceneFailed = ref(false)
 let webglSupported: boolean | null = null
 let reducedMotionQuery: MediaQueryList | null = null
 let capabilityTimer: ReturnType<typeof setTimeout> | undefined
-let heroObserver: IntersectionObserver | null = null
 let unmounted = false
 
 const sceneItems = computed<SpatialItem[]>(() => {
@@ -585,25 +558,6 @@ onMounted(async () => {
   window.addEventListener('resize', scheduleSceneCapabilityCheck, { passive: true })
   evaluateSceneCapability()
 
-  const video = heroVideo.value
-  if (video) {
-    video.playbackRate = 0.8
-    if (reducedMotionQuery.matches) {
-      video.pause()
-    } else {
-      video.play().catch(() => undefined)
-      heroObserver = new IntersectionObserver(
-        ([entry]) => {
-          if (!heroVideo.value) return
-          if (entry.isIntersecting) heroVideo.value.play().catch(() => undefined)
-          else heroVideo.value.pause()
-        },
-        { threshold: 0.05 },
-      )
-      heroObserver.observe(video)
-    }
-  }
-
   const [bannerData, articleData, projectData, labData, albumData, messageData, seriesData] =
     await Promise.all([
       getBanners('home').catch(() => [] as BannerVO[]),
@@ -631,8 +585,6 @@ onBeforeUnmount(() => {
   unmounted = true
   if (bannerTimer) clearInterval(bannerTimer)
   if (capabilityTimer) clearTimeout(capabilityTimer)
-  heroObserver?.disconnect()
-  heroObserver = null
   reducedMotionQuery?.removeEventListener('change', evaluateSceneCapability)
   window.removeEventListener('resize', scheduleSceneCapabilityCheck)
 })
@@ -1972,6 +1924,16 @@ onBeforeUnmount(() => {
   background: #090b09;
   color: #f5f1e8;
 }
+.mh-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  transform: translateX(12%) scale(0.72);
+  transform-origin: center center;
+}
+.mh-scene :deep(.field-index) { display: none; }
+.mh-scene :deep(.spatial-scene) { background: transparent; }
 .mh-media {
   position: absolute;
   inset: 0;
@@ -2003,6 +1965,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 3;
   width: 100%;
+  pointer-events: none;
   padding-top: calc(var(--film-top, 76px) + clamp(48px, 8vh, 96px));
   padding-bottom: clamp(96px, 16vh, 172px);
 }
@@ -2052,6 +2015,7 @@ onBeforeUnmount(() => {
 }
 .mh-actions {
   display: flex;
+  pointer-events: auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 24px;
@@ -2125,6 +2089,15 @@ onBeforeUnmount(() => {
 @media (max-width: 900px) {
   .mh-hero { min-height: 100svh; margin-top: calc(-1 * var(--film-top, 76px)); }
   .mh-inner { padding-top: calc(var(--film-top, 76px) + 48px); padding-bottom: 110px; }
+  .mh-scene { transform: scale(0.55) translateY(-14%); opacity: 0.9; }
+  .mh-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent 0%, rgb(5 7 5 / 0.06) 24%, rgb(5 7 5 / 0.52) 48%, rgb(5 7 5 / 0.7) 72%, rgb(5 7 5 / 0.4) 100%);
+  }
   .mh-title { font-size: clamp(58px, 17vw, 128px); }
   .mh-cn { font-size: 16px; letter-spacing: 0.06em; }
   .mh-sub { max-width: 30em; font-size: 12px; }
