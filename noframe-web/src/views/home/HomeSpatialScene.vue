@@ -621,7 +621,7 @@ function resizeScene() {
   width = Math.max(1, Math.round(rect.width))
   height = Math.max(1, Math.round(rect.height))
   const mobile = window.innerWidth < 720
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.75))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5))
   renderer.setSize(width, height, false)
   camera.aspect = width / height
   const halfFov = THREE.MathUtils.degToRad(camera.fov / 2)
@@ -631,6 +631,14 @@ function resizeScene() {
 
 function updateScrollProgress() {
   if (!rootRef.value) return
+  const travelHost = rootRef.value.closest('[data-scene-travel]') as HTMLElement | null
+  if (travelHost) {
+    // 外层是 pinned 滚动舞台时，用整段舞台的行程驱动 3D 世界的旋转与推近
+    const rect = travelHost.getBoundingClientRect()
+    const travel = Math.max(1, rect.height - rootRef.value.clientHeight)
+    scrollTarget = Math.min(1, Math.max(0, -rect.top / travel))
+    return
+  }
   const rect = rootRef.value.getBoundingClientRect()
   const travel = Math.max(rect.height, window.innerHeight)
   scrollTarget = Math.min(1, Math.max(0, -rect.top / travel))
