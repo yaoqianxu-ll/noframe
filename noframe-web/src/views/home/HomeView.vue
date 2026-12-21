@@ -4,7 +4,7 @@
       <video
         ref="heroVideo"
         class="mh-media"
-        poster="/videos/hero-astra-poster.jpg"
+        poster="/videos/hero-3d-poster.jpg"
         autoplay
         muted
         loop
@@ -12,8 +12,8 @@
         preload="metadata"
         aria-hidden="true"
       >
-        <source src="/videos/hero-astra.webm" type="video/webm" />
-        <source src="/videos/hero-astra.mp4" type="video/mp4" />
+        <source src="/videos/hero-3d.webm" type="video/webm" />
+        <source src="/videos/hero-3d.mp4" type="video/mp4" />
       </video>
       <span class="mh-shade" aria-hidden="true" />
       <span class="mh-grain" aria-hidden="true" />
@@ -1980,16 +1980,16 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: cover;
   object-position: center 55%;
-  filter: contrast(1.08) saturate(1.24) brightness(0.96);
+  filter: brightness(0.82) saturate(1.0) contrast(1.04);
 }
 .mh-shade {
   position: absolute;
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(ellipse 70% 74% at 66% 32%, transparent 0%, rgb(6 8 6 / 0.1) 60%, rgb(6 8 6 / 0.48) 100%),
-    linear-gradient(to top, rgb(5 7 5 / 0.64) 0%, rgb(5 7 5 / 0.14) 40%, rgb(5 7 5 / 0.02) 70%, rgb(5 7 5 / 0.28) 100%),
-    linear-gradient(90deg, rgb(5 7 5 / 0.58) 0%, rgb(5 7 5 / 0.18) 34%, transparent 64%);
+    radial-gradient(ellipse 65% 70% at 70% 35%, transparent 0%, rgb(6 8 6 / 0.22) 55%, rgb(6 8 6 / 0.72) 100%),
+    linear-gradient(to top, rgb(5 7 5 / 0.72) 0%, rgb(5 7 5 / 0.16) 40%, rgb(5 7 5 / 0.05) 70%, rgb(5 7 5 / 0.3) 100%),
+    linear-gradient(90deg, rgb(5 7 5 / 0.82) 0%, rgb(5 7 5 / 0.55) 28%, rgb(5 7 5 / 0.12) 56%, transparent 72%);
 }
 .mh-grain {
   position: absolute;
@@ -2029,7 +2029,7 @@ onBeforeUnmount(() => {
   line-height: 0.84;
   letter-spacing: -0.055em;
   color: #f7f1e5;
-  text-shadow: 0 4px 30px rgb(0 0 0 / 0.18);
+  text-shadow: 0 6px 36px rgb(0 0 0 / 0.55);
   text-wrap: balance;
 }
 .mh-cn {
