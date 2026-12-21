@@ -1929,7 +1929,7 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  transform: translateX(12%) scale(0.72);
+  transform: translateX(20%) scale(0.72);
   transform-origin: center center;
 }
 .mh-scene :deep(.field-index) { display: none; }
@@ -1988,7 +1988,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: 'Bodoni Moda', 'Noto Serif SC', 'Songti SC', 'STSong', serif;
   font-weight: 500;
-  font-size: clamp(72px, 13.6vw, 208px);
+  font-size: clamp(64px, 11.8vw, 180px);
   line-height: 0.84;
   letter-spacing: -0.055em;
   color: #f7f1e5;
