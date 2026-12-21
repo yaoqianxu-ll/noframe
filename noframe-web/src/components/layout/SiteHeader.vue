@@ -137,7 +137,7 @@
           title="记录一条灵感"
           @click="openInspirationCapture"
         >
-          <img src="/inspiration-icon.gif" alt="" width="30" height="30" />
+          <img src="/inspiration-icon.gif" alt="" width="32" height="32" />
         </button>
         <Teleport to="body">
           <Transition name="chat-toast">
@@ -714,21 +714,24 @@ onBeforeUnmount(() => {
 }
 .inspiration-entry img {
   display: block;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgb(var(--paper-rgb) / 0.06);
   box-shadow:
-    0 0 0 1px rgb(var(--acid-rgb) / 0.16),
-    0 4px 12px rgb(0 0 0 / 0.28);
+    inset 0 0 0 1px rgb(var(--paper-rgb) / 0.14),
+    0 2px 10px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
   transition: box-shadow 0.22s, transform 0.22s;
 }
 .inspiration-entry:hover img,
 .inspiration-entry:focus-visible img {
   transform: translateY(-1px) scale(1.06);
   box-shadow:
-    0 0 0 1px rgb(var(--acid-rgb) / 0.55),
+    inset 0 0 0 1px rgb(var(--acid-rgb) / 0.55),
     0 0 18px rgb(var(--acid-rgb) / 0.28),
-    0 5px 14px rgb(0 0 0 / 0.3);
+    0 5px 14px rgb(0 0 0 / 0.22);
 }
 .inspiration-entry:active {
   transform: scale(0.94);
