@@ -1929,7 +1929,7 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  transform: translateX(20%) scale(0.72);
+  transform: translateX(28%) scale(0.72);
   transform-origin: center center;
 }
 .mh-scene :deep(.field-index) { display: none; }
