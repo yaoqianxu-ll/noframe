@@ -319,6 +319,7 @@ import { useSeo } from '@/composables/useSeo'
 import { formatDate, formatDuration, formatNumber } from '@/lib/utils'
 import { renderMermaidBlocks } from '@/utils/mermaid'
 import { getOfflineItem } from '@/utils/offline'
+import { readingMinutes } from '@/utils/readingTime'
 import { applyResponsiveImage, enhanceResponsiveImages } from '@/lib/imageOptimization'
 
 const route = useRoute()
@@ -405,10 +406,7 @@ function openShare() {
   shareOpen.value = true
 }
 
-const readingTime = computed(() => {
-  const length = article.value?.content?.length ?? 0
-  return Math.max(1, Math.ceil(length / 420))
-})
+const readingTime = computed(() => readingMinutes(article.value?.content ?? ''))
 
 useSeo(() => {
   const data = article.value
