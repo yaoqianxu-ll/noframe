@@ -20,6 +20,9 @@ app.mount('#app')
 // 注册 Service Worker，用于 PWA Web Push
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      // 每次打开都主动检查一次 SW 更新，发版后不需要用户强刷
+      .then((registration) => registration.update().catch(() => undefined))
+      .catch(() => undefined)
   })
 }

@@ -1,8 +1,11 @@
 /* NOFRAME Service Worker：PWA 离线缓存 + Web Push + 分享目标 */
-const SHELL_CACHE = 'noframe-shell-v3'
-const STATIC_CACHE = 'noframe-static-v3'
-const PAGE_CACHE = 'noframe-pages-v3'
-const SITE_CONFIG_CACHE = 'noframe-site-config-v3'
+// 缓存版本号：改动缓存策略时改这里（v3 → v4…），旧页面里的 SW 更新后会清掉所有旧缓存，
+// 否则用户会一直看到旧逻辑，只有强刷（会绕过 SW）才正常。
+const CACHE_VERSION = 'v4'
+const SHELL_CACHE = `noframe-shell-${CACHE_VERSION}`
+const STATIC_CACHE = `noframe-static-${CACHE_VERSION}`
+const PAGE_CACHE = `noframe-pages-${CACHE_VERSION}`
+const SITE_CONFIG_CACHE = `noframe-site-config-${CACHE_VERSION}`
 const SHARE_CACHE = 'noframe-share-v1'
 const CACHE_NAMES = [SHELL_CACHE, STATIC_CACHE, PAGE_CACHE, SITE_CONFIG_CACHE, SHARE_CACHE]
 
@@ -22,9 +25,11 @@ const PRECACHE_URLS = [
   '/icon-512.png',
 ]
 
-// 仅缓存公开、非个性化的站点配置接口；聊天、通知、鉴权与后台接口永不缓存
+// 只缓存「站点外观」类公开配置，用于离线兜底；文案、导航、页脚都是后台随时会改的内容，
+// 一律实时取网络，避免线上题字改了但访客一直看到旧版。
+// 聊天、通知、鉴权、内容与后台接口永不缓存。
 const SITE_CONFIG_PATHS = [
-  /^\/api\/v1\/site\/(config|footer|nav-menus|banners)$/,
+  /^\/api\/v1\/site\/(image-config)$/,
 ]
 
 const OFFLINE_HTML = `<!doctype html>
@@ -50,6 +55,8 @@ self.addEventListener('activate', (event) => {
 })
 
 async function handleNavigation(request) {
+  // 页面本身一律网络优先、缓存只作离线兜底；每次成功都覆盖旧缓存，
+  // 这样发版后普通刷新（哪怕带的是旧 URL）也能拿到最新的 index.html 引用的新资源。
   const cache = await caches.open(PAGE_CACHE)
   try {
     const response = await fetch(request)
@@ -71,17 +78,34 @@ async function handleNavigation(request) {
   }
 }
 
-async function cacheFirst(request) {
+// 静态资源优先用缓存在线，但每次都向服务器校验（ETag / Last-Modified）：
+// 内容没变返回 304（不重新下载），内容变了立刻换成新文件。
+// 原来的纯「缓存优先」会让改过的图片、脚本一直卡在旧版本。
+async function cacheFirstRevalidate(request, event) {
   const cache = await caches.open(STATIC_CACHE)
   const cached = await cache.match(request)
-  if (cached) {
-    return cached
+  if (!cached) {
+    const response = await fetch(request)
+    if (response.ok) {
+      cache.put(request, response.clone()).catch(() => undefined)
+    }
+    return response
   }
-  const response = await fetch(request)
-  if (response.ok) {
-    cache.put(request, response.clone()).catch(() => undefined)
+  const revalidate = fetch(request)
+    .then((response) => {
+      if (response.status === 304) return cached
+      if (response.ok) {
+        cache.put(request, response.clone()).catch(() => undefined)
+        return response
+      }
+      return cached
+    })
+    .catch(() => cached)
+  // 先把缓存版本还给页面（快），校验结果在后台落库；极端情况下给 waitUntil 兜住生命周期
+  if (event && typeof event.waitUntil === 'function') {
+    event.waitUntil(revalidate.then(() => undefined))
   }
-  return response
+  return cached
 }
 
 async function networkFirstApi(request) {
@@ -177,7 +201,7 @@ self.addEventListener('fetch', (event) => {
   const isStaticAsset = url.pathname.startsWith('/assets/')
     || ['script', 'style', 'font', 'image'].includes(request.destination)
   if (!isDevAsset && isStaticAsset) {
-    event.respondWith(cacheFirst(request))
+    event.respondWith(cacheFirstRevalidate(request, event))
   }
 })
 
