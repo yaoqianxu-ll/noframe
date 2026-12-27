@@ -36,7 +36,7 @@ import java.nio.file.Path;
 @RestController
 @RequestMapping("/api/v1/admin/backups")
 @RequiredArgsConstructor
-@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)
+@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN", "READONLY"}, mode = SaMode.OR)
 @Tag(name = "后台-数据备份")
 public class AdminBackupController {
 

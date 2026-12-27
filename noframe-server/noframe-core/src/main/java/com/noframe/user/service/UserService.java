@@ -71,7 +71,7 @@ public class UserService {
             throw new BusinessException("不能修改自己的账号状态");
         }
         List<String> targetRoles = roleMapper.selectByUserId(id).stream().map(SysRole::getCode).toList();
-        if ((targetRoles.contains("ADMIN") || targetRoles.contains("SUPER_ADMIN"))
+        if ((targetRoles.contains("ADMIN") || targetRoles.contains("SUPER_ADMIN") || targetRoles.contains("READONLY"))
                 && !StpUtil.hasRole("SUPER_ADMIN")) {
             throw new BusinessException(ResultCode.FORBIDDEN, "只有超级管理员可以操作管理员账号");
         }

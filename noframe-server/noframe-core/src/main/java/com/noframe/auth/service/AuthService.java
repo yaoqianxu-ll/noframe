@@ -118,7 +118,7 @@ public class AuthService {
         }
         boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
                 .map(SysRole::getCode)
-                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code) || "READONLY".equals(code));
         if (!isAdmin) {
             saveLoginLog(user.getId(), request.getUsername(), ip, userAgent, "ADMIN", false, "无后台权限");
             throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
@@ -142,7 +142,7 @@ public class AuthService {
         SysUser user = twoFactorService.verifyLoginChallenge(request.getChallengeToken(), request.getCode());
         boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
                 .map(SysRole::getCode)
-                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code) || "READONLY".equals(code));
         if (!isAdmin) {
             saveLoginLog(user.getId(), user.getUsername(), ip, userAgent, "ADMIN_2FA", false, "无后台权限");
             throw new BusinessException(ResultCode.FORBIDDEN, "该账号没有后台登录权限");
@@ -164,7 +164,7 @@ public class AuthService {
         SysUser user = twoFactorService.recoverLogin(request.getChallengeToken(), request.getCode());
         boolean isAdmin = roleMapper.selectByUserId(user.getId()).stream()
                 .map(SysRole::getCode)
-                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code));
+                .anyMatch(code -> "ADMIN".equals(code) || "SUPER_ADMIN".equals(code) || "READONLY".equals(code));
         if (!isAdmin) {
             saveLoginLog(user.getId(), user.getUsername(), ip, userAgent,
                     "ADMIN_2FA_RECOVER", false, "无后台权限");

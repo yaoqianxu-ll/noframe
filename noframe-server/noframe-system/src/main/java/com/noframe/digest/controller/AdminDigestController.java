@@ -37,7 +37,7 @@ import java.time.LocalDate;
 @RequestMapping("/api/v1/admin/digests")
 @RequiredArgsConstructor
 @Validated
-@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)
+@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN", "READONLY"}, mode = SaMode.OR)
 @Tag(name = "后台-站长日报")
 public class AdminDigestController {
 

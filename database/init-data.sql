@@ -17,7 +17,8 @@ SET NAMES utf8mb4;
 INSERT INTO `sys_role` (`id`, `code`, `name`, `description`) VALUES
     (1, 'USER', '普通用户', '浏览内容、评论、点赞、收藏'),
     (2, 'ADMIN', '管理员', '管理内容、Banner、评论、文件与统计'),
-    (3, 'SUPER_ADMIN', '超级管理员', '拥有全部系统权限，可管理管理员账号');
+    (3, 'SUPER_ADMIN', '超级管理员', '拥有全部系统权限，可管理管理员账号'),
+    (4, 'READONLY', '只读管理员', '仅可查看管理后台，不能修改任何数据');
 
 INSERT INTO `sys_permission` (`id`, `code`, `name`, `description`) VALUES
     (1, 'article:manage', '文章管理', '新增、编辑、删除文章'),

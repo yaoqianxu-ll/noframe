@@ -30,6 +30,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor()).addPathPatterns("/**");
+        registry.addInterceptor(new ReadOnlyGuardInterceptor()).addPathPatterns("/api/v1/admin/**");
     }
 
     @Override

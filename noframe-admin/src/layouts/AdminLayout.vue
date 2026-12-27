@@ -108,6 +108,7 @@
                 {{ userInitial }}
               </n-avatar>
               <span class="user-name">{{ userNickname }}</span>
+              <n-tag v-if="auth.isReadOnly" size="small" type="warning" :bordered="false">只读</n-tag>
             </div>
           </n-dropdown>
         </div>

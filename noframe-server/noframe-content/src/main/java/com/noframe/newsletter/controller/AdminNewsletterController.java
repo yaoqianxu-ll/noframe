@@ -35,7 +35,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/admin/newsletter")
 @RequiredArgsConstructor
 @Validated
-@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)
+@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN", "READONLY"}, mode = SaMode.OR)
 @Tag(name = "后台-Newsletter")
 public class AdminNewsletterController {
 

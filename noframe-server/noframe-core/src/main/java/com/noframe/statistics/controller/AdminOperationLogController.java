@@ -30,7 +30,7 @@ import java.util.List;
 @RequestMapping("/api/v1/admin/operation-logs")
 @RequiredArgsConstructor
 @Validated
-@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)
+@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN", "READONLY"}, mode = SaMode.OR)
 @Tag(name = "后台-操作日志")
 public class AdminOperationLogController {
 

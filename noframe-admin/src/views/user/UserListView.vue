@@ -106,6 +106,7 @@ const roleOptions = [
   { label: '普通用户 USER', value: 'USER' },
   { label: '管理员 ADMIN', value: 'ADMIN' },
   { label: '超级管理员 SUPER_ADMIN', value: 'SUPER_ADMIN' },
+  { label: '只读管理员 READONLY', value: 'READONLY' },
 ]
 
 async function load(page?: number) {
@@ -208,7 +209,7 @@ const columns: DataTableColumns<UserVO> = [
         (row.roles || []).map((role) =>
           h(NTag, {
             size: 'small',
-            type: role === 'SUPER_ADMIN' ? 'error' : role === 'ADMIN' ? 'warning' : 'default',
+            type: role === 'SUPER_ADMIN' ? 'error' : role === 'ADMIN' ? 'warning' : role === 'READONLY' ? 'info' : 'default',
             bordered: false,
           }, { default: () => role }),
         ),

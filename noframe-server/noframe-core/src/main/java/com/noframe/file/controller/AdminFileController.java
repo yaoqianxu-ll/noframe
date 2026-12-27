@@ -37,7 +37,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/admin/files")
 @RequiredArgsConstructor
 @Validated
-@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN"}, mode = SaMode.OR)
+@SaCheckRole(value = {"ADMIN", "SUPER_ADMIN", "READONLY"}, mode = SaMode.OR)
 @Tag(name = "后台-文件管理")
 public class AdminFileController {
 

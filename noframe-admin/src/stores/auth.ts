@@ -22,6 +22,10 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
 
   const isLoggedIn = computed(() => !!token.value)
   const isSuperAdmin = computed(() => user.value?.roles?.includes('SUPER_ADMIN') ?? false)
+  const isReadOnly = computed(() => {
+    const roles = user.value?.roles || []
+    return roles.includes('READONLY') && !roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN')
+  })
   const displayName = computed(() => user.value?.nickname || user.value?.email || '管理员')
 
   function setSession(data: LoginVO) {
@@ -40,7 +44,7 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
 
   function applyLogin(data: LoginVO) {
     const roles = data.user?.roles || []
-    if (!roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN')) {
+    if (!roles.includes('ADMIN') && !roles.includes('SUPER_ADMIN') && !roles.includes('READONLY')) {
       throw new Error('该账号没有后台访问权限')
     }
     setSession(data)
@@ -111,6 +115,7 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     loading,
     isLoggedIn,
     isSuperAdmin,
+    isReadOnly,
     displayName,
     setSession,
     clearSession,
