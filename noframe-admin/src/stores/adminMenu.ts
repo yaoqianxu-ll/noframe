@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getAdminMenuTree, type AdminMenuVO } from '@/api/adminMenus'
+import { useAdminAuthStore } from './auth'
 
 /**
  * 侧边栏兜底菜单：接口异常时仍可访问常用页面。
@@ -100,12 +101,40 @@ const FALLBACK: AdminMenuVO[] = [
   },
 ]
 
+/** 只读账号不可访问的后台路由（与后端 ReadOnlyGuardInterceptor 白名单配套）。 */
+export const READONLY_HIDDEN_ROUTES = new Set([
+  'users',
+  'nav-menus',
+  'admin-menus',
+  'site-config',
+  'logs',
+  'backup',
+  'proxy',
+  'agent-audits',
+])
+
+function filterForReadOnly(nodes: AdminMenuVO[]): AdminMenuVO[] {
+  const result: AdminMenuVO[] = []
+  for (const node of nodes) {
+    if (node.routeName && READONLY_HIDDEN_ROUTES.has(node.routeName)) continue
+    const children = node.children ? filterForReadOnly(node.children) : []
+    if (node.routeName || children.length) {
+      result.push({ ...node, children })
+    }
+  }
+  return result
+}
+
 export const useAdminMenuStore = defineStore('admin-menu', () => {
+  const auth = useAdminAuthStore()
   const tree = ref<AdminMenuVO[]>([])
   const loaded = ref(false)
   const loading = ref(false)
 
-  const menuTree = computed(() => (tree.value.length ? tree.value : FALLBACK))
+  const menuTree = computed(() => {
+    const base = tree.value.length ? tree.value : FALLBACK
+    return auth.isReadOnly ? filterForReadOnly(base) : base
+  })
 
   async function load(force = false) {
     if (loaded.value && !force) return

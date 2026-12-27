@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAdminAuthStore } from '@/stores/auth'
+import { READONLY_HIDDEN_ROUTES } from '@/stores/adminMenu'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -57,6 +59,12 @@ router.beforeEach((to) => {
   const token = localStorage.getItem('noframe_admin_token')
   if (!to.meta.public && !token) {
     return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (token && !to.meta.public) {
+    const auth = useAdminAuthStore()
+    if (auth.isReadOnly && typeof to.name === 'string' && READONLY_HIDDEN_ROUTES.has(to.name)) {
+      return { name: 'dashboard' }
+    }
   }
   return true
 })
