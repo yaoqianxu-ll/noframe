@@ -92,7 +92,7 @@ docker compose -f deploy/docker-compose.dev.yml up -d
   - 管理端静态：`/opt/noframe/admin/dist`（容器 `noframe-admin`，127.0.0.1:5001）
   - 前台静态：`/opt/noframe/web/dist`（容器 `noframe-web`，5000）
   - 数据库/Redis/RabbitMQ 均在 compose 内；Flyway 随服务启动自动迁移。
-- 域名：前台 `https://noframe.bikeshare.online`，后台 `https://nofadmin.bikeshare.online`（1Panel OpenResty 反代：`/api/`→8089、`/ws/`→8090、`/`→5001）。
+- 域名：前台 `https://forsomething.cv`，后台 `https://admin.forsomething.cv`。
 - 部署步骤：
   1. 本地构建：`mvn -q test` → `mvn -q -DskipTests package`；`noframe-admin`、`noframe-web` 各自 `npm run build`。
   2. 远端备份：`mkdir -p /opt/noframe/.deploy/<YYYYMMDD-说明>`；`cp app/app.jar .../app.jar.bak`；`tar czf .../admin-dist-backup.tar.gz -C admin dist`、`web-dist-backup.tar.gz` 同理。

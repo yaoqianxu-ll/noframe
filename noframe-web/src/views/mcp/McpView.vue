@@ -129,7 +129,7 @@
       <div class="mcp-options">
         <div class="mcp-option-head">
           <code>NOFRAME_API_BASE</code>
-          <span>可选 · 默认 https://noframe.bikeshare.online</span>
+          <span>可选 · 默认 https://forsomething.cv</span>
         </div>
         <p>
           想在本地后端上调试？只要把 <code>env</code> 里的 <code>NOFRAME_API_BASE</code>

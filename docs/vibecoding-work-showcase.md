@@ -8,7 +8,7 @@
 | --- | --- |
 | 作品类型 | 个人数字实验室 / 全栈 Web 应用 |
 | 当前状态 | 已上线 |
-| 在线体验 | <https://noframe.bikeshare.online> |
+| 在线体验 | <https://forsomething.cv> |
 | 管理后台 | <https://nofadmin.bikeshare.online> |
 | 开源仓库 | <https://github.com/yaoqianxu-ll/noframe> |
 | 技术栈 | Vue 3 · TypeScript · Spring Boot 3 · MySQL 8 · Redis · RabbitMQ · Elasticsearch |
@@ -31,7 +31,7 @@
 
 ### 1. 访客：浏览与互动
 
-1. 打开 <https://noframe.bikeshare.online>，首页可以直接进入文章（Journal）、作品（Works）、实验室（Lab）与笔记（Notes）。
+1. 打开 <https://forsomething.cv>，首页可以直接进入文章（Journal）、作品（Works）、实验室（Lab）与笔记（Notes）。
 2. 顶部搜索框支持全站检索，可以按文章、笔记、作品筛选结果。
 3. 阅读文章时支持目录定位、阅读进度、代码复制与行高亮；登录后可以评论、点赞、收藏。
 4. 登录方式：邮箱验证码注册 / 登录，也支持 GitHub、Gitee 第三方登录。
@@ -192,7 +192,7 @@ flowchart TB
 | 封面 | 上传 `docs/images/home-dark.jpg` 或首页截图 |
 | 技术栈 | Vue 3、TypeScript、Spring Boot 3、MySQL、Redis、RabbitMQ、Elasticsearch |
 | GitHub 地址 | <https://github.com/yaoqianxu-ll/noframe> |
-| 演示地址 | <https://noframe.bikeshare.online> |
+| 演示地址 | <https://forsomething.cv> |
 | 项目介绍 | 直接粘贴以上正文（Markdown） |
 
 ---

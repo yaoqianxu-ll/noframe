@@ -52,7 +52,7 @@ NOFRAME 是一套面向个人开发者的数字内容平台：博客前台、创
 
 ## 在线站点
 
-- 博客前台：https://noframe.bikeshare.online
+- 博客前台：https://forsomething.cv
 - 管理后台：https://nofadmin.bikeshare.online
 
 ## 为什么是 NOFRAME
@@ -244,7 +244,7 @@ cd noframe-admin && npm install && npm run dev   # http://localhost:5174
 cd noframe-mcp && npm install && npm start
 ```
 
-默认连接 `https://noframe.bikeshare.online`，可通过 `NOFRAME_API_BASE` 指向本地或其他站点。Claude Desktop / Alma 的配置示例见 [noframe-mcp/README.md](noframe-mcp/README.md)。
+默认连接 `https://forsomething.cv`，可通过 `NOFRAME_API_BASE` 指向本地或其他站点。Claude Desktop / Alma 的配置示例见 [noframe-mcp/README.md](noframe-mcp/README.md)。
 
 ### 默认账号
 

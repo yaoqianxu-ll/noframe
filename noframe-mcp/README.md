@@ -41,7 +41,7 @@ npm start
 
 | 变量 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `NOFRAME_API_BASE` | 否 | `https://noframe.bikeshare.online` | NOFRAME 后端 API 基地址（会自动去掉末尾的 `/`） |
+| `NOFRAME_API_BASE` | 否 | `https://forsomething.cv` | NOFRAME 后端 API 基地址（会自动去掉末尾的 `/`） |
 
 例如指向本地后端调试：
 
@@ -69,7 +69,7 @@ stdio 方式。最省事的是用 `npx -y noframe-mcp`；也可以本机全局�
       "command": "npx",
       "args": ["-y", "noframe-mcp"],
       "env": {
-        "NOFRAME_API_BASE": "https://noframe.bikeshare.online"
+        "NOFRAME_API_BASE": "https://forsomething.cv"
       }
     }
   }
@@ -89,7 +89,7 @@ stdio 方式。最省事的是用 `npx -y noframe-mcp`；也可以本机全局�
       "command": "node",
       "args": ["/absolute/path/to/noframe-mcp/src/index.js"],
       "env": {
-        "NOFRAME_API_BASE": "https://noframe.bikeshare.online"
+        "NOFRAME_API_BASE": "https://forsomething.cv"
       }
     }
   }
@@ -105,14 +105,14 @@ stdio 方式。最省事的是用 `npx -y noframe-mcp`；也可以本机全局�
       "command": "node",
       "args": ["/absolute/path/to/noframe-mcp/src/index.js"],
       "env": {
-        "NOFRAME_API_BASE": "https://noframe.bikeshare.online"
+        "NOFRAME_API_BASE": "https://forsomething.cv"
       }
     }
   }
 }
 ```
 
-> 提示：`env` 可省略，此时使用默认的线上站点 `https://noframe.bikeshare.online`。
+> 提示：`env` 可省略，此时使用默认的线上站点 `https://forsomething.cv`。
 > 若本机 `node` / `npx` 不在 PATH 中，请换成绝对路径。
 
 ## 工具清单

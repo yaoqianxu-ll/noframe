@@ -17,7 +17,7 @@ import { z } from "zod";
 // 配置
 // ---------------------------------------------------------------------------
 
-const DEFAULT_API_BASE = "https://noframe.bikeshare.online";
+const DEFAULT_API_BASE = "https://forsomething.cv";
 const API_BASE = (process.env.NOFRAME_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, "");
 const REQUEST_TIMEOUT_MS = 15_000;
 
